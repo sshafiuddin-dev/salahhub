@@ -167,6 +167,18 @@ export function initCounter({ dayKey, onChange }) {
     $('ctf').querySelector('.ctf-text').scrollTop = 0;
     slideIn($('ctf').querySelector('.ctf-main'), dir);
   });
+  // Phones: a swipe down closes it, when the text is at its top (otherwise the swipe scrolls the text)
+  let sy = null, sx = 0;
+  $('ctf').addEventListener('touchstart', (e) => {
+    const t = e.touches[0];
+    sy = e.touches.length === 1 && matchMedia('(max-width: 48rem)').matches && $('ctf').querySelector('.ctf-text').scrollTop <= 0 ? t.clientY : null; sx = t.clientX;
+  }, { passive: true });
+  $('ctf').addEventListener('touchend', (e) => {
+    if (sy == null) return;
+    const t = e.changedTouches[0], dy = t.clientY - sy;
+    sy = null;
+    if (dy > 90 && dy > 1.5 * Math.abs(t.clientX - sx)) fullSheet.close();
+  }, { passive: true });
   $('ctf').addEventListener('close', () => { // back to where the person was: the dua they ended on, if it is on screen
     const k = full.key; full.key = '';
     if (!k) return;
