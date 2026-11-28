@@ -195,7 +195,8 @@ export function onSwipe(el, fn, ok = () => true) {
     const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
     x0 = null;
     if (Math.abs(dx) < 60 || Math.abs(dx) < 1.5 * Math.abs(dy) || e.timeStamp - t0 > 800) return;
-    if (from.closest('input, select, textarea, button.stp-btn, .qp-tabs, .seg, dialog, [data-noswipe]') || document.querySelector('dialog[open]') || scrollsX(from) || !ok(from)) return;
+    const dlg = document.querySelector('dialog[open]'); // a window blocks swipes behind it; one with data-swipe takes them itself
+    if (from.closest('input, select, textarea, button.stp-btn, .qp-tabs, .seg, [data-noswipe]') || (dlg && !(dlg.hasAttribute('data-swipe') && dlg.contains(from))) || scrollsX(from) || !ok(from)) return;
     fn(dx < 0 ? 1 : -1);
   }
   el.addEventListener('touchcancel', () => { x0 = null; }, { passive: true });

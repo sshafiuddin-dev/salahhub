@@ -1473,7 +1473,7 @@ html { overflow-x: clip; } /* the page never slides sideways (a wide sky layer o
 .ctf-tr { font-style: italic; color: var(--muted); line-height: 1.55; }
 .ctf-en { line-height: 1.55; white-space: pre-line; }
 .ctf-count { display: grid; justify-items: center; gap: .75rem; }
-.ct.ct-big { width: min(14.75rem, 62vw, 30dvh); height: auto; aspect-ratio: 1; }
+.ct.ct-big { width: min(11.5rem, 48vw, 24dvh); height: auto; aspect-ratio: 1; }
 .ct-big .ct-track, .ct-big .ct-fill { stroke-width: 3; }
 .ct-nums { position: relative; display: grid; justify-items: center; gap: .2rem; }
 .ct-big .ct-num { font-size: clamp(3rem, 15vw, 4.75rem); font-weight: 500; }
