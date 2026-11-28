@@ -1552,6 +1552,7 @@ html { overflow-x: clip; } /* the page never slides sideways (a wide sky layer o
   .fb.sheet .sheet-grab { position: sticky; top: 0; z-index: 1; background: var(--paper); } /* the form scrolls under it */
   .fb.sheet .fb-form { padding-top: .25rem; }
   .ctf.sheet .ctf-in { padding-top: .25rem; }
+  .ctf.sheet { height: 100dvh; max-height: none; border-radius: 0; overscroll-behavior: contain; } /* all the way up, and the same size for every dua */
   .prs.sheet .prs-in, .shs.sheet .prs-in { padding-top: 0; padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px)); }
   .prs.sheet .sheet-grab, .shs.sheet .sheet-grab { margin-inline: calc(-1 * clamp(1rem, 4vw, 1.5rem)); }
 }
