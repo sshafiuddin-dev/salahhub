@@ -175,7 +175,8 @@ function board(real) {
   const body = k?.kind === 'dua'
     ? `<div class="sh-dua" data-dua><p class="sh-dua-h"><span>${k.title}</span><span>${k.pos} · tap for the next</span></p>`
       + `<p class="sh-dua-ar" lang="ar" dir="rtl">${esc(k.item.ar)}</p><p class="sh-dua-en">${esc(k.item.en)}</p></div>`
-    : ('fold' in d ? foldBtn(d.fold) : '') + sheetTable(d.peek && !d.isAhead ? peekView(d) : d);
+    : sheetTable(d.peek && !d.isAhead ? peekView(d) : d);
+  const fold = k?.kind !== 'dua' && 'fold' in d; // its button sits in the row of tiles under the times
   const w = d.warn;
   const warn = w ? `<p class="sh-warn"${d.wxLink ? ' data-go="weather"' : ''}><b>${esc(w.event)}</b><span>${esc(w.until)}${w.more ? ` · ${w.more} more` : ''}</span>${d.wxLink ? '<em class="sh-warn-go">Details ›</em>' : ''}<small>${esc(w.sender)}</small></p>` : '';
   return `<div class="sh${k?.kind === 'dua' ? ' sh-has-dua' : ''}${w ? ' sh-w' : ''}">${warn}<div class="sh-mid">`
@@ -183,7 +184,7 @@ function board(real) {
     + `<div class="sh-next">${nextHead(d)}<p class="sh-n${soon(d)}">${units(untilNext(d))}</p>${progress(real)}${nextLine(d)}${wxAt(d.wxAt)}`
     + `</div></div>`
     + body
-    + `<p class="sh-foot"><span>Sunrise ${fmt(d.sunrise)}${jum}</span>${d.fresh ? `<span class="sh-fresh${d.fresh.late ? ' late' : ''}">${esc(d.fresh.text)}</span>` : ''}${d.big || d.month ? `<span class="sh-acts">${d.big ? swapBtn(d.big) : ''}${d.month ? `<a class="sh-month act-tile" href="#month" data-go="month" aria-label="${esc(d.month)} timetable">${IC_MONTH}<span>${esc(d.month)}</span></a>` : ''}</span>` : ''}</p></div>`;
+    + `<p class="sh-foot"><span>Sunrise ${fmt(d.sunrise)}${jum}</span>${d.fresh ? `<span class="sh-fresh${d.fresh.late ? ' late' : ''}">${esc(d.fresh.text)}</span>` : ''}${d.big || d.month || fold ? `<span class="sh-acts">${d.big ? swapBtn(d.big) : ''}${fold ? foldBtn(d.fold) : ''}${d.month ?`<a class="sh-month act-tile" href="#month" data-go="month" aria-label="${esc(d.month)} timetable">${IC_MONTH}<span>${esc(d.month)}</span></a>` : ''}</span>` : ''}</p></div>`;
 }
 
 function timeline(d) {
