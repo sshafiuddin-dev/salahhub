@@ -44,17 +44,17 @@ export const turn = (el) => animate(el, { rotate: ['-90deg', '0deg'], scale: [.5
 // The share plane flies like a plane: it banks through a turn to the left over the top, then leaves along an S, speeding up,
 // shrinking and fading, and comes back in from below left, nose first (a fade with "reduce motion", nothing in E-ink).
 // Its heading is the path's direction and the path is built from small steps along that heading. The drawing points
-// 22.4 degrees above level, so the turn is the heading plus 22.4.
+// 45 degrees above level (the airliner's nose), so the turn is the heading plus 45.
 export async function fly(el) {
   const n = 36, steps = n * 8, L = 64, W = 48, sm = (k) => k * k * (3 - 2 * k), rad = Math.PI / 180;
-  const heading = (s) => { const k = sm(Math.min(1, s / .4)); return -22.4 - 150 * k + W * Math.sin(2 * Math.PI * s) * k; }; // degrees
+  const heading = (s) => { const k = sm(Math.min(1, s / .4)); return -45 - 150 * k + W * Math.sin(2 * Math.PI * s) * k; }; // degrees
   const f = { translate: [], rotate: [], scale: [], opacity: [] };
-  let x = 0, y = 0, prev = -22.4;
+  let x = 0, y = 0, prev = -45;
   for (let i = 0; i <= steps; i++) {
     const t = i / steps, h = heading(t ** 1.6); // t ** 1.6: it speeds up as it goes
     if (i % 8 === 0) {
       const sc = 1 - .4 * t, lean = Math.cos(Math.min(50, Math.abs(h - prev) * n * .5) * rad); // leaning into a turn squashes it a little
-      f.translate.push(`${x}px ${y}px`); f.rotate.push(`${h + 22.4}deg`); f.scale.push(`${sc} ${sc * lean}`);
+      f.translate.push(`${x}px ${y}px`); f.rotate.push(`${h + 45}deg`); f.scale.push(`${sc} ${sc * lean}`);
       f.opacity.push(t < .55 ? 1 : 1 - (t - .55) / .45);
       prev = h;
     }
