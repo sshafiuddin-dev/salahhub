@@ -956,13 +956,13 @@ html { overflow-x: clip; } /* the page never slides sideways (a wide sky layer o
 .au-toggle::after { content: ''; width: .45rem; height: .45rem; margin-left: auto; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); opacity: .6; transition: transform .15s; }
 .au-toggle[aria-expanded="true"]::after { transform: rotate(-135deg); }
 /* Listen / Play / Stop: a small pill with ▶ (or ■ while it plays) before the word; 44px to touch */
-.app .au-play.d-btn { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.75rem; height: auto; padding: 0 1rem 0 .8rem; border: 1px solid var(--line); border-radius: 99px;
+.app .au-play.d-btn, .app .au-acts .ct-open { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.75rem; height: auto; padding: 0 1rem 0 .8rem; border: 1px solid var(--line); border-radius: 99px;
   background: var(--surface); box-shadow: none; font: 600 .9rem/1 var(--body); letter-spacing: .01em; color: var(--ink); text-decoration: none; transition: scale var(--m-fast) var(--m-ease), background-color var(--m-fast); }
 .app .au-play.d-btn::before { content: ""; flex: none; width: .7rem; height: .75rem; background: var(--on); clip-path: polygon(0 0, 100% 50%, 0 100%); transition: clip-path var(--m-normal) var(--m-ease); }
 .app .au-play.d-btn.is-on { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .app .au-play.d-btn.is-on::before { background: currentColor; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
-.app .au-play.d-btn:active { scale: .95; }
-@media (hover: hover) { .app .au-play.d-btn:not(.is-on):hover { background: var(--surface); border-color: var(--ink); color: var(--ink); } }
+.app .au-play.d-btn:active, .app .au-acts .ct-open:active { scale: .95; }
+@media (hover: hover) { .app .au-play.d-btn:not(.is-on):hover, .app .au-acts .ct-open:hover { background: var(--surface); border-color: var(--ink); color: var(--ink); } }
 .au-body { padding: .25rem .9rem .9rem; border-top: 1px solid var(--line, rgba(128, 128, 128, .3)); }
 .au-dua { padding: .75rem 0; }
 .au-dua + .au-dua { border-top: 1px dashed var(--line, rgba(128, 128, 128, .3)); }
