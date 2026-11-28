@@ -5,7 +5,7 @@
 // has a ring that one tap ticks as read. Both places share one count per dua (the key is "chapter:entry" of
 // Hisn al-Muslim), kept on this device until the next Fajr adhan (countDay, logic.js).
 import { pop } from './motion.js';
-import { sheet } from './controls.js';
+import { sheet, onSwipe, slideIn } from './controls.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE = 'iqama-counts';
@@ -159,6 +159,14 @@ export function initCounter({ dayKey, onChange }) {
   $('ctf-again').addEventListener('click', () => { again(full.key); $('ctf-ring').focus(); });
   $('ctf-prev').addEventListener('click', () => step(-1));
   $('ctf-next').addEventListener('click', () => step(1));
+  // a sideways swipe moves to the next or previous dua, round and round (the buttons stop at the ends)
+  onSwipe($('ctf'), (dir) => {
+    const n = groups.get(full.group)?.items.length;
+    if (!n) return;
+    showFull(full.group, (full.index + dir + n) % n);
+    $('ctf').querySelector('.ctf-text').scrollTop = 0;
+    slideIn($('ctf').querySelector('.ctf-main'), dir);
+  });
   $('ctf').addEventListener('close', () => { // back to where the person was: the dua they ended on, if it is on screen
     const k = full.key; full.key = '';
     if (!k) return;
