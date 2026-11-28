@@ -369,12 +369,12 @@ function renderDay() {
   $('today').tBodies[0].innerHTML = body;
 
   const own = day.rows.filter(r => r.own).map(r => NAMES[r.key]), mine = own.length ? ` ${own.join(', ')} set by you.` : '';
-  const [uy, um, ud] = masjid.updated.split('-');
   $('source').textContent =
     own.length === 5 ? 'All iqama times set by you.'
       : !near() ? (own.length ? `${mine.trim()} Set the rest under Set your own iqama times.` : `No masjid timetable within ${NEAR_MILES} miles of here. Set your masjid’s times under Set your own iqama times.`)
       : masjid.failed ? `Could not load ${masjidName()} iqama times. Set your own below.${mine}`
-      : `Iqama times from ${masjidName()}${masjid.checked ? `, checked ${new Date(masjid.checked).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}${masjid.stale ? ` (${masjidName()} did not answer, so this is the last copy)` : ''}` : uy ? `, last changed ${MONTHS[um - 1]} ${+ud}, ${uy}` : ''}.${mine}`;
+      : mine.trim(); // where the iqama times come from and when they were checked is the line under the times on the clock (freshNote)
+  $('source').hidden = !$('source').textContent;
 
   jumuahNote();
   showHijri();
@@ -654,7 +654,7 @@ $('share-month').addEventListener('click', () => share('IqamaHub', [
   ...monthRows().map(r => `${r.weekday} ${r.d}: ${r.times.map(fmt).join(', ')}`),
 ].join('\n')));
 $('share-app').addEventListener('click', () => share('IqamaHub', 'Your salah companion: adhan and iqama times on any screen.'));
-$('share-dua').addEventListener('click', () => $('dk-share').click());
+$('share-dua').addEventListener('click', () => shareDua());
 // Opening the share menu: the dua pill only when a dua is showing, the pills rise in, and the plane flies out of its button and back
 $('share-menu').addEventListener('toggle', () => {
   const menu = $('share-menu');
@@ -1621,8 +1621,9 @@ function renderAdhkar(nowMin) {
   setGroup('today', set.title, set.items.map(x => ({ key: `${x.ch}:${x.i}`, n: x.n, ar: x.ar, tr: x.tr, en: x.en })));
   if ($('dk-ct').dataset.key !== `${ctKey}/${it.n}`) { $('dk-ct').innerHTML = counterHtml(ctKey, it.n, 'today', dk.i); $('dk-ct').dataset.key = `${ctKey}/${it.n}`; } // n is known once the text loads
   paintCount(ctKey);
-  $('dk-tr-toggle').textContent = settings.translit ? 'Hide transliteration' : 'Show transliteration';
+  $('dk-tr-toggle').setAttribute('aria-pressed', String(settings.translit));
   $('dk-tr-toggle').hidden = !it.tr;
+  Object.assign($('dk-full').dataset, { ctOpen: ctKey, index: String(dk.i) }); // the Full view tile opens this dua
   $('dk-listen').hidden = !AUDIO[dk.key];
   // Full screen: the dua is its own state, one minute in every five and never in the last 15 minutes before an event,
   // so the board has the whole screen the rest of the time. Tapping Next shows it for a minute (see dxPeek).
@@ -1644,7 +1645,7 @@ $('dk-prev').addEventListener('click', () => stepAdhkar(-1));
 $('dk-next').addEventListener('click', () => stepAdhkar(1));
 $('dx-next').addEventListener('click', () => { dxPeek = Date.now() + 60e3; stepAdhkar(1); });
 $('dk-tr-toggle').addEventListener('click', () => { settings.translit = !settings.translit; $('set-translit').checked = settings.translit; save(); tick(); });
-$('dk-share').addEventListener('click', () => { const it = dkItem(); share(SETS[dk.key].title, [it.ar, it.tr, it.en, it.src].filter(Boolean).join('\n')); });
+function shareDua() { const it = dkItem(); share(SETS[dk.key].title, [it.ar, it.tr, it.en, it.src].filter(Boolean).join('\n')); } // from the Share menu at the top
 $('set-adhkar').checked = settings.adhkar;
 $('set-wxsky').value = settings.wxSky; $('set-wxmove').checked = settings.wxMove; $('set-wxmove').disabled = settings.wxSky === 'off';
 $('set-wxglass').checked = settings.wxGlass; $('set-wxglass').disabled = settings.wxSky !== 'real'; // the window is part of the realistic sky
