@@ -41,11 +41,21 @@ export const pop = (el) => animate(el, { scale: [1, T.scale.pop, 1] }, spring('b
 export const swap = (el) => animate(el, { scale: [T.scale.press, 1], opacity: [.4, 1] }, { duration: T.dur.fast, ease: T.ease });
 // a new icon turns into place as the old one goes (play to pause and back)
 export const turn = (el) => animate(el, { rotate: ['-90deg', '0deg'], scale: [.5, 1], opacity: [0, 1] }, spring('snappy'));
-// The share plane leaves its tile up and to the right, then comes back in from below left (a fade with "reduce motion", nothing in E-ink)
+// The share plane turns around and leaves its tile up and to the left on a sine wave, then glides back in from below right
+// (a fade with "reduce motion", nothing in E-ink). The plane's drawing points up and to the right, 22.4 degrees above level.
 export async function fly(el) {
-  const d = T.dist.xl;
-  await done(animate(el, { translate: ['0 0', `${d}px -${d}px`], scale: [1, .8], opacity: [1, 0] }, { duration: T.dur.slow, ease: T.ease }));
-  animate(el, { translate: [`-${d}px ${d}px`, '0 0'], scale: [.8, 1], opacity: [0, 1] }, { duration: T.dur.normal, ease: T.ease });
+  const d = T.dist.xl, ts = Array.from({ length: 29 }, (_, i) => i / 28);
+  const at = (t) => {
+    const x = -d * t, y = -.6 * d * t + .35 * d * Math.sin(4 * Math.PI * t) * t;
+    const dy = -.6 * d + .35 * d * (4 * Math.PI * Math.cos(4 * Math.PI * t) * t + Math.sin(4 * Math.PI * t));
+    const s = Math.min(1, t / .3), turn = s * s * (3 - 2 * s); // the turn-around takes the first third of the trip
+    return { translate: `${x}px ${y}px`, rotate: `${turn * (180 - Math.atan2(dy, d) * 180 / Math.PI + 22.4)}deg` };
+  };
+  await done(animate(el, {
+    translate: ts.map(t => at(t).translate), rotate: ts.map(t => at(t).rotate),
+    scale: ts.map(t => 1 - .2 * t), opacity: ts.map(t => (t < .6 ? 1 : 1 - (t - .6) / .4)),
+  }, { duration: T.dur.slow * 1.5, ease: 'linear' }));
+  animate(el, { translate: [`${d}px ${d}px`, '0 0'], rotate: ['-25deg', '0deg'], scale: [.8, 1], opacity: [0, 1] }, { duration: T.dur.normal, ease: T.ease });
 }
 export const rows = (els) => animate([...els].slice(0, T.staggerMax), { opacity: [0, 1], translate: [`0 ${T.dist.sm}px`, '0 0'] }, { duration: T.dur.normal, ease: T.ease, delay: stagger() });
 export const sheetIn = (el) => animate(el, { opacity: [0, 1], translate: ['0 100%', '0 0'] }, spring('gentle'));
