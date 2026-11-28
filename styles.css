@@ -562,6 +562,7 @@ html { overflow-x: clip; } /* the page never slides sideways (a wide sky layer o
    so neither moves when the swap's label changes length */
 .sh-acts { flex: 1 0 100%; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .sh-acts .sh-month { margin-left: auto; }
+.sh-acts .sh-fold + .sh-month { margin-left: 0; } /* three tiles: the gaps are equal, so the middle one is centred */
 .sh-foot .sh-swap { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 /* The swap and the month as tiles: the same border, corners and words-under-icon as the screen's buttons (look.css) */
 .act-tile { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; min-width: 4.6rem; height: 3.3rem; padding: .35rem .7rem;
@@ -594,7 +595,7 @@ html { overflow-x: clip; } /* the page never slides sideways (a wide sky layer o
 #clock .sh-bell[data-state="off"] { opacity: .6; }
 #clock .sh-bell[data-state="off"] .b-off { display: inline; }
 @media (max-width: 48rem) and (orientation: portrait) {
-  #clock .sh-fold { display: flex; margin: calc(var(--u) * 2.5) auto 0; cursor: pointer; -webkit-tap-highlight-color: transparent; } /* an icon tile, like the screen's other buttons (.act-tile) */
+  #clock .sh-fold { display: inline-flex; cursor: pointer; -webkit-tap-highlight-color: transparent; } /* an icon tile in the row under the times, like the screen's other buttons (.act-tile) */
   #clock[data-fold="closed"] .sh-tt { display: none; }
 }
 /* Short screens (a phone on its side, a 7-inch tablet with the bars showing): the small lines keep a little less than 1rem so
