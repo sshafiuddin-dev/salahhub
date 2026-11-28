@@ -614,6 +614,11 @@ html { overflow-x: clip; } /* the page never slides sideways (a wide sky layer o
   .sh-next { gap: calc(var(--u) * .5); }
   .sh-mid { padding-block: calc(var(--u) * .8); }
 }
+/* A phone on its side has no room for the timetable under the clock and countdown, and the three overlapped: Home and full
+   screen show just the time, the weather and the countdown to the next prayer. Touch screens only, and only this short. */
+@media (any-pointer: coarse) and (orientation: landscape) and (max-height: 32rem) {
+  .sh .sh-tt { display: none; }
+}
 /* the weather sits under the clock on Today, so the header does not say it twice (other clock styles keep the header's) */
 :root[data-tab="today"][data-clock="board"] .topbar .iq-weather { display: none; }
 
