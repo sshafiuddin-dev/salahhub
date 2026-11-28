@@ -648,8 +648,14 @@ html { overflow-x: clip; } /* the page never slides sideways (a wide sky layer o
 .sh-dua-en { white-space: pre-line; }
 .dk-foot { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin-top: .3rem; }
 .dk-src { flex: 1 1 8rem; }
-.dk-links { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; font-size: .9rem; }
-.dk-links .link-btn { margin: 0; }
+/* Previous, Next and the actions between them: the same words-under-icon tiles as the clock board's buttons */
+.dk-acts { display: flex; justify-content: space-between; gap: .25rem; }
+.dk-acts .act-tile { flex: 1 1 auto; min-width: 0; padding: .35rem .3rem; } /* each as wide as its words: "Transliteration" is the long one */
+.dk-acts .act-tile[hidden] { display: none; }
+.dk-acts .act-tile[aria-pressed="true"] { color: var(--on); }
+.dk-foot .ct-open { display: none; } /* Full view is a tile below */
+.iq-sync { display: flex; align-items: center; gap: .75rem; margin-top: .5rem; }
+.iq-sync .iq-note { margin: 0; }
 
 /* Full screen display */
 .display {

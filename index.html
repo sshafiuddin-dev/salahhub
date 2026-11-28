@@ -84,7 +84,10 @@
                             <tbody></tbody>
                         </table>
                         <p class="iq-note" id="source"></p>
-                        <p class="iq-note"><button class="link-btn" type="button" id="sync">Sync now</button> to read iqama times, prayer times and weather again. <span id="synced" role="status"></span></p>
+                        <div class="iq-sync">
+                            <button class="act-tile" type="button" id="sync" aria-label="Sync now: read iqama times, prayer times and weather again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4M4 4v4h4M4 13a8 8 0 0 0 14.5 4M20 20v-4h-4"/></svg><span>Sync now</span></button>
+                            <p class="iq-note"><span id="synced" role="status"></span></p>
+                        </div>
                     </div>
                     <section class="dk" id="adhkar" aria-labelledby="dk-title">
                         <div class="dk-head">
@@ -97,12 +100,13 @@
                         <div class="dk-foot">
                             <span class="ct-row" id="dk-ct"></span>
                             <span class="dk-src" id="dk-src"></span>
-                            <div class="d-join"><button class="d-btn d-btn-sm d-join-item" type="button" id="dk-prev">Previous</button><button class="d-btn d-btn-sm d-btn-primary d-join-item" type="button" id="dk-next">Next</button></div>
                         </div>
-                        <div class="dk-links">
-                            <button class="link-btn" type="button" id="dk-tr-toggle"></button>
-                            <button class="link-btn" type="button" id="dk-listen" hidden>Listen to all the duas</button>
-                            <button class="link-btn" type="button" id="dk-share">Share</button>
+                        <div class="dk-acts">
+                            <button class="act-tile" type="button" id="dk-prev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Previous</span></button>
+                            <button class="act-tile" type="button" id="dk-full" data-ct-open data-group="today" data-index="0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Full view</span></button>
+                            <button class="act-tile" type="button" id="dk-tr-toggle" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18l4.5-12L12 18M4.8 14h5.4M14 18l3.2-8 3.3 8M15.3 15.5h3.8"/></svg><span>Transliteration</span></button>
+                            <button class="act-tile" type="button" id="dk-listen" aria-label="Listen to all the duas" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Listen</span></button>
+                            <button class="act-tile" type="button" id="dk-next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg><span>Next</span></button>
                         </div>
                     </section>
                     
