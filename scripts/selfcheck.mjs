@@ -328,6 +328,23 @@ assert.deepEqual(tick([{ key: 'jumuah', adhan: 720, iqama: null }], { jumuah: { 
 
 // Quran player: catalogue, search, queue, saved state and playlists
 {
+  // Save to phone: file names, CRC-32 and a stored ZIP (checked by reading its directory back)
+  {
+    const { crc32, fileSafe, zipBlob } = await import('../quran-logic.js');
+    assert.equal(crc32(0, new TextEncoder().encode('123456789')), 0xCBF43926, 'the standard CRC-32 test value');
+    assert.equal(crc32(crc32(0, new TextEncoder().encode('1234')), new TextEncoder().encode('56789')), 0xCBF43926, 'a CRC-32 can go on chunk by chunk');
+    assert.equal(fileSafe("Hafs A'n Assem · Murattal"), "Hafs A'n Assem - Murattal", 'the riwayah name keeps its words');
+    assert.equal(fileSafe('a/b:c*?"<>|d'), 'abcd', 'characters a file name cannot hold are dropped');
+    const bytes = new TextEncoder().encode('hello fatihah');
+    const zip = new Uint8Array(await zipBlob([{ name: 'Reciter/Hafs - Murattal/001 Al-Fatihah.mp3', blob: new Blob([bytes]), crc: crc32(0, bytes), size: bytes.length }]).arrayBuffer());
+    const v = new DataView(zip.buffer), end = zip.length - 22;
+    assert.equal(v.getUint32(end, true), 0x06054b50, 'ends with the end-of-directory record');
+    assert.equal(v.getUint16(end + 10, true), 1, 'one entry');
+    const cd = v.getUint32(end + 16, true), nameLen = v.getUint16(cd + 28, true);
+    assert.equal(v.getUint32(cd, true), 0x02014b50, 'the directory starts where the end record says');
+    assert.equal(new TextDecoder().decode(zip.slice(cd + 46, cd + 46 + nameLen)), 'Reciter/Hafs - Murattal/001 Al-Fatihah.mp3', 'the folders are in the file name');
+    assert.equal(v.getUint32(cd + 16, true), crc32(0, bytes), 'the CRC is stored');
+  }
   const Q = await import('../quran-logic.js');
   const suwar = { suwar: [{ id: 1, name: 'Al-Fatihah ', makkia: 1 }, { id: 2, name: 'Al-Baqarah ', makkia: 0 }, { id: 18, name: 'Al-Kahf', makkia: 1 }, { id: 114, name: 'An-Nas', makkia: 1 }] };
   const reciters = { reciters: [

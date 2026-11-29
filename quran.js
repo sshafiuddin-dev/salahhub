@@ -3,7 +3,7 @@
 // The recitation has its own audio element, so an adhan or alert can pause it and hand it back afterwards.
 import {
   trackId, trackInfo, buildCatalog, moshafOf, recitersFor, search, fmtTime, makeQueue, current, reshuffle, stepPos, afterEnd,
-  cleanStore, hafsId, legacyTrack, retryWait, shouldRetry, nextRepeat, nextRate, toggle, cleanName, addList, renameList, removeList, addToList, removeFromList, moveInList, setListOrder,
+  cleanStore, hafsId, legacyTrack, retryWait, shouldRetry, nextRepeat, nextRate, toggle, cleanName, addList, renameList, removeList, addToList, removeFromList, moveInList, setListOrder, fileSafe, crc32, zipBlob,
 } from './quran-logic.js';
 import * as mo from './motion.js';
 import { bubble, searchBox, crumbs, sheet as makeSheet, onSwipe, slideIn } from './controls.js';
@@ -708,20 +708,68 @@ export function initQuran({ say, stopOthers }) {
   }
   // "Save to phone": the recitation as an ordinary file in the phone's Downloads folder, to play in any music app. It is a plain
   // download, apart from the copy the app keeps for itself (the arrow beside it); a web page cannot choose another folder.
+  function saveBlob(blob, name) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60e3);
+  }
   async function saveToPhone(i) {
     if (!i) return;
     if (offline() && !off.has(i.url)) return say('Connect to the internet to save this surah.');
-    const name = `${String(i.n).padStart(3, '0')} ${i.title} - ${i.reciter}.mp3`.replace(/[\\/:*?"<>|]/g, '');
     say(`Saving ${i.title} to Downloads…`);
     try {
       const r = await off.file(i.url);
       if (!r.ok) throw new Error(`answered ${r.status}`);
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(await r.blob()); a.download = name;
-      document.body.append(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 60e3);
+      saveBlob(await r.blob(), `${fileSafe(i.reciter)} - ${fileSafe(i.style)} - ${String(i.n).padStart(3, '0')} ${fileSafe(i.title)}.mp3`); // a lone file cannot sit in a folder: the names sort together
       say(`${i.title} is in your Downloads folder.`);
     } catch (e) { say('Could not save it. Check the connection and try again.'); }
+  }
+  // "Save all to phone": one recitation as ZIPs that unpack into Reciter/Riwayah/001 Name.mp3 (a web page cannot make folders
+  // any other way). Each ZIP stops at about 300 MB, so a phone never holds a whole recitation in memory; when there is more than
+  // one they are numbered (part 1, part 2 …). Tapping the button again while it works cancels.
+  const zipJobs = new Map(); // recitation id -> { stop, done } while its ZIP is being made
+  const ZIP_PART = 300e6;
+  const zipBtn = (m) => {
+    const j = zipJobs.get(m.id);
+    return `<button class="d-btn d-btn-sm d-btn-outline" type="button" data-act="${j ? 'zip-stop' : 'zip-all'}" data-m="${m.id}" data-zip="${m.id}">${IC.save.replace('<svg', '<svg class="qp-btn-ic"')}<span>${j ? `Cancel ZIP (${j.done} of ${m.surahs.length})` : 'Save all to phone (ZIP)'}</span></button>`;
+  };
+  const showZip = (m) => { const b = detailEl.querySelector(`[data-zip="${m.id}"]`); if (b) b.outerHTML = zipBtn(m); };
+  async function readFile(i) { // the bytes of one surah and their CRC-32, read in chunks
+    const r = await off.file(i.url);
+    if (!r.ok) throw new Error(`answered ${r.status}`);
+    const chunks = [], rd = r.body && r.body.getReader();
+    let crc = 0, size = 0;
+    if (rd) for (;;) { const { done, value } = await rd.read(); if (done) break; chunks.push(value); crc = crc32(crc, value); size += value.length; }
+    else { const u = new Uint8Array(await r.arrayBuffer()); chunks.push(u); crc = crc32(0, u); size = u.length; }
+    return { blob: new Blob(chunks, { type: 'audio/mpeg' }), crc, size };
+  }
+  async function zipAll(m) {
+    if (zipJobs.has(m.id)) return;
+    const infos = m.surahs.map(s => info(trackId(m.id, s))).filter(Boolean);
+    if (!infos.length) return;
+    if (offline() && !infos.every(i => off.has(i.url))) return say('Connect to the internet to save these surahs.');
+    const job = { stop: false, done: 0 }, base = `${fileSafe(m.reciter)} - ${fileSafe(m.style)}`, folder = `${fileSafe(m.reciter)}/${fileSafe(m.style)}`;
+    zipJobs.set(m.id, job); showZip(m);
+    say(`Preparing ${count(infos.length, 'surah')} as a ZIP. Keep this page open.`);
+    const finished = []; // ZIP parts, each as a Blob
+    let part = [], bytes = 0;
+    try {
+      for (const i of infos) {
+        if (job.stop) break;
+        part.push({ name: `${folder}/${String(i.n).padStart(3, '0')} ${fileSafe(i.title)}.mp3`, ...(await readFile(i)) });
+        bytes += part[part.length - 1].size; job.done++;
+        const b = detailEl.querySelector(`[data-zip="${m.id}"] span`); if (b) b.textContent = `Cancel ZIP (${job.done} of ${infos.length})`;
+        if (bytes >= ZIP_PART) { finished.push(zipBlob(part)); part = []; bytes = 0; }
+      }
+      if (part.length && !job.stop) finished.push(zipBlob(part));
+      if (job.stop) say('ZIP cancelled.');
+      else {
+        for (const [k, blob] of finished.entries()) { saveBlob(blob, finished.length > 1 ? `${base} (part ${k + 1} of ${finished.length}).zip` : `${base}.zip`); await new Promise(r => setTimeout(r, 600)); }
+        say(finished.length > 1 ? `${count(finished.length, 'ZIP')} are in your Downloads folder. Unzip each one.` : 'The ZIP is in your Downloads folder. Unzip it to get the folders.');
+      }
+    } catch (e) { say('Could not make the ZIP. Check the connection and try again.'); }
+    zipJobs.delete(m.id); showZip(m);
   }
   // A saved surah: what it is, and the way to remove it
   function openSaved(i) {
@@ -933,13 +981,14 @@ export function initQuran({ say, stopOthers }) {
   // "Download all" for one recitation: how many are saved already, or a cancel while they come in. The progress shows only after
   // Download all was asked for (dlAllOn): a surah saved because it was played, and the next one fetched ahead, is not a download of all
   function dlAllBtn(m) {
-    if (!off.ok) return '';
+    const wrap = (inner) => `<div class="qp-chips" data-dlall="${m.id}">${inner}${zipBtn(m)}</div>`; // the ZIP button is always there: it does not need the offline copy
+    if (!off.ok) return wrap('');
     const urls = m.surahs.map(s => info(trackId(m.id, s))).filter(Boolean).map(i => i.url);
     const kept = urls.filter(off.has).length, coming = urls.filter(u => off.state(u) === 'busy').length;
     if (!coming) dlAllOn.delete(m.id);
-    if (coming && dlAllOn.has(m.id)) return `<div class="qp-chips" data-dlall="${m.id}"><span class="qp-busy">Downloading: ${kept} of ${urls.length} saved</span><button class="d-btn d-btn-sm d-btn-outline" type="button" data-act="dl-stop">Cancel</button></div>`;
-    if (kept === urls.length) return `<div class="qp-chips" data-dlall="${m.id}"><span class="qp-busy">All ${urls.length} saved on this device</span></div>`;
-    return `<div class="qp-chips" data-dlall="${m.id}"><button class="d-btn d-btn-sm d-btn-outline" type="button" data-act="dl-all" data-m="${m.id}">${IC.dl.replace('<svg', '<svg class="qp-btn-ic"')}Download all${kept ? ` (${kept} of ${urls.length} saved)` : ''}</button></div>`;
+    if (coming && dlAllOn.has(m.id)) return wrap(`<span class="qp-busy">Downloading: ${kept} of ${urls.length} saved</span><button class="d-btn d-btn-sm d-btn-outline" type="button" data-act="dl-stop">Cancel</button>`);
+    if (kept === urls.length) return wrap(`<span class="qp-busy">All ${urls.length} saved on this device</span>`);
+    return wrap(`<button class="d-btn d-btn-sm d-btn-outline" type="button" data-act="dl-all" data-m="${m.id}">${IC.dl.replace('<svg', '<svg class="qp-btn-ic"')}Download all${kept ? ` (${kept} of ${urls.length} saved)` : ''}</button>`);
   }
 
   // On a narrow screen only one of the two panes shows at a time
@@ -979,6 +1028,8 @@ export function initQuran({ say, stopOthers }) {
       else if (offline()) say('Connect to the internet to download this surah.');
       else { off.keep(i.url, { id: i.id, title: label(i), sub: sub(i) }, 'download'); say(`Downloading ${i.title}.`); }
     } else if (li && a === 'save') saveToPhone(info(li.dataset.track));
+    else if (a === 'zip-all') zipAll(cat.moshaf.get(+b.dataset.m));
+    else if (a === 'zip-stop') { const j = zipJobs.get(+b.dataset.m); if (j) j.stop = true; }
     else if (a === 'dl-all') openDlAll(cat.moshaf.get(+b.dataset.m));
     else if (a === 'dl-stop') { off.cancelAll(); say('Downloads cancelled. What came in is kept.'); }
     else if (li && a === 'unsave') { const i = info(li.dataset.track); if (i) { off.remove(i.url); say(`${i.title} removed from this device.`); } }

@@ -198,3 +198,31 @@ export function moveInList(lists, id, from, to) {
     return { ...l, tracks: t };
   });
 }
+
+// ---- Save to phone: file names and a ZIP of recitations ----
+// A web page cannot make folders on a phone, so a reciter's recitation is saved as a ZIP that unpacks into Reciter/Riwayah/.
+// MP3 is already compressed, so the files go in as they are ("stored"), each with its CRC-32 and size.
+export const fileSafe = (s) => String(s).replace(/\s*·\s*/g, ' - ').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim();
+const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+// crc32(0, bytes) for a whole file; pass the result back in as `crc` to go on with the next chunk
+export function crc32(crc, bytes) { let c = ~crc; for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 255] ^ (c >>> 8); return ~c >>> 0; }
+// entries: [{ name, blob, crc, size }] -> one ZIP as a Blob (a file under 4 GB, under 65 535 entries: a recitation is 114 surahs)
+export function zipBlob(entries) {
+  const enc = new TextEncoder(), parts = [], central = [], d = new Date();
+  const time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  let offset = 0;
+  for (const e of entries) {
+    const name = enc.encode(e.name), lh = new DataView(new ArrayBuffer(30 + name.length)), ch = new DataView(new ArrayBuffer(46 + name.length));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(10, time, true); lh.setUint16(12, date, true);
+    lh.setUint32(14, e.crc, true); lh.setUint32(18, e.size, true); lh.setUint32(22, e.size, true); lh.setUint16(26, name.length, true);
+    new Uint8Array(lh.buffer).set(name, 30);
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(12, time, true); ch.setUint16(14, date, true);
+    ch.setUint32(16, e.crc, true); ch.setUint32(20, e.size, true); ch.setUint32(24, e.size, true); ch.setUint16(28, name.length, true); ch.setUint32(42, offset, true);
+    new Uint8Array(ch.buffer).set(name, 46);
+    parts.push(lh.buffer, e.blob); central.push(ch.buffer); offset += lh.byteLength + e.size;
+  }
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true);
+  end.setUint32(12, central.reduce((n, b) => n + b.byteLength, 0), true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, end.buffer], { type: 'application/zip' });
+}
