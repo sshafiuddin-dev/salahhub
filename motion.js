@@ -41,29 +41,12 @@ export const pop = (el) => animate(el, { scale: [1, T.scale.pop, 1] }, spring('b
 export const swap = (el) => animate(el, { scale: [T.scale.press, 1], opacity: [.4, 1] }, { duration: T.dur.fast, ease: T.ease });
 // a new icon turns into place as the old one goes (play to pause and back)
 export const turn = (el) => animate(el, { rotate: ['-90deg', '0deg'], scale: [.5, 1], opacity: [0, 1] }, spring('snappy'));
-// The share plane flies like a plane: it banks through a turn to the left over the top, then leaves along an S, speeding up,
-// shrinking and fading, and comes back in from below left, nose first (a fade with "reduce motion", nothing in E-ink).
-// Its heading is the path's direction and the path is built from small steps along that heading. The drawing points
-// 45 degrees above level (the airliner's nose), so the turn is the heading plus 45.
-export async function fly(el) {
-  const n = 36, steps = n * 8, L = 64, W = 48, sm = (k) => k * k * (3 - 2 * k), rad = Math.PI / 180;
-  const heading = (s) => { const k = sm(Math.min(1, s / .4)); return -45 - 150 * k + W * Math.sin(2 * Math.PI * s) * k; }; // degrees
-  const f = { translate: [], rotate: [], scale: [], opacity: [] };
-  let x = 0, y = 0, prev = -45;
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps, h = heading(t ** 1.6); // t ** 1.6: it speeds up as it goes
-    if (i % 8 === 0) {
-      const sc = 1 - .4 * t, lean = Math.cos(Math.min(50, Math.abs(h - prev) * n * .5) * rad); // leaning into a turn squashes it a little
-      f.translate.push(`${x}px ${y}px`); f.rotate.push(`${h + 45}deg`); f.scale.push(`${sc} ${sc * lean}`);
-      f.opacity.push(t < .55 ? 1 : 1 - (t - .55) / .45);
-      prev = h;
-    }
-    const v = 1.6 * Math.max(t, 1e-6) ** .6 * L / steps;
-    x += Math.cos(h * rad) * v; y += Math.sin(h * rad) * v;
-  }
-  await done(animate(el, f, { duration: T.dur.slow * 1.8, ease: 'linear' }));
-  const d = T.dist.xl;
-  animate(el, { translate: [`-${d * .9}px ${d * .6}px`, '0 0'], rotate: ['-12deg', '0deg'], scale: ['.6 .6', '1 1'], opacity: [0, 1] }, { duration: T.dur.normal * 1.3, ease: T.ease });
+// The share arrow lifts out of its tray: it rises, shrinking and fading, then comes back up from below into the tray
+// (a fade with "reduce motion", nothing in E-ink).
+export async function lift(el) {
+  const d = T.dist.lg;
+  await done(animate(el, { translate: ['0 0', `0 -${d}px`], opacity: [1, 0] }, { duration: T.dur.normal, ease: T.ease }));
+  animate(el, { translate: [`0 ${d}px`, '0 0'], opacity: [0, 1] }, spring('snappy'));
 }
 export const rows = (els) => animate([...els].slice(0, T.staggerMax), { opacity: [0, 1], translate: [`0 ${T.dist.sm}px`, '0 0'] }, { duration: T.dur.normal, ease: T.ease, delay: stagger() });
 export const sheetIn = (el) => animate(el, { opacity: [0, 1], translate: ['0 100%', '0 0'] }, spring('gentle'));
