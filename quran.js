@@ -29,7 +29,7 @@ const IC = {
   grip: '<svg viewBox="0 0 24 24" aria-hidden="true" class="qp-dots"><path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"/></svg>',
   vol: svg('M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7'),
   more: '<svg viewBox="0 0 24 24" aria-hidden="true" class="qp-dots"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg>',
-  dl: svg('M12 4v11M7 10.5l5 5 5-5M5 19.5h14'), done: svg('M5 12.5l4.5 4.5L19 7.5'), stop: svg('M9 9h6v6H9z'),
+  dl: svg('M12 4v11M7 10.5l5 5 5-5M5 19.5h14'), save: svg('M8.5 2.5h7a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 20V4a1.5 1.5 0 0 1 1.5-1.5zM12 7.5v6M9.5 11l2.5 2.5 2.5-2.5'), done: svg('M5 12.5l4.5 4.5L19 7.5'), stop: svg('M9 9h6v6H9z'),
 };
 const MB = (b) => (b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${Math.max(.1, b / 1e6).toFixed(b < 1e7 ? 1 : 0)} MB`);
 const REPEAT_TEXT = { off: 'Repeat is off', all: 'Repeating the whole list', one: 'Repeating this surah' };
@@ -706,6 +706,23 @@ export function initQuran({ say, stopOthers }) {
     showDlg(`<h3 id="qp-dlg-h">Delete “${esc(l.name)}”?</h3><p class="qp-dlg-sub">This removes the playlist and its list of ${count(l.tracks.length, 'surah')} from this device. It cannot be undone.</p>`
       + `<div class="qp-dlg-foot"><button class="d-btn d-btn-ghost" type="button" data-d="cancel">Keep it</button><button class="d-btn d-btn-error" type="button" data-d="delete" data-id="${esc(l.id)}">Delete playlist</button></div>`, '[data-d="cancel"]');
   }
+  // "Save to phone": the recitation as an ordinary file in the phone's Downloads folder, to play in any music app. It is a plain
+  // download, apart from the copy the app keeps for itself (the arrow beside it); a web page cannot choose another folder.
+  async function saveToPhone(i) {
+    if (!i) return;
+    if (offline() && !off.has(i.url)) return say('Connect to the internet to save this surah.');
+    const name = `${String(i.n).padStart(3, '0')} ${i.title} - ${i.reciter}.mp3`.replace(/[\\/:*?"<>|]/g, '');
+    say(`Saving ${i.title} to Downloads…`);
+    try {
+      const r = await off.file(i.url);
+      if (!r.ok) throw new Error(`answered ${r.status}`);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(await r.blob()); a.download = name;
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60e3);
+      say(`${i.title} is in your Downloads folder.`);
+    } catch (e) { say('Could not save it. Check the connection and try again.'); }
+  }
   // A saved surah: what it is, and the way to remove it
   function openSaved(i) {
     const e = off.entry(i.url);
@@ -810,7 +827,7 @@ export function initQuran({ say, stopOthers }) {
   }
   const savedAttr = (id) => { const i = info(id); return i && off.has(i.url) ? ' data-saved' : ''; };
   const trackRow = (id, no, title, small) => `<li class="qp-row" data-track="${id}"${savedAttr(id)}>${main('play', '', no, title, small, `<span class="qp-go" aria-hidden="true">${IC.play}</span>`)}`
-    + `${heart('fav-t', store.favT.includes(id), `Favorite: ${title}`)}<button class="qp-ic" type="button" data-act="add" aria-label="Add ${esc(title)} to a playlist" title="Add to a playlist">${IC.add}</button>${dlBtn(info(id), title)}</li>`;
+    + `${heart('fav-t', store.favT.includes(id), `Favorite: ${title}`)}<button class="qp-ic" type="button" data-act="add" aria-label="Add ${esc(title)} to a playlist" title="Add to a playlist">${IC.add}</button>${dlBtn(info(id), title)}<button class="qp-ic" type="button" data-act="save" aria-label="Save ${esc(title)} to the phone's Downloads folder" title="Save to phone (Downloads folder)">${IC.save}</button></li>`;
   const empty = (text) => `<p class="qp-empty">${text}</p>`;
 
   function renderList(animateIn) {
@@ -961,7 +978,8 @@ export function initQuran({ say, stopOthers }) {
       else if (st === 'kept') openSaved(i);
       else if (offline()) say('Connect to the internet to download this surah.');
       else { off.keep(i.url, { id: i.id, title: label(i), sub: sub(i) }, 'download'); say(`Downloading ${i.title}.`); }
-    } else if (a === 'dl-all') openDlAll(cat.moshaf.get(+b.dataset.m));
+    } else if (li && a === 'save') saveToPhone(info(li.dataset.track));
+    else if (a === 'dl-all') openDlAll(cat.moshaf.get(+b.dataset.m));
     else if (a === 'dl-stop') { off.cancelAll(); say('Downloads cancelled. What came in is kept.'); }
     else if (li && a === 'unsave') { const i = info(li.dataset.track); if (i) { off.remove(i.url); say(`${i.title} removed from this device.`); } }
     else if (a === 'clear-saved') openClear();
