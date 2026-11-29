@@ -128,6 +128,11 @@ export function initOffline() {
   return {
     ok, has, src, keep, remove, cancel, cancelAll, pending, guard, size, space, state, progress,
     list: () => ({ ...saved }), entry: (url) => saved[url] || null,
+    // the recitation's bytes for "Save to phone": the copy kept here when there is one, otherwise from mp3quran.net
+    file: async (url) => {
+      if (has(url)) { try { const hit = await (await caches.open(CACHE)).match(url); if (hit) return hit; } catch (e) {} }
+      return fetch(url, { mode: 'cors', credentials: 'omit' });
+    },
     on: (fn) => { subs.add(fn); },
   };
 }
