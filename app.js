@@ -3,7 +3,7 @@ import { CalculationMethods } from './lib/CalculationMethods.js';
 import { parseAddress, addressOf, SETTINGS_SUBS, MASJIDS, NEAR_MILES, nearestMasjid, bellState, pastKeys, cleanKhutbahTimes, khutbahsBefore, wallMs, safeToReload, PRAYERS, NAMES, DIM_NAMES, isNight, dimLevel, hijriNow, cleanTune, parseHM, iqamaAt, fmt, nextEvent, fridayRows, km, alertsBetween, cleanStep, cardWindow, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, progressOf, prevEventAt, countDay } from './logic.js';
 import { updateSky, mountSky, redrawSky } from './sky.js';
 import { CLOCKS, renderClock, renderTimes, AR, AR_JUM } from './clocks.js';
-import { animate, swap, fade, rows, fly } from './motion.js';
+import { animate, swap, fade, rows, lift } from './motion.js';
 import { bubble, stepper, searchBox, crumbs, sheet, onSwipe, slideIn } from './controls.js';
 import { startTour, tourOpen } from './tour.js';
 import { initRemote } from './remote.js';
@@ -655,13 +655,13 @@ $('share-month').addEventListener('click', () => share('IqamaHub', [
 ].join('\n')));
 $('share-app').addEventListener('click', () => share('IqamaHub', 'Your salah companion: adhan and iqama times on any screen.'));
 $('share-dua').addEventListener('click', () => shareDua());
-// Opening the share menu: the dua pill only when a dua is showing, the pills rise in, and the plane flies out of its button and back
+// Opening the share menu: the dua pill only when a dua is showing, the pills rise in, and the arrow lifts out of its tray and back
 $('share-menu').addEventListener('toggle', () => {
   const menu = $('share-menu');
   if (!menu.open) return;
   $('share-dua').hidden = $('adhkar').hidden;
   rows(menu.querySelectorAll('.share-pills button:not([hidden])'));
-  fly(menu.querySelector('.sh-plane'));
+  lift(menu.querySelector('.sh-arrow'));
 });
 // On phones the Share button opens a sheet with the same four choices as rows; wider screens keep the pills
 const shsSheet = sheet($('shs'));
@@ -671,7 +671,7 @@ $('share-menu').querySelector('summary').addEventListener('click', (e) => {
   e.preventDefault();
   $('shs').querySelector('[data-share="share-dua"]').hidden = $('adhkar').hidden;
   shsSheet.open();
-  fly(e.currentTarget.querySelector('.sh-plane'));
+  lift(e.currentTarget.querySelector('.sh-arrow'));
   $('shs').querySelector('[data-share]').focus({ preventScroll: true });
 });
 $('shs').addEventListener('click', (e) => {
