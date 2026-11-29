@@ -722,7 +722,7 @@ export function initQuran({ say, stopOthers }) {
       const r = await off.file(i.url);
       if (!r.ok) throw new Error(`answered ${r.status}`);
       saveBlob(await r.blob(), `${fileSafe(i.reciter)} - ${fileSafe(i.style)} - ${String(i.n).padStart(3, '0')} ${fileSafe(i.title)}.mp3`); // a lone file cannot sit in a folder: the names sort together
-      say(`${i.title} is in your Downloads folder.`);
+      say(`${i.title} is saved as a file. Look in your Downloads.`);
     } catch (e) { say('Could not save it. Check the connection and try again.'); }
   }
   // "Save all to phone": one recitation as ZIPs that unpack into Reciter/Riwayah/001 Name.mp3 (a web page cannot make folders
@@ -732,7 +732,7 @@ export function initQuran({ say, stopOthers }) {
   const ZIP_PART = 300e6;
   const zipBtn = (m) => {
     const j = zipJobs.get(m.id);
-    return `<button class="d-btn d-btn-sm d-btn-outline" type="button" data-act="${j ? 'zip-stop' : 'zip-all'}" data-m="${m.id}" data-zip="${m.id}">${IC.save.replace('<svg', '<svg class="qp-btn-ic"')}<span>${j ? `Cancel ZIP (${j.done} of ${m.surahs.length})` : 'Save all to phone (ZIP)'}</span></button>`;
+    return `<button class="d-btn d-btn-sm d-btn-outline" type="button" data-act="${j ? 'zip-stop' : 'zip-all'}" data-m="${m.id}" data-zip="${m.id}">${IC.save.replace('<svg', '<svg class="qp-btn-ic"')}<span>${j ? `Cancel ZIP (${j.done} of ${m.surahs.length})` : 'Save all as files (ZIP)'}</span></button>`;
   };
   const showZip = (m) => { const b = detailEl.querySelector(`[data-zip="${m.id}"]`); if (b) b.outerHTML = zipBtn(m); };
   async function readFile(i) { // the bytes of one surah and their CRC-32, read in chunks
@@ -766,7 +766,7 @@ export function initQuran({ say, stopOthers }) {
       if (job.stop) say('ZIP cancelled.');
       else {
         for (const [k, blob] of finished.entries()) { saveBlob(blob, finished.length > 1 ? `${base} (part ${k + 1} of ${finished.length}).zip` : `${base}.zip`); await new Promise(r => setTimeout(r, 600)); }
-        say(finished.length > 1 ? `${count(finished.length, 'ZIP')} are in your Downloads folder. Unzip each one.` : 'The ZIP is in your Downloads folder. Unzip it to get the folders.');
+        say(finished.length > 1 ? `${count(finished.length, 'ZIP')} saved. Look in your Downloads and unzip each one.` : 'The ZIP is saved. Look in your Downloads and unzip it to get the folders.');
       }
     } catch (e) { say('Could not make the ZIP. Check the connection and try again.'); }
     zipJobs.delete(m.id); showZip(m);
@@ -786,9 +786,9 @@ export function initQuran({ say, stopOthers }) {
     if (!m) return;
     if (offline()) return say('Connect to the internet to download.');
     const todo = m.surahs.map(s => info(trackId(m.id, s))).filter(i => i && !off.has(i.url));
-    showDlg(`<h3 id="qp-dlg-h">Download ${count(todo.length, 'surah')}?</h3><p class="qp-dlg-sub">${esc(m.reciter)} · ${esc(m.style)}</p>`
+    showDlg(`<h3 id="qp-dlg-h">Keep ${count(todo.length, 'surah')} offline?</h3><p class="qp-dlg-sub">${esc(m.reciter)} · ${esc(m.style)}</p>`
       + '<p class="iq-note" id="qp-dl-size">Checking the size…</p>'
-      + `<div class="qp-dlg-foot"><button class="d-btn d-btn-ghost" type="button" data-d="cancel">Cancel</button><button class="d-btn d-btn-primary" type="button" data-d="dl-go" data-m="${m.id}">Download</button></div>`, '[data-d="dl-go"]');
+      + `<div class="qp-dlg-foot"><button class="d-btn d-btn-ghost" type="button" data-d="cancel">Cancel</button><button class="d-btn d-btn-primary" type="button" data-d="dl-go" data-m="${m.id}">Keep offline</button></div>`, '[data-d="dl-go"]');
     const sizes = new Array(todo.length).fill(0);
     let next = 0;
     const worker = async () => { while (next < todo.length) { const k = next++; sizes[k] = await off.size(todo[k].url); } };
@@ -868,14 +868,14 @@ export function initQuran({ say, stopOthers }) {
   };
   const surahRow = (s) => `<li class="qp-row${detail?.type === 'surah' && detail.n === s.n ? ' is-open' : ''}">${main('open-surah', `data-n="${s.n}"`, s.n, s.name, s.makki ? 'Makki' : 'Madani')}</li>`;
   // The download button: an arrow (not on this device), a ring filling up (downloading) or a tick (saved here)
-  const DL_TEXT = { none: 'Download for offline listening', busy: 'Downloading. Tap to cancel', kept: 'Saved on this device' };
+  const DL_TEXT = { none: 'Keep offline in this app', busy: 'Keeping offline. Tap to cancel', kept: 'Kept offline in this app' };
   function dlBtn(i, title) {
     const st = (i && off.state(i.url)) || 'none';
     return `<button class="qp-ic qp-dl" type="button" data-act="dl" data-state="${st}" style="--p:${i ? off.progress(i.url) : 0}" aria-label="${esc(`${DL_TEXT[st]}: ${title}`)}" title="${DL_TEXT[st]}"${i && off.ok ? '' : ' disabled'}>${st === 'kept' ? IC.done : st === 'busy' ? IC.stop : IC.dl}</button>`;
   }
   const savedAttr = (id) => { const i = info(id); return i && off.has(i.url) ? ' data-saved' : ''; };
   const trackRow = (id, no, title, small) => `<li class="qp-row" data-track="${id}"${savedAttr(id)}>${main('play', '', no, title, small, `<span class="qp-go" aria-hidden="true">${IC.play}</span>`)}`
-    + `${heart('fav-t', store.favT.includes(id), `Favorite: ${title}`)}<button class="qp-ic" type="button" data-act="add" aria-label="Add ${esc(title)} to a playlist" title="Add to a playlist">${IC.add}</button>${dlBtn(info(id), title)}<button class="qp-ic" type="button" data-act="save" aria-label="Save ${esc(title)} to the phone's Downloads folder" title="Save to phone (Downloads folder)">${IC.save}</button></li>`;
+    + `${heart('fav-t', store.favT.includes(id), `Favorite: ${title}`)}<button class="qp-ic" type="button" data-act="add" aria-label="Add ${esc(title)} to a playlist" title="Add to a playlist">${IC.add}</button>${dlBtn(info(id), title)}<button class="qp-ic" type="button" data-act="save" aria-label="Save ${esc(title)} as a file" title="Save as a file (MP3)">${IC.save}</button></li>`;
   const empty = (text) => `<p class="qp-empty">${text}</p>`;
 
   function renderList(animateIn) {
@@ -921,7 +921,7 @@ export function initQuran({ say, stopOthers }) {
     const total = entries.reduce((n, [, e]) => n + e.bytes, 0);
     let html = `<p class="qp-count" id="qp-space">${count(entries.length, 'surah')} saved · ${MB(total)}</p>`;
     if (waiting) html += `<div class="qp-chips"><span class="qp-busy">Downloading ${count(waiting, 'surah')}…</span><button class="d-btn d-btn-sm d-btn-outline" type="button" data-act="dl-stop">Cancel</button></div>`;
-    if (!entries.length) return html + empty('Surahs you play are saved here on their own, so they play again with no connection. To save more, tap the arrow beside a surah, or “Download all” on a reciter.');
+    if (!entries.length) return html + empty('Surahs you play are saved here on their own, so they play again with no connection. To keep more offline, tap the arrow beside a surah, or “Keep all offline” on a reciter.');
     const groups = new Map();
     for (const [url, e] of entries.sort((a, b) => a[1].sub.localeCompare(b[1].sub) || +a[1].id.split(':')[1] - +b[1].id.split(':')[1])) {
       if (!groups.has(e.sub)) groups.set(e.sub, []);
@@ -981,14 +981,15 @@ export function initQuran({ say, stopOthers }) {
   // "Download all" for one recitation: how many are saved already, or a cancel while they come in. The progress shows only after
   // Download all was asked for (dlAllOn): a surah saved because it was played, and the next one fetched ahead, is not a download of all
   function dlAllBtn(m) {
-    const wrap = (inner) => `<div class="qp-chips" data-dlall="${m.id}">${inner}${zipBtn(m)}</div>`; // the ZIP button is always there: it does not need the offline copy
+    // the ZIP button is always there: it does not need the offline copy. The line under the two says what each is for.
+    const wrap = (inner) => `<div class="qp-chips" data-dlall="${m.id}">${inner}${zipBtn(m)}<small class="qp-chips-note"><b>Keep offline</b> plays inside this app with no connection. <b>Save as files</b> gives you MP3s, in folders, for any player.</small></div>`;
     if (!off.ok) return wrap('');
     const urls = m.surahs.map(s => info(trackId(m.id, s))).filter(Boolean).map(i => i.url);
     const kept = urls.filter(off.has).length, coming = urls.filter(u => off.state(u) === 'busy').length;
     if (!coming) dlAllOn.delete(m.id);
     if (coming && dlAllOn.has(m.id)) return wrap(`<span class="qp-busy">Downloading: ${kept} of ${urls.length} saved</span><button class="d-btn d-btn-sm d-btn-outline" type="button" data-act="dl-stop">Cancel</button>`);
     if (kept === urls.length) return wrap(`<span class="qp-busy">All ${urls.length} saved on this device</span>`);
-    return wrap(`<button class="d-btn d-btn-sm d-btn-outline" type="button" data-act="dl-all" data-m="${m.id}">${IC.dl.replace('<svg', '<svg class="qp-btn-ic"')}Download all${kept ? ` (${kept} of ${urls.length} saved)` : ''}</button>`);
+    return wrap(`<button class="d-btn d-btn-sm d-btn-outline" type="button" data-act="dl-all" data-m="${m.id}">${IC.dl.replace('<svg', '<svg class="qp-btn-ic"')}Keep all offline${kept ? ` (${kept} of ${urls.length})` : ''}</button>`);
   }
 
   // On a narrow screen only one of the two panes shows at a time
