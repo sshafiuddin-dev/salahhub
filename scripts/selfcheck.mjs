@@ -643,6 +643,22 @@ console.log('hijri and offsets ok');
 }
 console.log('hijri at maghrib ok');
 
+// Ramadan line: days until it begins, the day during it, nothing for a browser without the Islamic calendar
+{
+  const { ramadan, ramadanText } = await import('../logic.js');
+  assert.deepEqual(ramadan(2026, 2, 17), { days: 1 }, '29 Shaban 1447: Ramadan begins tomorrow');
+  assert.equal(ramadanText(ramadan(2026, 2, 17)), 'Ramadan begins tomorrow');
+  assert.deepEqual(ramadan(2026, 2, 18), { day: 1 });
+  assert.deepEqual(ramadan(2026, 3, 19), { day: 30 }, 'last day of Ramadan 1447');
+  assert.deepEqual(ramadan(2026, 3, 20), { days: 325 }, '1 Shawwal 1447: counting from the day after Eid');
+  assert.deepEqual(ramadan(2026, 12, 1), { days: 69 }, 'Ramadan 1448 begins on 8 Feb 2027');
+  assert.deepEqual(ramadan(2026, 2, 17, 1), { day: 1 }, 'a day later for local sighting');
+  assert.equal(ramadanText({ days: 69 }), 'Ramadan in 69 days');
+  assert.equal(ramadanText({ day: 12 }), 'Ramadan, day 12');
+  assert.equal(ramadanText(null), '');
+}
+console.log('ramadan countdown ok');
+
 // A dhikr count belongs to the day from one Fajr to the next
 {
   const { countDay } = await import('../logic.js');
