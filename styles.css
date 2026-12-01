@@ -222,6 +222,19 @@ html { overflow-x: clip; } /* the page never slides sideways (a wide sky layer o
 /* The date line: the Hijri date carries the same weight as the Gregorian one, and a dot sets date, Hijri date and place apart */
 .topbar .iq-hijri { color: var(--ink); font-weight: 600; }
 .topbar .iq-hijri::before, .topbar .iq-place::before { content: "·"; margin-right: .6rem; color: var(--ink); opacity: .55; font-weight: 700; }
+/* Ramadan line (app.js showHijri): its own line under the Hijri date, a little bigger and bold, with the dua to reach
+   Ramadan under it until Ramadan begins. Phones keep it right after the Hijri date; wider screens move it under the whole line */
+.topbar .iq-ramadan, .topbar .iq-rdua { flex-basis: 100%; color: var(--ink); }
+.topbar .iq-ramadan[hidden], .topbar .iq-rdua[hidden] { display: none; }
+:root:not([data-tab="today"]) .topbar .iq-ramadan, :root:not([data-tab="today"]) .topbar .iq-rdua { display: none; } /* Home only: other tabs keep their one-line date */
+.topbar .iq-ramadan { font: 700 1.3em/1.25 var(--display); margin-top: .15rem; }
+.rm-ic { display: inline-block; width: 1em; height: 1em; vertical-align: -.12em; margin-right: .3em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.rm-ar { font-family: var(--ar); margin-left: .35em; }
+.topbar .iq-rdua { font: 400 .95em/1.45 var(--display); }
+.rm-dua-ar { font: 400 1.25em/1.3 var(--ar); margin-right: .5rem; }
+.rm-dua-tr { font-style: italic; }
+.rm-dua-src { display: inline-block; margin-left: .6rem; font: 500 .75rem/1 var(--body); opacity: .7; }
+@media (max-width: 48rem) { .rm-dua-src { display: block; margin: .2rem 0 0; } }
 /* Connection note (app.js showNet): only while offline, and briefly when the connection comes back */
 .net { display: inline-flex; align-items: center; gap: .35rem; color: var(--muted); }
 .net[hidden] { display: none; }
@@ -866,6 +879,8 @@ html { overflow-x: clip; } /* the page never slides sideways (a wide sky layer o
   .app .topbar h1 { flex: none; font: 500 1.55rem/1.1 var(--display); font-stretch: normal; letter-spacing: -.01em; }
   .app .topbar-meta { flex: 1; min-width: 0; flex-wrap: nowrap; gap: .2rem .55rem; font: 400 1.15rem/1.3 var(--display); color: var(--ink); }
   .app .topbar-meta > * { white-space: nowrap; }
+  .app .topbar-meta.has-rm { flex-wrap: wrap; } /* the Ramadan line and dua take the lines under the date line */
+  .app .topbar-meta .iq-ramadan, .app .topbar-meta .iq-rdua { order: 1; white-space: normal; }
   .app .iq-date { font: normal 600 1.15rem/1.3 var(--display); color: var(--ink); }
   .app .iq-place { color: var(--ink); overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .app .iq-time { display: none; }

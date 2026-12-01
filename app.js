@@ -1,6 +1,6 @@
 import PrayTimes from './lib/PrayTimes.js';
 import { CalculationMethods } from './lib/CalculationMethods.js';
-import { parseAddress, addressOf, SETTINGS_SUBS, MASJIDS, NEAR_MILES, nearestMasjid, bellState, pastKeys, cleanKhutbahTimes, khutbahsBefore, wallMs, safeToReload, PRAYERS, NAMES, DIM_NAMES, isNight, dimLevel, hijriNow, cleanTune, parseHM, iqamaAt, fmt, nextEvent, fridayRows, km, alertsBetween, cleanStep, cardWindow, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, progressOf, prevEventAt, countDay } from './logic.js';
+import { parseAddress, addressOf, SETTINGS_SUBS, MASJIDS, NEAR_MILES, nearestMasjid, bellState, pastKeys, cleanKhutbahTimes, khutbahsBefore, wallMs, safeToReload, PRAYERS, NAMES, DIM_NAMES, isNight, dimLevel, hijri, hijriNow, ramadan, ramadanText, cleanTune, parseHM, iqamaAt, fmt, nextEvent, fridayRows, km, alertsBetween, cleanStep, cardWindow, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, progressOf, prevEventAt, countDay } from './logic.js';
 import { updateSky, mountSky, redrawSky } from './sky.js';
 import { CLOCKS, renderClock, renderTimes, AR, AR_JUM } from './clocks.js';
 import { animate, swap, fade, rows, lift } from './motion.js';
@@ -36,7 +36,7 @@ const LOOKS = { paper: 'Printed timetable', eink: 'E-ink', hand: 'Handwritten', 
 const AUTO_DIM = ['isha', 'maghrib', 'off'];
 const DEFAULTS = {
   method: 'ISNA', asr: 'Standard', place: null, asked: false, iqama: {}, adhan: 'makkah', fajrAdhan: 'fajr-zahrani', muted: false, alerts: null,
-  tune: {}, hijriShift: 0, hijriMaghrib: false, clock: 'board', look: 'paper', autoDim: 'isha', nightStart: 'isha', nightLevel: 3, level: 0, seconds: true, wxSky: 'real', wxMove: true, units: /-US$/i.test(navigator.language || '') ? 'F' : 'C',
+  tune: {}, hijriShift: 0, hijriMaghrib: false, ramadan: true, clock: 'board', look: 'paper', autoDim: 'isha', nightStart: 'isha', nightLevel: 3, level: 0, seconds: true, wxSky: 'real', wxMove: true, units: /-US$/i.test(navigator.language || '') ? 'F' : 'C',
   defIqama: null, tableOpen: false, big: 'auto', adhkar: true, adhkarCat: 'all', translit: true, arSize: 'm', awake: false, dxLayout: 'auto', dxCard: 'rest', wxSound: false, wxVol: .5, wxPause: false,
 };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -82,6 +82,7 @@ if (![-2, -1, 0, 1, 2].includes(settings.hijriShift)) settings.hijriShift = 0;
 // Default iqama for a prayer with no time from the masjid or the visitor: off (null), or minutes after adhan, shown labelled "default"
 if (!(Number.isInteger(settings.defIqama) && settings.defIqama >= 0 && settings.defIqama <= 60)) settings.defIqama = null;
 settings.hijriMaghrib = settings.hijriMaghrib === true;
+settings.ramadan = settings.ramadan !== false;
 if (!AUTO_DIM.includes(settings.autoDim)) settings.autoDim = DEFAULTS.autoDim;
 if (![1, 2, 3, 4].includes(settings.nightLevel)) settings.nightLevel = DEFAULTS.nightLevel; // 4: Black (no light)
 if (![0, 1, 2, 3].includes(settings.level)) settings.level = DEFAULTS.level;
@@ -307,11 +308,16 @@ function dayTimes(y, m, d) {
   };
 }
 
-// Hijri date for the top bar, the clock and full screen; with the Maghrib setting on it turns over at the Maghrib adhan
+// Hijri date for the top bar, the clock and full screen; with the Maghrib setting on it turns over at the Maghrib adhan.
+// The Ramadan line under it is worked out only when that date or the setting changes (setHijri runs on every tick).
 function setHijri(nowMin) {
-  const h = hijriNow(today.y, today.m, today.d, settings.hijriShift, settings.hijriMaghrib, nowMin, day.rows[3].adhan);
-  if (h === today.hijri) return false;
+  const shift = settings.hijriShift + (settings.hijriMaghrib && nowMin >= day.rows[3].adhan ? 1 : 0);
+  const key = `${today.y}-${today.m}-${today.d}/${shift}/${settings.ramadan}`;
+  if (key === today.hijriKey) return false;
+  today.hijriKey = key;
+  const h = hijri(today.y, today.m, today.d, shift);
   today.hijri = h;
+  today.ramadan = settings.ramadan ? ramadan(today.y, today.m, today.d, shift) : null;
   today.full = h ? `${today.long} · ${h}` : today.long;
   return true;
 }
@@ -319,6 +325,11 @@ function showHijri() {
   $('dx-date').textContent = today.full;
   $('hijri').textContent = today.hijri;
   $('hijri').hidden = !today.hijri;
+  const r = today.ramadan;
+  $('ramadan-text').textContent = ramadanText(r);
+  $('ramadan').hidden = !r;
+  $('ramadan-dua').hidden = !r?.days; // "let us reach Ramadan": only until it begins
+  $('ramadan').parentElement.classList.toggle('has-rm', !!r);
 }
 
 let today = null, day = null, tomorrow = null, lastSec = null, weather = null;
@@ -1191,6 +1202,8 @@ $('hijri-shift').value = String(settings.hijriShift);
 $('hijri-shift').addEventListener('change', () => { settings.hijriShift = +$('hijri-shift').value; recalc(); });
 $('set-hijri-maghrib').checked = settings.hijriMaghrib;
 $('set-hijri-maghrib').addEventListener('change', () => { settings.hijriMaghrib = $('set-hijri-maghrib').checked; recalc(); });
+$('set-ramadan').checked = settings.ramadan;
+$('set-ramadan').addEventListener('change', () => { settings.ramadan = $('set-ramadan').checked; recalc(); });
 
 // Clock style and theme
 // decorative swatches: the theme's dark paper beside its accent

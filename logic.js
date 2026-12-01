@@ -178,16 +178,31 @@ export function fridayRows(rows, weekday, khutbahs) {
 // The day turns at midnight, like the Gregorian date beside it; hijriNow can turn it at Maghrib instead.
 const HIJRI_MONTHS = ['Muharram', 'Safar', 'Rabi al-Awwal', 'Rabi al-Thani', 'Jumada al-Ula', 'Jumada al-Akhirah', 'Rajab', 'Shaban', 'Ramadan', 'Shawwal', 'Dhu al-Qadah', 'Dhu al-Hijjah'];
 let hijriFmt = null;
-export function hijri(y, m, d, shift = 0) {
+// [day, month, year] of the Hijri date `shift` days from y-m-d, or null when the browser has no Islamic calendar
+function hijriParts(y, m, d, shift = 0) {
   try {
     hijriFmt ||= new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { timeZone: 'UTC', day: 'numeric', month: 'numeric', year: 'numeric' });
     const parts = {};
     for (const { type, value } of hijriFmt.formatToParts(new Date(Date.UTC(y, m - 1, d + shift, 12)))) parts[type] = value;
     const hm = parseInt(parts.month, 10), hy = parseInt(parts.year, 10), hd = parseInt(parts.day, 10);
-    if (!(hm >= 1 && hm <= 12 && hd >= 1 && hd <= 30 && hy > 1300)) return '';
-    return `${hd} ${HIJRI_MONTHS[hm - 1]} ${hy}`;
-  } catch (e) { return ''; } // a browser without the Islamic calendar shows no Hijri date rather than a wrong one
+    return hm >= 1 && hm <= 12 && hd >= 1 && hd <= 30 && hy > 1300 ? [hd, hm, hy] : null;
+  } catch (e) { return null; }
 }
+export function hijri(y, m, d, shift = 0) {
+  const h = hijriParts(y, m, d, shift);
+  return h ? `${h[0]} ${HIJRI_MONTHS[h[1] - 1]} ${h[2]}` : ''; // a browser without the Islamic calendar shows no Hijri date rather than a wrong one
+}
+
+// Ramadan for the line under the Hijri date, by the same calendar and shift: { day } during Ramadan, { days } until it begins
+export function ramadan(y, m, d, shift = 0) {
+  for (let i = 0; i < 360; i++) {
+    const h = hijriParts(y, m, d, shift + i);
+    if (!h) return null;
+    if (h[1] === 9) return i === 0 ? { day: h[0] } : { days: i };
+  }
+  return null;
+}
+export const ramadanText = (r) => !r ? '' : r.day ? `Ramadan, day ${r.day}` : r.days === 1 ? 'Ramadan begins tomorrow' : `Ramadan in ${r.days} days`;
 
 // The Hijri date to show now: with atMaghrib on, the Islamic day begins at the Maghrib adhan, so the evening shows tomorrow's date.
 export const hijriNow = (y, m, d, shift, atMaghrib, nowMin, maghrib) => hijri(y, m, d, shift + (atMaghrib && nowMin >= maghrib ? 1 : 0));
