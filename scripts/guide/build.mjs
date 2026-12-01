@@ -23,6 +23,7 @@ export const CHAPTERS = [
   { slug: 'quran', title: 'Quran', blurb: 'Reciters, surahs, favourites, playlists and listening offline.' },
   { slug: 'adhkar', title: 'Adhkar and Month', blurb: 'Hisn al-Muslim chapters and the monthly timetable.' },
   { slug: 'weather', title: 'Weather', blurb: 'Today, the week ahead, and the weather at each prayer.' },
+  { slug: 'qibla', title: 'Qibla', blurb: 'Which way to face, from north or with a live compass.' },
   { slug: 'help', title: 'Help and questions', blurb: 'No sound, wrong times, the screen went dark, and more.' },
 ];
 
