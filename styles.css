@@ -1578,3 +1578,38 @@ html { overflow-x: clip; } /* the page never slides sideways (a wide sky layer o
   .prs.sheet .prs-in, .shs.sheet .prs-in { padding-top: 0; padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px)); }
   .prs.sheet .sheet-grab, .shs.sheet .sheet-grab { margin-inline: calc(-1 * clamp(1rem, 4vw, 1.5rem)); }
 }
+
+/* Qibla tab (qibla.js): the mihrab ring beside the reading. Sheet layer: ink, paper and the timetable's type; the green is
+   --on, as in the app's mark. Phones stack the ring over the words; tablets and TVs set them side by side, sized to the screen */
+.qb { display: grid; gap: 1rem 2.5rem; align-items: center; justify-items: center; padding: 1rem clamp(1rem, 3vw, 2.5rem) 2rem; }
+.qb-ring { display: block; width: min(100%, 20rem); height: auto; overflow: visible; }
+.qb-track { fill: none; stroke: var(--line); stroke-width: 10; }
+.qb-arc { fill: none; stroke: var(--on); stroke-width: 10; stroke-linecap: round; }
+.qb-card { font: 600 20px var(--display); fill: var(--muted); text-anchor: middle; dominant-baseline: central; }
+.qb-north { fill: var(--clear); }
+.qb-ahead { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; opacity: 0; }
+.qb-mihrab path { fill: var(--paper); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
+.qb-mihrab rect { fill: var(--ink); }
+.qb-mihrab line { stroke: var(--clear); stroke-width: 2; }
+.qb-label { font: 500 20px var(--display); fill: var(--clear); text-anchor: middle; }
+.qb-big { font: 400 104px var(--display); letter-spacing: -3px; fill: var(--ink); text-anchor: middle; }
+.qb-ar { font: 400 22px var(--ar); fill: var(--clear); text-anchor: middle; }
+.qb-side { display: grid; gap: .5rem; justify-items: center; text-align: center; max-width: 40rem; }
+#qb-place { white-space: nowrap; }
+.qb-say { font: 600 1.6rem/1.2 var(--display); color: var(--ink); }
+.qb-say:empty { display: none; }
+.qb-how { font: 400 clamp(1.3rem, 2.6vw, 2.4rem)/1.25 var(--display); color: var(--ink); }
+.qb-from { font: italic 400 clamp(1rem, 1.6vw, 1.45rem)/1.35 var(--display); color: var(--ink); }
+.qb-side .iq-note { margin: 0; }
+.qb-side .iq-note[hidden], .qb-side .d-btn[hidden] { display: none; }
+.qb-foot { margin-top: .5rem; padding-top: .6rem; border-top: 1px solid var(--line); font: 400 clamp(.95rem, 1.4vw, 1.3rem)/1.4 var(--display); color: var(--ink); }
+.is-live .qb-how { display: none; }
+.is-live:not(.is-facing) .qb-ahead { opacity: 1; }
+.is-facing .qb-say { color: var(--on); }
+.is-facing .qb-mihrab path { stroke: var(--on); }
+.is-facing .qb-mihrab rect { fill: var(--on); }
+@media (min-width: 48.01rem) {
+  .qb { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: calc(100vh - 9rem); min-height: calc(100dvh - 9rem); }
+  .qb-ring { width: min(100%, calc(100vh - 12rem)); width: min(100%, calc(100dvh - 12rem)); }
+  .qb-side { justify-items: start; text-align: left; }
+}

@@ -659,6 +659,25 @@ console.log('hijri at maghrib ok');
 }
 console.log('ramadan countdown ok');
 
+// Qibla: direction and distance to the Kaaba, the turn from a compass heading, and the compass point named
+{
+  const { qibla, turnTo, pointOf } = await import('../logic.js');
+  const nj = qibla({ lat: 40.388, lng: -74.548 });
+  assert.equal(Math.round(nj.deg), 58, 'Monmouth Junction: 58 degrees');
+  assert.ok(Math.abs(nj.km - 10364) < 15, 'about 10,364 km');
+  assert.equal(Math.round(qibla({ lat: 51.5074, lng: -0.1278 }).deg), 119, 'London');
+  assert.equal(Math.round(qibla({ lat: -33.8688, lng: 151.2093 }).deg), 277, 'Sydney turns left');
+  assert.equal(Math.round(qibla({ lat: 24.4672, lng: 39.6111 }).deg), 176, 'Madinah faces south');
+  assert.equal(turnTo(58, 20), 38);
+  assert.equal(turnTo(58, 100), -42);
+  assert.equal(turnTo(10, 350), 20, 'across north');
+  assert.equal(turnTo(350, 10), -20);
+  assert.equal(pointOf(58), 'northeast');
+  assert.equal(pointOf(119), 'southeast');
+  assert.equal(pointOf(350), 'north');
+}
+console.log('qibla ok');
+
 // A dhikr count belongs to the day from one Fajr to the next
 {
   const { countDay } = await import('../logic.js');

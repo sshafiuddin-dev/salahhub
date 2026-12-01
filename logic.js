@@ -242,6 +242,18 @@ export function km(a, b) {
   return 12742 * Math.asin(Math.sqrt(h));
 }
 
+// Qibla: the great-circle direction to the Kaaba, in degrees clockwise from true north, and how far away it is
+export const KAABA = { lat: 21.4225, lng: 39.8262 };
+export function qibla(p) {
+  const r = Math.PI / 180, f1 = p.lat * r, f2 = KAABA.lat * r, dl = (KAABA.lng - p.lng) * r;
+  const deg = Math.atan2(Math.sin(dl) * Math.cos(f2), Math.cos(f1) * Math.sin(f2) - Math.sin(f1) * Math.cos(f2) * Math.cos(dl)) / r;
+  return { deg: (deg + 360) % 360, km: km(p, KAABA) };
+}
+// How far to turn from a compass heading to the Qibla: -180 to 180, positive to the right
+export const turnTo = (deg, heading) => ((deg - heading + 540) % 360) - 180;
+const WAYS = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
+export const pointOf = (deg) => WAYS[Math.round(deg / 45) % 8];
+
 // Masjids whose iqama times the app can read. The nearest one within NEAR_MILES of the place is used; anywhere else
 // the visitor sets their own. To add a masjid: one entry here, plus a reader for its timetable at its own source.
 export const NEAR_MILES = 10;

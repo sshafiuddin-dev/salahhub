@@ -9,6 +9,7 @@ import { startTour, tourOpen } from './tour.js';
 import { initRemote } from './remote.js';
 import { initCounter, counterHtml, setGroup, isDone as isDoneKey, paint as paintCount } from './counter.js';
 import { fetchWeather, fetchAlerts, weatherHtml } from './weather.js';
+import { showQibla, hideQibla, initQibla } from './qibla.js';
 import { SETS, AUDIO, pickSet, fillSets } from './adhkar.js';
 import { HISN, HISN_CATS, hisnUrl } from './hisn.js';
 import { initQuran } from './quran.js';
@@ -477,8 +478,8 @@ const monthName = () => (today ? new Intl.DateTimeFormat('en-US', { month: 'long
 const monthTitle = () => (today ? new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(new Date(Date.UTC(today.y, today.m - 1, 15))) : 'This month');
 
 // Tabs: one screen each, chosen by the address (#weather), so the back button moves between them
-const TAB_IDS = ['today', 'weather', 'adhkar', 'quran', 'month', 'settings'];
-const TITLES = { today: 'Home', weather: 'Weather', adhkar: 'Adhkar audio', quran: 'Quran', settings: 'Settings' };
+const TAB_IDS = ['today', 'weather', 'qibla', 'adhkar', 'quran', 'month', 'settings'];
+const TITLES = { today: 'Home', weather: 'Weather', qibla: 'Qibla', adhkar: 'Adhkar audio', quran: 'Quran', settings: 'Settings' };
 let sideStep = false;
 let tab = 'today', sub = 'location', shownSub = sub, shownHub = false, lastAddr = '', cameFrom = ''; // cameFrom: the screen before this one (its address)
 let feedback = null; // the feedback form, once set up
@@ -488,7 +489,7 @@ function go(t, s) {
   if (location.hash.slice(1) === to) route(); else location.hash = to;
 }
 // The Help button opens the guide's chapter for the screen in view (guide/, built by scripts/guide/build.mjs)
-const HELP_TAB = { today: 'today', weather: 'weather', adhkar: 'adhkar', quran: 'quran', month: 'adhkar' };
+const HELP_TAB = { today: 'today', weather: 'weather', qibla: 'qibla', adhkar: 'adhkar', quran: 'quran', month: 'adhkar' };
 const PHONE_Q = '(max-width: 48rem)';
 const SUB_NAMES = { location: 'Location', iqama: 'Iqama times', alerts: 'Adhan and alerts', display: 'Display', about: 'About' };
 // The list of sections (phones): each row with what is set there now
@@ -554,11 +555,12 @@ function route() {
   // and plain #settings records which section shows, so Back returns to it
   const hub = tab === 'settings' && !a.sub && matchMedia(PHONE_Q).matches;
   if (tab === 'settings' && !a.sub && !hub) history.replaceState(history.state, '', `#settings/${sub}`);
-  if (!placeKnown() && (tab === 'month' || tab === 'weather')) tab = 'today'; // both need a place: Today asks for one
+  if (!placeKnown() && (tab === 'month' || tab === 'weather' || tab === 'qibla')) tab = 'today'; // these need a place: Today asks for one
   const moved = root.dataset.tab !== tab || (tab === 'settings' && (sub !== shownSub || hub !== shownHub));
   if (root.dataset.tab !== tab) setTimeout(() => { applyLook(); tick(); }, 0); // the Weather tab has its own sky rules
   root.dataset.tab = tab; // the stylesheet lays out Today as one sheet
   for (const id of TAB_IDS) $(`tab-${id}`).hidden = id !== tab;
+  if (tab === 'qibla') showQibla(place(), settings.units); else hideQibla(); // the live compass stops when the tab is left
   // a tab (or a Settings section) always opens at its top, not where it was last left; Month then moves to today below
   if (moved) { $(`tab-${tab}`).scrollTop = 0; scrollTo(0, 0); }
   shownSub = sub; shownHub = hub;
@@ -1134,6 +1136,7 @@ $('tour-again').addEventListener('click', () => { go('today'); setTimeout(runTou
 $('ask-keep').addEventListener('click', () => { if (settings.place) delete settings.place.approx; settings.asked = true; save(); showAsk(); });
 $('ask-search').addEventListener('click', openLocation);
 $('change-place').addEventListener('click', openLocation);
+initQibla({ openLocation });
 // The banner on Today: confirm an approximate place, offer to change a place nobody has chosen, or ask for one when there is none.
 // With no place at all, the times stay hidden (data-noplace) and no alert sounds until one is set.
 function showAsk() {
@@ -1912,7 +1915,7 @@ if (!navigator.onLine) showNet('off');
 // Self-update, for a tablet that is never reloaded by hand. Every 30 minutes (and when the connection returns) the page asks the server
 // whether any of its files changed since it loaded; if so, it reloads itself at a quiet moment: no sound playing, no alert,
 // nobody touching it for a minute, no adhan or iqama within 2 minutes. The full screen view is restored after the reload.
-const WATCHED = ['./', 'boot.js', 'tour.js', 'fonts.css', 'daisy.css', 'styles.css', 'look.css', 'app.js', 'logic.js', 'sky.js', 'clocks.js', 'weather.js', 'adhkar.js', 'hisn.js', 'quran.js', 'quran-logic.js', 'quran-offline.js', 'motion.js', 'controls.js', 'remote.js', 'feedback.js', 'counter.js'];
+const WATCHED = ['./', 'boot.js', 'tour.js', 'fonts.css', 'daisy.css', 'styles.css', 'look.css', 'app.js', 'logic.js', 'sky.js', 'clocks.js', 'weather.js', 'qibla.js', 'adhkar.js', 'hisn.js', 'quran.js', 'quran-logic.js', 'quran-offline.js', 'motion.js', 'controls.js', 'remote.js', 'feedback.js', 'counter.js'];
 let loadedVersion = '', updateWaiting = false, lastTouch = Date.now();
 for (const t of ['pointerdown', 'keydown', 'touchstart']) addEventListener(t, () => { lastTouch = Date.now(); }, { passive: true });
 // A wall tablet comes back to Today by itself: after 2 minutes untouched, off any other screen (but not while audio plays,
