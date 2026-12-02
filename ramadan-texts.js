@@ -48,3 +48,14 @@ export const THIRDS = [
   { ar: 'أَسْتَغْفِرُ اللَّهَ رَبِّي مِنْ كُلِّ ذَنْبٍ وَأَتُوبُ إِلَيْهِ', tr: 'Astaghfirullāha rabbī min kulli dhanbin wa atūbu ilayh', en: 'I ask Allah, my Lord, to forgive every sin, and I turn to Him in repentance.', ref: 'A dua to make in the middle ten days' },
   { ar: 'اللَّهُمَّ أَجِرْنِي مِنَ النَّارِ', tr: 'Allāhumma ajirnī minan-nār', en: 'O Allah, save me from the Fire.', ref: 'A dua to make in the last ten days' },
 ];
+
+// Eid al-Fitr. The takbir is Ibn Mas'ud's wording (Musannaf Ibn Abi Shaybah 5769 in al-Shathri's numbering, sahih); the verse
+// is Quran 2:185's close, copied from the Tanzil Uthmani text; the greeting is the Companions'. Zakat al-Fitr and the six days
+// of Shawwal are reminders, in English only.
+export const EID = {
+  takbir: { ar: 'اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، لَا إِلَهَ إِلَّا اللَّهُ، وَاللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، وَلِلَّهِ الْحَمْدُ', tr: 'Allāhu akbar, Allāhu akbar, lā ilāha illallāh, wallāhu akbar, Allāhu akbar, wa lillāhil-ḥamd', en: 'Allah is the Greatest, Allah is the Greatest. There is no god but Allah. Allah is the Greatest, Allah is the Greatest, and all praise is for Allah.', ref: 'Ibn Abī Shaybah 5769, from Ibn Masʿūd' },
+  ayah: { ar: 'وَلِتُكۡمِلُواْ ٱلۡعِدَّةَ وَلِتُكَبِّرُواْ ٱللَّهَ عَلَىٰ مَا هَدَىٰكُمۡ وَلَعَلَّكُمۡ تَشۡكُرُونَ', tr: '', en: '…so that you complete the number of days, and proclaim Allah’s greatness for having guided you, so that you may be grateful.', ref: 'Quran 2:185' },
+  greet: { ar: 'تَقَبَّلَ اللَّهُ مِنَّا وَمِنْكُمْ', tr: 'Taqabbal Allāhu minnā wa minkum', en: 'May Allah accept from us and from you', ref: 'The Companions’ Eid greeting' },
+  zakat: { ar: '', tr: '', en: 'Pay Zakāt al-Fiṭr before the Eid salah', ref: 'Bukhari 1503' },
+  shawwal: { ar: '', tr: '', en: 'Fast six days of Shawwāl: with Ramadan, it is as if you fasted the whole year', ref: 'Muslim 1164' },
+};

@@ -116,6 +116,7 @@ export function prevEventAt(rows, next, sunrise) {
   const isha = rows[rows.length - 1];
   if (next.at >= 1440) return lastOf(isha, 1440);
   if (next.key === 'sunrise') return lastOf(rows[0], sunrise);
+  if (next.key === 'eid') return next.prev ?? sunrise; // from sunrise, or the Eid salah before it
   const i = rows.findIndex(r => r.key === (next.key === 'suhoor' ? 'fajr' : next.key)), r = rows[i]; // Suhoor ending counts from where Fajr would
   if (!r) return next.at;
   if (next.kind === 'iqama') {
@@ -159,6 +160,14 @@ export function nextEvent(rows, tomorrowFajrAdhan, nowMin, sunrise) {
 
 // Ramadan on a fasting day: the countdown runs to Suhoor ending (Imsak, `imsak` minutes before the Fajr adhan) before it
 // runs to Fajr, and the Maghrib adhan is Iftar. With imsak 0, Suhoor ends at the Fajr adhan itself. ev: from nextEvent.
+// Eid al-Fitr: the day of Shawwal by the date (0 in any other month)
+export const shawwalDay = (y, m, d, shift = 0) => { const h = hijriParts(y, m, d, shift); return h?.[1] === 10 ? h[0] : 0; };
+// On Eid morning the next Eid salah (times: sorted minutes) comes before the next prayer; several are numbered, as khutbahs are
+export function eidNext(ev, nowMin, times) {
+  const i = times.findIndex(t => t > nowMin);
+  if (i < 0 || times[i] >= ev.at) return ev;
+  return { key: 'eid', kind: '', at: times[i], times, prev: times[i - 1], ...(times.length > 1 ? { n: i + 1, of: times.length } : {}) };
+}
 export function fastNext(ev, nowMin, imsak) {
   if (ev.key === 'fajr' && ev.kind === 'adhan') {
     if (!(imsak > 0)) return { ...ev, suhoor: true }; // Suhoor ends at the Fajr adhan

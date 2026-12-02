@@ -3,7 +3,7 @@
 // come from hisn-text.json (copied from hisnmuslim.com by scripts/fetch-hisn.mjs) through fillSets, never typed here.
 // ref names the Quran verse or hadith where it is known; the chapter is always shown.
 import { HISN, hisnUrl } from './hisn.js';
-import { HADITH, QADR } from './ramadan-texts.js';
+import { HADITH, QADR, EID } from './ramadan-texts.js';
 
 const H = (ch, i, ref = '') => ({ ch, i, ref, ar: '', tr: '', en: '', n: 0, src: '' });
 const D = {
@@ -46,6 +46,8 @@ export const SETS = {
 // Ramadan (ramadan-texts.js, not Hisn al-Muslim): the Laylat al-Qadr dua in the last ten nights after Isha, and the hadith of
 // the day in the place of "Dua for today". hadithDay(d) sets the hadith for Ramadan day d.
 SETS.qadr = { title: 'Laylat al-Qadr', when: 'The last ten nights, after Isha', items: [{ ch: 'qadr', i: 0, ar: QADR.ar, tr: QADR.tr, en: QADR.en, n: 0, src: QADR.ref }] };
+// Eid al-Fitr: the takbir from Maghrib on the last day of Ramadan until the Eid salah (app.js decides when)
+SETS.takbir = { title: 'Takbīr of Eid', when: 'From Maghrib on the last day of Ramadan', items: [EID.takbir, EID.ayah].map((t, i) => ({ ch: 'takbir', i, ar: t.ar, tr: t.tr, en: t.en, n: 0, src: t.ref })) };
 SETS.hadith = { title: 'Hadith of the day', when: 'Ramadan', items: [] };
 export function hadithDay(d) {
   const h = HADITH[d - 1];

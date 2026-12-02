@@ -40,7 +40,7 @@
                         <span class="iq-date" id="date"></span>
                         <span class="iq-hijri" id="hijri" hidden></span>
                         <span class="iq-ramadan" id="ramadan" hidden><svg class="rm-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 3.5a8.5 8.5 0 1 0 5 15.4A7 7 0 0 1 15.5 3.5z"/></svg><span id="ramadan-text"></span> <span class="rm-ar" lang="ar" dir="rtl">رمضان</span></span>
-                        <span class="iq-rdua" id="ramadan-dua" hidden><span class="rm-dua-ar" lang="ar" dir="rtl">اللَّهُمَّ بَلِّغْنَا رَمَضَانَ</span> <span class="rm-dua-tr">Allāhumma ballighnā Ramaḍān</span> · <span class="rm-dua-en">O Allah, let us reach Ramadan</span> <span class="rm-dua-src">A dua to make before Ramadan</span></span>
+                        <span class="iq-rdua" id="ramadan-dua" hidden><span class="rm-dua-ar" lang="ar" dir="rtl"></span> <span class="rm-dua-tr"></span><span class="rm-dua-sep"> · </span><span class="rm-dua-en"></span> <span class="rm-dua-src"></span></span>
                         <span class="iq-loc"><span class="iq-place"><span id="place"></span> <button class="link-btn" type="button" id="change-place">Change</button></span>
                         <details class="share" id="share-menu"><summary aria-label="Share"><svg class="sh-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/><g class="sh-arrow"><path d="M7 9l5-5 5 5"/><path d="M12 4v12"/></g></svg></summary>
                             <div class="share-pills" role="group" aria-label="Share"><button type="button" id="share-day">Today’s times</button><button type="button" id="share-month">This month</button><button type="button" id="share-dua" hidden>Today’s dua</button><button type="button" id="share-app">The app</button></div></details></span>
@@ -262,6 +262,10 @@
                         <select class="d-select" id="set-khatm"><option value="20">Night 20</option><option value="21">Night 21</option><option value="23">Night 23</option><option value="25">Night 25</option><option value="27">Night 27</option><option value="29">Night 29</option><option value="30">Night 30</option></select>
                     </div>
                     <p class="iq-note">The Ramadan tab shows tonight’s Taraweeh time and reading. The Quran is shared evenly over the nights up to the one you pick; tap any night’s reading there to match your masjid’s schedule.</p>
+                    <div class="iq-fields">
+                        <label class="check"><input class="d-toggle d-toggle-success" type="checkbox" role="switch" id="set-shawwal"> Remind me to fast six days of Shawwāl</label>
+                    </div>
+                    <p class="iq-note">From the day after Eid to the end of Shawwāl, Home shows a line about the six fasts. Eid salah times are set under Adhan and alerts, Eid salah.</p>
                 </section>
 
                 <section class="sub-pane" id="sub-iqama" role="tabpanel" aria-labelledby="st-iqama" hidden>
