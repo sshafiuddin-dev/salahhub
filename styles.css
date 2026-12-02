@@ -1678,3 +1678,10 @@ html { overflow-x: clip; } /* the page never slides sideways (a wide sky layer o
   .rt-acts, .rt-table > .rt-n { display: none; }
   .rt-sm { display: none !important; } .rt-wide { display: table-cell !important; }
 }
+
+/* Ramadan tab texts (ramadan.js): the dua for these days, the Laylat al-Qadr dua and the hadith of the day */
+.rt-text { display: grid; gap: .3rem; padding-top: .8rem; border-top: 1px solid var(--line); }
+.rt-tar-ar { margin: .1rem 0 0; font: 400 1.45rem/1.9 var(--ar); color: var(--ink); text-align: right; }
+.rt-tr { margin: 0; font: italic 400 1rem/1.4 var(--display); color: var(--ink); }
+.rt-en { margin: 0; font: 400 1.1rem/1.45 var(--display); color: var(--ink); }
+.rt-src { margin: 0; font: 500 .8rem/1.3 var(--body); color: var(--muted); }

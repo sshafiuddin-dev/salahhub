@@ -3,6 +3,7 @@
 // come from hisn-text.json (copied from hisnmuslim.com by scripts/fetch-hisn.mjs) through fillSets, never typed here.
 // ref names the Quran verse or hadith where it is known; the chapter is always shown.
 import { HISN, hisnUrl } from './hisn.js';
+import { HADITH, QADR } from './ramadan-texts.js';
 
 const H = (ch, i, ref = '') => ({ ch, i, ref, ar: '', tr: '', en: '', n: 0, src: '' });
 const D = {
@@ -42,6 +43,16 @@ export const SETS = {
   iftar: { title: 'Breaking the fast', when: 'From Asr until Iftar, and at Iftar', items: [D.iftar, D.iftar2, D.host] },
 };
 
+// Ramadan (ramadan-texts.js, not Hisn al-Muslim): the Laylat al-Qadr dua in the last ten nights after Isha, and the hadith of
+// the day in the place of "Dua for today". hadithDay(d) sets the hadith for Ramadan day d.
+SETS.qadr = { title: 'Laylat al-Qadr', when: 'The last ten nights, after Isha', items: [{ ch: 'qadr', i: 0, ar: QADR.ar, tr: QADR.tr, en: QADR.en, n: 0, src: QADR.ref }] };
+SETS.hadith = { title: 'Hadith of the day', when: 'Ramadan', items: [] };
+export function hadithDay(d) {
+  const h = HADITH[d - 1];
+  SETS.hadith.when = `Ramadan, day ${d}`;
+  SETS.hadith.items = h ? [{ ch: 'hadith', i: d, ar: h.ar, tr: '', en: h.en, n: 0, src: h.ref }] : [];
+}
+
 // Fills every item from the Hisn al-Muslim text, { [chapter]: { items: [{ ar, tr, en, n }] } }. An entry that is missing stays empty.
 export function fillSets(chapters) {
   for (const item of Object.values(D)) {
@@ -55,8 +66,12 @@ fillSets(null);
 
 // Which set fits the moment. rows: today's [{ adhan, iqama }] for Fajr to Isha, in minutes after midnight.
 // fasting (Ramadan): the hour before Iftar and the first quarter hour after it are for the duas of breaking the fast,
-// and they take the place of the evening adhkar from Asr.
-export function pickSet(nowMin, rows, sunrise, weekday, fasting = false) {
+// and they take the place of the evening adhkar from Asr. rday, last: the Ramadan day and the month's length (0 outside
+// Ramadan): the last ten nights after Isha (and on to Fajr) are for the Laylat al-Qadr dua, and the hadith of the day takes
+// the place of "Dua for today".
+export function pickSet(nowMin, rows, sunrise, weekday, fasting = false, rday = 0, last = 30) {
+  const late = nowMin >= (rows[4].iqama ?? rows[4].adhan) + 20;
+  if (rday && ((late && rday + 1 >= 21 && rday + 1 <= last) || (nowMin < rows[0].adhan && rday >= 21))) return { key: 'qadr', until: null };
   const m = rows[3].adhan;
   if (fasting && nowMin >= m - 60 && nowMin < m + 15) return { key: 'iftar', until: m + 15 };
   for (const r of rows) {
@@ -68,7 +83,7 @@ export function pickSet(nowMin, rows, sunrise, weekday, fasting = false) {
   if (nowMin >= fajr.adhan && nowMin < sunrise) return { key: 'morning', until: sunrise };
   if (nowMin >= asr.adhan && nowMin < maghrib.adhan) return fasting ? { key: 'iftar', until: maghrib.adhan + 15 } : { key: 'evening', until: maghrib.adhan };
   if (nowMin >= (isha.iqama ?? isha.adhan) + 20 || nowMin < fajr.adhan) return { key: 'sleep', until: null };
-  return { key: weekday === 'Fri' ? 'friday' : 'general', until: null };
+  return { key: weekday === 'Fri' ? 'friday' : rday && SETS.hadith.items.length ? 'hadith' : 'general', until: null };
 }
 
 // Hisn al-Muslim chapter recordings (Arabic), one file per chapter, looked up in hisn.js (file numbers are not always chapter + 1).

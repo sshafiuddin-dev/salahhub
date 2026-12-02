@@ -4,6 +4,7 @@
 import { fmt, esc, readingPlan, ayahOf, ayahId, juzOf } from './logic.js';
 import { SURAH_EN, AYAHS } from './quran-data.js';
 import { SURAH_AR } from './quran-art.js';
+import { HADITH, QADR, THIRDS } from './ramadan-texts.js';
 import { sheet } from './controls.js';
 
 const $ = (id) => document.getElementById(id);
@@ -44,13 +45,18 @@ function tonightHtml() {
     tar = `<div class="rt-tar"><span class="rt-l">Ramadan ${c.year}</span><span class="rt-v">${c.season.days === 1 ? 'Tomorrow' : `In ${c.season.days} days`}</span>`
       + `<span class="rt-n">The first Taraweeh is ${c.nights[0].label}, at ${ap(c.nights[0].taraweeh)}.</span></div>`;
   }
+  // the dua for these days (a third of the month), or the Laylat al-Qadr dua in the last ten nights after Isha; and the day's hadith
+  const d = c.qadrNow ? { ...QADR, head: 'Laylat al-Qadr' } : c.season.day ? { ...THIRDS[Math.min(2, Math.floor((c.season.day - 1) / 10))], head: 'A dua for these days' } : null;
+  const dua = d ? `<div class="rt-text"><span class="rt-l">${d.head}</span><p class="rt-tar-ar" lang="ar" dir="rtl">${d.ar}</p><p class="rt-tr">${d.tr}</p><p class="rt-en">${d.en}</p><p class="rt-src">${d.ref}</p></div>` : '';
+  const h = c.hday && HADITH[c.hday - 1];
+  const hadith = h ? `<div class="rt-text"><span class="rt-l">Hadith of the day · day ${c.hday}</span><p class="rt-tar-ar" lang="ar" dir="rtl">${h.ar}</p><p class="rt-en">${h.en}</p><p class="rt-src">${h.ref}</p></div>` : '';
   const band = c.fast ? `<div class="sh-fast"><p><span class="sh-fk">Suhoor ends<span lang="ar" dir="rtl">السحور</span></span><span class="sh-fv">${ap(c.fast.suhoor)}</span><span class="sh-fn">today, ${c.imsak ? 'Imsak' : 'at the Fajr adhan'}</span></p>`
     + `<p><span class="sh-fk">Iftar<span lang="ar" dir="rtl">الإفطار</span></span><span class="sh-fv">${ap(c.fast.iftar)}</span><span class="sh-fn">today, at the Maghrib adhan</span></p></div>` : '';
   const last = c.nights.length;
   const ten = c.nights.slice(20).map((x, i) => { const k = 21 + i; return `<li class="${k % 2 ? 'odd' : ''}${k === n ? ' is-now' : ''}"><span>${k}</span>${k % 2 ? STAR : ''}</li>`; }).join('');
   const tenNote = !n || n < 21 ? `They begin on the night of ${c.nights[20]?.label}${n ? `, in ${21 - n} night${21 - n === 1 ? '' : 's'}` : ''}. Seek Laylat al-Qadr in the odd nights.`
     : `Tonight is night ${n} of ${last}. Seek Laylat al-Qadr in the odd nights.`;
-  return `<div class="rt-tonight">${head ? `<p class="rt-k">${head}</p>` : ''}${tar}${read}${band}`
+  return `<div class="rt-tonight">${head ? `<p class="rt-k">${head}</p>` : ''}${tar}${read}${dua}${hadith}${band}`
     + (c.nights.length > 20 && !c.season.after ? `<div class="rt-ten"><span class="rt-l">The last ten nights</span><ol style="--n:${c.nights.length - 20}">${ten}</ol><p class="rt-n">${tenNote}</p></div>` : '')
     + '</div>';
 }
