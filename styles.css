@@ -1226,6 +1226,7 @@ html { overflow-x: clip; } /* the page never slides sideways (a wide sky layer o
 .qp-ticks { display: grid; margin: 0; padding: 0; list-style: none; max-height: 45vh; overflow-y: auto; }
 .qp-ticks .choice { width: 100%; }
 .qp-ticks .qp-no { min-width: 3ch; color: var(--muted); font-variant-numeric: tabular-nums; }
+.qp-ar-sm { margin-inline-start: .35rem; font: 400 1.15em/1 Amiri, serif; color: var(--muted); }
 .qp-reroll { margin-top: .35rem; }
 .qp-form { display: flex; flex-wrap: wrap; gap: .5rem; }
 .qp-form .d-input { flex: 1 1 12rem; min-height: 2.75rem; }

@@ -772,7 +772,7 @@ export function initQuran({ say, stopOthers }) {
   function openPicker(id) {
     const l = listById(id);
     if (!isSurahList(l) || !cat) return;
-    const rows = [...cat.surahs.values()].map(x => `<li data-n="${x.n}" data-key="${esc(x.key)}"><label class="choice"><input class="tick" type="checkbox" value="${x.n}"${l.surahs.includes(x.n) ? ' checked' : ''}><span class="qp-no">${x.n}</span>${esc(x.name)}</label></li>`).join('');
+    const rows = [...cat.surahs.values()].map(x => `<li data-n="${x.n}" data-key="${esc(x.key)}"><label class="choice"><input class="tick" type="checkbox" value="${x.n}"${l.surahs.includes(x.n) ? ' checked' : ''}><span class="qp-no">${x.n}</span>${esc(x.name)}${arName(x.n)}</label></li>`).join('');
     showDlg(`<h3 id="qp-dlg-h">Surahs in “${esc(l.name)}”</h3><input class="d-input" type="search" data-filter placeholder="Find a surah by name or number" aria-label="Find a surah" autocomplete="off">`
       + `<ul class="qp-ticks">${rows}</ul>`
       + `<div class="qp-dlg-foot"><button class="d-btn d-btn-ghost" type="button" data-d="cancel">Cancel</button><button class="d-btn d-btn-primary" type="button" data-d="set-surahs" data-id="${esc(l.id)}">Done</button></div>`, '.qp-ticks .tick');
@@ -946,7 +946,8 @@ export function initQuran({ say, stopOthers }) {
 
   // ---- The tab: a list on the left (reciters, surahs, favorites, playlists or search results) and a detail on the right ----
   const heart = (act, on, text, attrs = '') => `<button class="qp-ic qp-heart" type="button" data-act="${act}" ${attrs} aria-pressed="${on}" aria-label="${esc(text)}" title="Favorite">${IC.heart}</button>`;
-  const main = (act, attrs, no, title, small, lead = '') => `<button class="qp-main" type="button" data-act="${act}" ${attrs}>${lead}${no == null ? '' : `<span class="qp-no">${no}</span>`}${eq}<span class="qp-txt"><b>${esc(title)}</b>${small ? `<small>${esc(small)}</small>` : ''}</span></button>`;
+  const arName = (n) => (SURAH_AR[n - 1] ? ` <span class="qp-ar-sm" lang="ar" dir="rtl">${SURAH_AR[n - 1]}</span>` : '');
+  const main = (act, attrs, no, title, small, lead = '', ar = '') => `<button class="qp-main" type="button" data-act="${act}" ${attrs}>${lead}${no == null ? '' : `<span class="qp-no">${no}</span>`}${eq}<span class="qp-txt"><b>${esc(title)}${ar}</b>${small ? `<small>${esc(small)}</small>` : ''}</span></button>`;
   const recRow = (r) => {
     const ms = moshafOf(cat, r, store.riwaya), open = detail?.type === 'reciter' && detail.id === r.id;
     return `<li class="qp-row${open ? ' is-open' : ''}">${main('open-reciter', `data-id="${r.id}"`, null, r.name, ms.length === 1 ? ms[0].style : count(ms.length, 'recitation'), `<span class="qp-art qp-art-sm" aria-hidden="true">${tileFor(r.name, r.id)}</span>`)}${heart('fav-r', store.favR.includes(r.id), `Favorite reciter: ${r.name}`, `data-id="${r.id}"`)}</li>`;
@@ -1059,7 +1060,7 @@ export function initQuran({ say, stopOthers }) {
           + `<div class="qp-chips"><button class="d-btn d-btn-sm d-btn-primary" type="button" data-act="play-all"${l.surahs.length ? '' : ' disabled'}>Play</button><button class="d-btn d-btn-sm d-btn-outline" type="button" data-act="pick-surahs">Add or remove surahs</button>${edits}</div>`
           + (l.surahs.length ? `<ul class="qp-rows qp-sortable">${l.surahs.map((n, k) => {
             const x = cat.surahs.get(n), t = x ? x.name : `Surah ${n}`;
-            return `<li class="qp-row" data-track="${n}">${grip(t)}${main('play-surah', '', k + 1, `${n}. ${t}`, x ? (x.makki ? 'Makki' : 'Madani') : '')}<button class="qp-ic" type="button" data-act="remove" aria-label="Remove ${esc(t)} from this playlist" title="Remove">${IC.close}</button></li>`;
+            return `<li class="qp-row" data-track="${n}">${grip(t)}${main('play-surah', '', k + 1, `${n}. ${t}`, x ? (x.makki ? 'Makki' : 'Madani') : '', '', arName(n))}<button class="qp-ic" type="button" data-act="remove" aria-label="Remove ${esc(t)} from this playlist" title="Remove">${IC.close}</button></li>`;
           }).join('')}</ul>` : empty('No surahs yet. Tap “Add or remove surahs” to choose them.'));
         detailEl.innerHTML = html;
         if (animateIn) { detailEl.scrollTop = 0; mo.fade(detailEl.querySelector('.qp-crumbs')); mo.fade(detailEl.querySelector('.qp-head')); mo.rows(detailEl.querySelectorAll('.qp-row')); }
