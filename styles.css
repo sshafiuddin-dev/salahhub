@@ -1595,7 +1595,7 @@ html { overflow-x: clip; } /* the page never slides sideways (a wide sky layer o
 .qb-label { font: 500 20px var(--display); fill: var(--clear); text-anchor: middle; }
 .qb-big { font: 400 104px var(--display); letter-spacing: -3px; fill: var(--ink); text-anchor: middle; }
 .qb-ar { font: 400 22px var(--ar); fill: var(--clear); text-anchor: middle; }
-.qb-side { display: grid; gap: .5rem; justify-items: center; text-align: center; max-width: 40rem; }
+.qb-side { display: grid; gap: .5rem; align-content: center; justify-items: center; text-align: center; max-width: 40rem; }
 #qb-place { white-space: nowrap; }
 .qb-say { font: 600 1.6rem/1.2 var(--display); color: var(--ink); }
 .qb-say:empty { display: none; }
@@ -1722,3 +1722,28 @@ html { overflow-x: clip; } /* the page never slides sideways (a wide sky layer o
 /* A phone on its side: the top keeps the date and the Ramadan or Eid line, not the dua under it */
 @media (orientation: landscape) and (max-height: 30rem) { #ramadan-dua { display: none !important; } }
 .dx-rm { white-space: nowrap; }
+
+/* Qibla on a screen with no compass (a wall TV, a tablet on a stand): the way the screen faces, and a QR code for a phone.
+   They step aside while the live compass runs; a phone has no use for the code. Shown otherwise, since a device can send
+   orientation readings without a real compass. */
+.qb-more { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); align-content: start; gap: .75rem 1.5rem; width: 100%; margin-top: .25rem; text-align: left; }
+.is-live .qb-more { display: none; }
+@media (max-width: 48rem) { .qb-qr { display: none; } }
+.qb-panel { display: grid; gap: .4rem; align-content: start; min-width: 0; border-top: 1px solid var(--ink); padding-top: .5rem; }
+.qb-panel h3 { margin: 0; font: 600 .8rem/1.2 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.qb-panel p { margin: 0; font: 400 1rem/1.35 var(--display); color: var(--ink); }
+.qb-pick { display: flex; flex-wrap: wrap; gap: .5rem .75rem; align-items: center; }
+.qb-pick .d-select { width: auto; min-width: 9rem; }
+.qb-deg { display: inline-flex; gap: .4rem; align-items: center; font: 400 .95rem var(--display); color: var(--muted); }
+.qb-deg input { width: 5.5rem; }
+.qb-qr { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: .9rem; }
+.qb-qr h3 { grid-column: 1 / -1; }
+.qb-qr img { display: block; background: #fff; padding: 4px; border-radius: 6px; } /* white behind the code in every look, so a phone can read it */
+@media (min-width: 60rem) { .qb-ring { width: min(100%, clamp(20rem, 32vw, 34rem)); } } /* TVs and laptops: a bigger ring */
+@media (orientation: landscape) and (max-height: 42rem) { /* a Fire 7 or a phone on its side: the ring beside two short panels */
+  .qb { grid-template-columns: auto minmax(0, 1fr); padding-block: .5rem 1rem; gap: 1rem 2rem; }
+  .qb-ring { width: min(100%, 16rem); }
+  .qb-more { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  .qb-panel p { font-size: .92rem; }
+  .qb-qr img { width: 76px; height: 76px; }
+}

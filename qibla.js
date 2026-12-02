@@ -10,16 +10,20 @@ const FULL = `M${C} ${C - R}A${R} ${R} 0 1 1 ${C - .01} ${C - R}`;
 const $ = (id) => document.getElementById(id);
 
 let q = null, heading = null, frame = 0, wasFacing = false, stopLive = null, probe = null;
+// A screen with no compass (a wall TV, a tablet on a stand): the way you face when you look at it, set once (degrees, or null)
+let face = null, saveFace = () => {};
 
 function paint() {
   frame = 0;
-  const live = heading != null, off = live ? turnTo(q.deg, heading) : q.deg, facing = live && Math.abs(off) <= FACING;
+  const hd = heading ?? face, turned = hd != null, live = heading != null;
+  const off = turned ? turnTo(q.deg, hd) : q.deg, facing = live && Math.abs(off) <= FACING;
   $('qb-arc').setAttribute('d', facing ? FULL : arcTo(off));
   const [mx, my] = at(off, R + 2);
   $('qb-mihrab').setAttribute('transform', `translate(${mx} ${my}) rotate(${+off.toFixed(1)})`);
-  const north = live ? -heading : 0;
+  const north = turned ? -hd : 0;
   for (const [id, d] of [['qb-n', 0], ['qb-e', 90], ['qb-s', 180], ['qb-w', 270]]) { const [x, y] = at(d + north, R - 30); $(id).setAttribute('x', x); $(id).setAttribute('y', y); }
-  $('qb-big').textContent = `${Math.round(live && !facing ? Math.abs(off) : q.deg)}°`;
+  $('qb-big').textContent = `${Math.round(turned && !facing ? Math.abs(off) : q.deg)}°`;
+  if (!live) { const o = Math.round(off), d = Math.round(q.deg) % 360; $('qb-how').innerHTML = face == null ? (d === 0 ? 'Face <b>north</b>.' : `Face north, then turn <b>${d <= 180 ? `right ${d}` : `left ${360 - d}`}°</b>.`) : o === 0 ? 'Face this screen: that is the Qibla.' : `Face this screen, then turn <b>${o > 0 ? 'right' : 'left'} ${Math.abs(o)}°</b>.`; }
   $('tab-qibla').classList.toggle('is-live', live);
   $('tab-qibla').classList.toggle('is-facing', facing);
   // the spoken status changes only with the side or facing, so a screen reader is not flooded while the phone turns
@@ -82,7 +86,6 @@ export function showQibla(place, units) {
   q = qibla(place);
   const mi = Math.round(q.km * .621371).toLocaleString('en-US'), km = Math.round(q.km).toLocaleString('en-US');
   const d = Math.round(q.deg) % 360;
-  $('qb-how').innerHTML = d === 0 ? 'Face <b>north</b>.' : `Face north, then turn <b>${d <= 180 ? `right ${d}` : `left ${360 - d}`}°</b>.`;
   $('qb-from').textContent = `${d}° from true north, towards the ${pointOf(q.deg)}`;
   $('qb-dist').innerHTML = units === 'F' ? `<b>${mi} miles</b> (${km} km)` : `<b>${km} km</b> (${mi} miles)`;
   $('qb-place').textContent = place.name;
@@ -97,7 +100,23 @@ export function showQibla(place, units) {
 
 export function hideQibla() { if (stopLive) stop(); }
 
-export function initQibla({ openLocation }) {
+// The facing set: a list of 8 directions or exact degrees, kept on this device
+function showFace() {
+  $('qb-face').value = face == null ? '' : String(face);
+  if (face != null && face % 45) $('qb-face').selectedIndex = -1; // exact degrees between the 8 directions: no direction picked
+  $('qb-face-deg').value = face ?? '';
+}
+function setFace(v) {
+  face = v === '' || v == null || !Number.isFinite(+v) ? null : ((Math.round(+v) % 360) + 360) % 360;
+  saveFace(face);
+  showFace();
+  if (q) paint();
+}
+
+export function initQibla({ openLocation, getFace, onFace }) {
+  face = getFace(); saveFace = onFace; showFace();
+  $('qb-face').addEventListener('change', () => setFace($('qb-face').value));
+  $('qb-face-deg').addEventListener('change', () => setFace($('qb-face-deg').value));
   $('qb-live').addEventListener('click', start);
   $('qb-stop').addEventListener('click', stop);
   $('qb-change').addEventListener('click', openLocation);
