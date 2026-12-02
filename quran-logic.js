@@ -238,6 +238,9 @@ const edit = (lists, id, fn) => lists.map(l => (l.id === id ? fn(l, items(l)) : 
 export const renameList = (lists, id, name) => (cleanName(name) ? edit(lists, id, l => ({ ...l, name: cleanName(name) })) : lists);
 export const removeList = (lists, id) => lists.filter(l => l.id !== id);
 export const addToList = (lists, id, x) => edit(lists, id, (l, k) => (l[k].includes(x) || !fits(l, x) ? l : { ...l, [k]: [...l[k], x] }));
+// A surah playlist only: its surahs from the picker (the order given), and its riwayah
+export const setSurahs = (lists, id, ns) => edit(lists, id, l => (l.kind === 'surahs' ? { ...l, surahs: surahList(ns) } : l));
+export const setListRiwaya = (lists, id, riwaya) => edit(lists, id, l => (l.kind === 'surahs' && Number.isInteger(riwaya) ? { ...l, riwaya } : l));
 export const removeFromList = (lists, id, x) => edit(lists, id, (l, k) => ({ ...l, [k]: l[k].filter(t => t !== x) }));
 // Used after a drag: the new order must be the same entries, or it is ignored
 export const setListOrder = (lists, id, order) => edit(lists, id, (l, k) => (order.length === l[k].length && new Set(order).size === order.length && order.every(t => l[k].includes(t)) ? { ...l, [k]: [...order] } : l));

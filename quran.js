@@ -2,8 +2,8 @@
 // from the reciter's server. Favorites, playlists and the place you stopped stay on this device (localStorage 'iqama-quran').
 // The recitation has its own audio element, so an adhan or alert can pause it and hand it back afterwards.
 import {
-  trackId, trackInfo, buildCatalog, moshafOf, recitersFor, search, fmtTime, makeQueue, current, reshuffle, stepPos, afterEnd, rollLoop, loopMemory,
-  cleanStore, hafsId, legacyTrack, retryWait, shouldRetry, nextRepeat, nextRate, toggle, cleanName, addList, renameList, removeList, addToList, removeFromList, moveInList, setListOrder, fileSafe, crc32, zipBlob,
+  trackId, trackInfo, buildCatalog, moshafOf, recitersFor, search, fmtTime, makeQueue, current, reshuffle, stepPos, afterEnd, rollLoop, loopMemory, pickReciter,
+  cleanStore, hafsId, legacyTrack, retryWait, shouldRetry, nextRepeat, nextRate, toggle, cleanName, addList, addSurahList, setSurahs, setListRiwaya, renameList, removeList, addToList, removeFromList, moveInList, setListOrder, fileSafe, crc32, zipBlob,
 } from './quran-logic.js';
 import * as mo from './motion.js';
 import { bubble, searchBox, crumbs, sheet as makeSheet, onSwipe, slideIn } from './controls.js';
@@ -83,7 +83,7 @@ export function initQuran({ say, stopOthers }) {
     // buttons, a row of quieter ones, and the rest (10 seconds back and on, speed, volume) behind ⋯
     + `<div class="qp-card"><div class="qp-cover"><div class="qp-art qp-art-lg" aria-hidden="true"></div>`
     + `<div class="qp-cover-top">${btn('close', 'down', 'Close now playing', 'qp-on-art')}${btn('dismiss', 'close', 'Stop and close the player', 'qp-on-art')}</div>${timeline()}</div>`
-    + `<div class="qp-info"><p class="qp-style"></p><p class="qp-ar" lang="ar" dir="rtl"></p><h2 class="qp-label"></h2><p class="qp-reciter"></p><p class="qp-next"></p></div>`
+    + `<div class="qp-info"><p class="qp-style"></p><p class="qp-ar" lang="ar" dir="rtl"></p><h2 class="qp-label"></h2><p class="qp-reciter"></p><p class="qp-next"></p><button class="d-btn d-btn-sm d-btn-outline qp-reroll" type="button" data-q="reroll" hidden>Different reciter</button></div>`
     + `<div class="qp-btns qp-round">${btn('prev', 'prev', 'Previous surah')}<span class="qp-pring">${btn('toggle', 'play', 'Play', 'qp-play')}${PRING}</span>${btn('next', 'next', 'Next surah')}</div>`
     + `<div class="qp-more">${btn('fav', 'heart', 'Add this surah to favorites', 'qp-heart')}${btn('shuffle', 'shuffle', 'Shuffle')}${btn('repeat', 'repeat', 'Repeat')}`
     + `${btn('add', 'add', 'Add this surah to a playlist')}<button class="qp-ic" type="button" data-q="extras" aria-expanded="false" aria-controls="qp-extras" aria-label="More controls" title="More controls">${IC.more}</button></div>`
@@ -256,11 +256,11 @@ export function initQuran({ say, stopOthers }) {
     else if (r.fellBack.length && tell) say(`None of your favorite reciters has ${surahNames(r.fellBack)} in this riwayah, so another reciter recites it.`);
     return r.ids;
   }
-  function playRandom(surahs, riwaya) {
+  function playRandom(surahs, riwaya, from) { // from: the surah to start at (the rest of the loop follows)
     const go = () => {
       const ids = roll(surahs, riwaya, undefined, true);
       if (!ids.length) return;
-      q = makeQueue(ids);
+      q = makeQueue(ids, Math.max(0, ids.findIndex(id => +id.split(':')[1] === from)));
       q.random = { surahs, riwaya };
       load(current(q), 0, true);
     };
@@ -275,6 +275,19 @@ export function initQuran({ say, stopOthers }) {
     const all = [...q.ids, ...ids], cut = Math.max(0, all.length - 400); // drop the oldest loops, as the saved queue does
     q = { ...q, ids: all.slice(cut), order: all.slice(cut).map((_, k) => k), pos: q.pos - cut };
     if (store.last) store.last.queue = q.ids;
+  }
+  // "Different reciter": pick again for the surah playing, not the reciter before or after it; favorites first, then anyone
+  function reroll() {
+    if (!q?.random || !cur || !cat) return;
+    const me = reciterOf(cur.id), near = [q.ids[q.order[q.pos - 1]], q.ids[q.order[q.pos + 1]]].filter(Boolean).map(reciterOf);
+    const opts = { n: +cur.id.split(':')[1], riwaya: q.random.riwaya, avoid: [me, ...near], playable: (url) => !offline() || off.has(url) };
+    const clear = (x) => x && !opts.avoid.includes(x.reciterId);
+    let p = pickReciter(cat, { ...opts, favR: store.favR });
+    if (!clear(p)) { const any = pickReciter(cat, opts); if (clear(any) || p?.reciterId === me) p = any; } // beyond favorites before a reciter twice in a row
+    if (!p || p.reciterId === me) return say(offline() ? 'No other reciter of this surah is saved on this device.' : 'No other reciter has this surah in this riwayah.');
+    q = { ...q, ids: q.ids.slice() };
+    q.ids[q.order[q.pos]] = p.id;
+    load(p.id, 0, true);
   }
   function togglePlay() {
     if (!cur) return;
@@ -425,6 +438,7 @@ export function initQuran({ say, stopOthers }) {
     now.querySelector('.qp-reciter').textContent = cur ? (cut < 0 ? cur.sub : cur.sub.slice(0, cut)) : '';
     now.querySelector('.qp-style').textContent = cur && cut >= 0 ? cur.sub.slice(cut + 3) : '';
     paintArt();
+    now.querySelector('.qp-reroll').hidden = !q?.random;
     all('[data-q="toggle"]').forEach(el => {
       if (playing !== wasPlaying || !el.firstElementChild) { el.innerHTML = playing ? IC.pause : IC.play; mo.turn(el.firstElementChild); }
       el.setAttribute('aria-label', playing ? 'Pause' : 'Play'); el.title = playing ? 'Pause' : 'Play';
@@ -552,6 +566,7 @@ export function initQuran({ say, stopOthers }) {
     if (a === 'toggle') togglePlay();
     else if (a === 'prev') step(-1);
     else if (a === 'next') step(1);
+    else if (a === 'reroll') reroll();
     else if (a === 'back') seekBy(-10);
     else if (a === 'fwd') seekBy(10);
     else if (a === 'repeat') { store.repeat = nextRepeat(store.repeat); nextLoop(); save(); paint(); say(`${REPEAT_TEXT[store.repeat]}.`); if (!now.hidden) renderQueue(); }
@@ -708,6 +723,13 @@ export function initQuran({ say, stopOthers }) {
     if (view === 'favorites' && !query) renderList();
   }
   const listById = (id) => store.lists.find(l => l.id === id);
+  // Surah playlists hold surah numbers and a riwayah; reciters are picked as they play
+  const isSurahList = (l) => l?.kind === 'surahs';
+  const entries = (l) => (isSurahList(l) ? l.surahs : l.tracks);
+  const itemFor = (l, track) => (isSurahList(l) ? +String(track).split(':').pop() : track); // a track, or its surah number
+  const listRiwaya = (l) => (Number.isInteger(l.riwaya) ? l.riwaya : hafsId(cat));
+  const listSmall = (l) => `${count(entries(l).length, 'surah')}${isSurahList(l) ? ' · random reciters' : ''}`;
+  const riwayaSelect = (val, attrs) => `<select class="d-select" ${attrs} aria-label="Riwayah">${(cat?.riwayat || []).map(x => `<option value="${x.id}"${x.id === val ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`;
   const count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
   const dlgSheet = makeSheet(dlg, { history: false, panel: dlgIn }); // a sheet on a phone; the steps back are kept below (pushStep)
@@ -722,27 +744,45 @@ export function initQuran({ say, stopOthers }) {
   dlg.addEventListener('close', () => { if (!dlgPopping && hState().qp === 'dlg') history.back(); }); // closed by a button or Escape: its history step goes too
   function openAdd(track, name) {
     const rowsHtml = store.lists.map(l => {
-      const has = l.tracks.includes(track);
-      return `<li><button class="qp-pick" type="button" data-d="pick" data-id="${esc(l.id)}"${has ? ' disabled' : ''}><b>${esc(l.name)}</b><small>${has ? 'Already in this playlist' : count(l.tracks.length, 'surah')}</small></button></li>`;
+      const has = entries(l).includes(itemFor(l, track));
+      return `<li><button class="qp-pick" type="button" data-d="pick" data-id="${esc(l.id)}"${has ? ' disabled' : ''}><b>${esc(l.name)}</b><small>${has ? 'Already in this playlist' : listSmall(l)}</small></button></li>`;
     }).join('');
     showDlg(`<h3 id="qp-dlg-h">Add to a playlist</h3><p class="qp-dlg-sub">${esc(name)}</p>`
       + (rowsHtml ? `<ul class="qp-picks">${rowsHtml}</ul>` : '<p class="iq-note">You have no playlists yet. Name one below.</p>')
       + `<form class="qp-form" data-d="create-add"><input class="d-input" name="name" maxlength="40" placeholder="New playlist name" aria-label="New playlist name" autocomplete="off"><button class="d-btn d-btn-primary" type="submit">Create and add</button></form>`
-      + '<div class="qp-dlg-foot"><button class="d-btn d-btn-ghost" type="button" data-d="cancel">Cancel</button></div>', store.lists.some(l => !l.tracks.includes(track)) ? '.qp-pick:not([disabled])' : 'input');
+      + '<div class="qp-dlg-foot"><button class="d-btn d-btn-ghost" type="button" data-d="cancel">Cancel</button></div>', store.lists.some(l => !entries(l).includes(itemFor(l, track))) ? '.qp-pick:not([disabled])' : 'input');
     dlg.dataset.track = track;
   }
   function openName(id) {
     const l = id && listById(id);
     showDlg(`<h3 id="qp-dlg-h">${l ? 'Rename playlist' : 'New playlist'}</h3>`
+      + (l || !cat ? '' : '<div class="choices" role="radiogroup" aria-label="Kind of playlist"><label class="choice"><input class="rad" type="radio" name="kind" value="tracks" checked> Reciters you choose</label>'
+        + '<label class="choice"><input class="rad" type="radio" name="kind" value="surahs"> Surahs, random reciters</label></div>'
+        + `<label class="qp-kind-riwaya" hidden><span>Riwayah</span>${riwayaSelect(store.riwaya === 'all' ? hafsId(cat) : store.riwaya, 'name="riwaya"')}</label>`)
       + `<form class="qp-form" data-d="${l ? 'rename' : 'create'}" data-id="${l ? esc(l.id) : ''}"><input class="d-input" name="name" maxlength="40" value="${l ? esc(l.name) : ''}" placeholder="Playlist name" aria-label="Playlist name" autocomplete="off"><button class="d-btn d-btn-primary" type="submit">Save</button></form>`
       + '<div class="qp-dlg-foot"><button class="d-btn d-btn-ghost" type="button" data-d="cancel">Cancel</button></div>', 'input');
   }
   function openDelete(id) {
     const l = listById(id);
     if (!l) return;
-    showDlg(`<h3 id="qp-dlg-h">Delete “${esc(l.name)}”?</h3><p class="qp-dlg-sub">This removes the playlist and its list of ${count(l.tracks.length, 'surah')} from this device. It cannot be undone.</p>`
+    showDlg(`<h3 id="qp-dlg-h">Delete “${esc(l.name)}”?</h3><p class="qp-dlg-sub">This removes the playlist and its list of ${count(entries(l).length, 'surah')} from this device. It cannot be undone.</p>`
       + `<div class="qp-dlg-foot"><button class="d-btn d-btn-ghost" type="button" data-d="cancel">Keep it</button><button class="d-btn d-btn-error" type="button" data-d="delete" data-id="${esc(l.id)}">Delete playlist</button></div>`, '[data-d="cancel"]');
   }
+  // A surah playlist's surahs: tick boxes for all 114, with a box to find one by name or number
+  function openPicker(id) {
+    const l = listById(id);
+    if (!isSurahList(l) || !cat) return;
+    const rows = [...cat.surahs.values()].map(x => `<li data-n="${x.n}" data-key="${esc(x.key)}"><label class="choice"><input class="tick" type="checkbox" value="${x.n}"${l.surahs.includes(x.n) ? ' checked' : ''}><span class="qp-no">${x.n}</span>${esc(x.name)}</label></li>`).join('');
+    showDlg(`<h3 id="qp-dlg-h">Surahs in “${esc(l.name)}”</h3><input class="d-input" type="search" data-filter placeholder="Find a surah by name or number" aria-label="Find a surah" autocomplete="off">`
+      + `<ul class="qp-ticks">${rows}</ul>`
+      + `<div class="qp-dlg-foot"><button class="d-btn d-btn-ghost" type="button" data-d="cancel">Cancel</button><button class="d-btn d-btn-primary" type="button" data-d="set-surahs" data-id="${esc(l.id)}">Done</button></div>`, '.qp-ticks .tick');
+  }
+  dlg.addEventListener('input', (e) => {
+    if (!e.target.matches('[data-filter]')) return;
+    const v = e.target.value.toLowerCase().replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
+    dlgIn.querySelectorAll('.qp-ticks li').forEach(li => { li.hidden = !!v && (/^\d+$/.test(v) ? li.dataset.n !== v : !li.dataset.key.includes(v)); });
+  });
+  dlg.addEventListener('change', (e) => { if (e.target.name === 'kind') dlgIn.querySelector('.qp-kind-riwaya').hidden = e.target.value !== 'surahs'; });
   // "Save to phone": the recitation as an ordinary file in the phone's Downloads folder, to play in any music app. It is a plain
   // download, apart from the copy the app keeps for itself (the arrow beside it); a web page cannot choose another folder.
   function saveBlob(blob, name) {
@@ -868,8 +908,15 @@ export function initQuran({ say, stopOthers }) {
     if (!b) return;
     const a = b.dataset.d;
     if (a === 'cancel') closeDlg();
-    else if (a === 'pick') {
-      store.lists = addToList(store.lists, b.dataset.id, dlg.dataset.track); save();
+    else if (a === 'set-surahs') {
+      const l = listById(b.dataset.id), ticked = [...dlgIn.querySelectorAll('.qp-ticks input:checked')].map(x => +x.value);
+      if (!l) return closeDlg();
+      const kept = l.surahs.filter(n => ticked.includes(n)); // the order already set stays; new surahs go at the end
+      store.lists = setSurahs(store.lists, l.id, [...kept, ...ticked.filter(n => !kept.includes(n))]); save();
+      say(`${count(ticked.length, 'surah')} in ${l.name}.`, null, true);
+      closeDlg(); refreshLists(); if (detail?.type === 'list') renderDetail();
+    } else if (a === 'pick') {
+      store.lists = addToList(store.lists, b.dataset.id, itemFor(listById(b.dataset.id), dlg.dataset.track)); save();
       say(`Added to ${listById(b.dataset.id).name}.`, null, true);
       closeDlg(); refreshLists(); if (detail?.type === 'list') renderDetail();
     } else if (a === 'delete') {
@@ -886,7 +933,8 @@ export function initQuran({ say, stopOthers }) {
     closeDlg();
     if (a === 'rename') { store.lists = renameList(store.lists, f.dataset.id, name); say('Playlist renamed.', null, true); }
     else {
-      store.lists = addList(store.lists, name);
+      const kind = a === 'create' && dlgIn.querySelector('[name="kind"]:checked')?.value;
+      store.lists = kind === 'surahs' ? addSurahList(store.lists, name, +dlgIn.querySelector('[name="riwaya"]').value) : addList(store.lists, name);
       const made = store.lists[store.lists.length - 1];
       if (a === 'create-add') { store.lists = addToList(store.lists, made.id, dlg.dataset.track); say(`Added to ${name}.`, null, true); }
       else { say(`Playlist “${name}” created.`, null, true); save(); view = 'playlists'; return openDetail({ type: 'list', id: made.id }); }
@@ -943,7 +991,7 @@ export function initQuran({ say, stopOthers }) {
         + `<h3 class="qp-h">Surahs</h3>${ts.length ? `<ul class="qp-rows">${ts.map(i => trackRow(i.id, i.n, i.title, sub(i))).join('')}</ul>` : empty('Tap the heart beside a surah, or in the player, to keep it here.')}`;
     } else {
       html = `<button class="d-btn d-btn-primary qp-new" type="button" data-act="new-list">New playlist</button>`
-        + (store.lists.length ? `<ul class="qp-rows">${store.lists.map(l => `<li class="qp-row${detail?.type === 'list' && detail.id === l.id ? ' is-open' : ''}">${main('open-list', `data-id="${esc(l.id)}"`, null, l.name, count(l.tracks.length, 'surah'))}</li>`).join('')}</ul>`
+        + (store.lists.length ? `<ul class="qp-rows">${store.lists.map(l => `<li class="qp-row${detail?.type === 'list' && detail.id === l.id ? ' is-open' : ''}">${main('open-list', `data-id="${esc(l.id)}"`, null, l.name, listSmall(l))}</li>`).join('')}</ul>`
           : empty('A playlist is your own list of surahs, from any reciters, in the order you choose.'));
     }
     listEl.innerHTML = note + html;
@@ -1004,6 +1052,19 @@ export function initQuran({ say, stopOthers }) {
       const l = listById(detail.id);
       if (!l) { detail = null; return renderDetail(); }
       const grip = (title) => `<button class="qp-ic qp-grip" type="button" aria-label="Move ${esc(title)}: drag, or press the up and down arrow keys" title="Drag to reorder">${IC.grip}</button>`;
+      const edits = `<button class="d-btn d-btn-sm d-btn-outline" type="button" data-act="rename">Rename</button><button class="d-btn d-btn-sm d-btn-outline" type="button" data-act="delete">Delete</button>`;
+      if (isSurahList(l)) {
+        html = `${way(l.name)}<div class="qp-head"><h3>${esc(l.name)}</h3></div><p class="qp-count">${count(l.surahs.length, 'surah')} · a reciter is picked for each as it plays, from your favorites first</p>`
+          + `<label class="qp-kind-riwaya"><span>Riwayah</span>${riwayaSelect(listRiwaya(l), 'data-list-riwaya')}</label>`
+          + `<div class="qp-chips"><button class="d-btn d-btn-sm d-btn-primary" type="button" data-act="play-all"${l.surahs.length ? '' : ' disabled'}>Play</button><button class="d-btn d-btn-sm d-btn-outline" type="button" data-act="pick-surahs">Add or remove surahs</button>${edits}</div>`
+          + (l.surahs.length ? `<ul class="qp-rows qp-sortable">${l.surahs.map((n, k) => {
+            const x = cat.surahs.get(n), t = x ? x.name : `Surah ${n}`;
+            return `<li class="qp-row" data-track="${n}">${grip(t)}${main('play-surah', '', k + 1, `${n}. ${t}`, x ? (x.makki ? 'Makki' : 'Madani') : '')}<button class="qp-ic" type="button" data-act="remove" aria-label="Remove ${esc(t)} from this playlist" title="Remove">${IC.close}</button></li>`;
+          }).join('')}</ul>` : empty('No surahs yet. Tap “Add or remove surahs” to choose them.'));
+        detailEl.innerHTML = html;
+        if (animateIn) { detailEl.scrollTop = 0; mo.fade(detailEl.querySelector('.qp-crumbs')); mo.fade(detailEl.querySelector('.qp-head')); mo.rows(detailEl.querySelectorAll('.qp-row')); }
+        return;
+      }
       html = `${way(l.name)}<div class="qp-head"><h3>${esc(l.name)}</h3></div><p class="qp-count">${count(l.tracks.length, 'surah')}</p>`
         + `<div class="qp-chips"><button class="d-btn d-btn-sm d-btn-primary" type="button" data-act="play-all"${l.tracks.some(id => info(id)) ? '' : ' disabled'}>Play all</button><button class="d-btn d-btn-sm d-btn-outline" type="button" data-act="rename">Rename</button><button class="d-btn d-btn-sm d-btn-outline" type="button" data-act="delete">Delete</button></div>`
         + (l.tracks.length ? `<ul class="qp-rows qp-sortable">${l.tracks.map((id, k) => {
@@ -1086,6 +1147,9 @@ export function initQuran({ say, stopOthers }) {
     else if (a === 'rename') openName(detail.id);
     else if (a === 'delete') openDelete(detail.id);
     else if (a === 'play-random') playRandom([detail.n], store.riwaya === 'all' ? hafsId(cat) : store.riwaya); // one riwayah, never a mix
+    else if (a === 'play-all' && isSurahList(listById(detail.id))) { const l = listById(detail.id); playRandom(l.surahs, listRiwaya(l)); }
+    else if (li && a === 'play-surah') { const l = listById(detail.id); playRandom(l.surahs, listRiwaya(l), +li.dataset.track); if (e.detail === 0) hintBack(); }
+    else if (a === 'pick-surahs') openPicker(detail.id);
     else if (a === 'play-all') { const ids = listById(detail.id).tracks.filter(id => info(id)); if (ids.length) playQueue(ids, 0); }
     else if (li && a === 'play') {
       if (cur && cur.id === li.dataset.track && audio.getAttribute('src')) return togglePlay();
@@ -1096,13 +1160,18 @@ export function initQuran({ say, stopOthers }) {
     else if (li && a === 'add') { const i = info(li.dataset.track); if (i) openAdd(i.id, `${label(i)} · ${i.reciter}`); }
     else if (li && a === 'remove') {
       const glide = mo.flip(li.parentElement.children);
-      store.lists = removeFromList(store.lists, detail.id, li.dataset.track); save();
+      store.lists = removeFromList(store.lists, detail.id, itemFor(listById(detail.id), li.dataset.track)); save();
       li.remove(); glide();
       refreshLists();
       setTimeout(() => { if (detail?.type === 'list') renderDetail(); }, mo.T.spring.snappy.duration * 1000);
     }
   });
 
+  detailEl.addEventListener('change', (e) => {
+    if (!e.target.matches('[data-list-riwaya]') || detail?.type !== 'list') return;
+    store.lists = setListRiwaya(store.lists, detail.id, +e.target.value); save();
+    say('Riwayah changed. It is used the next time this playlist plays.', null, true);
+  });
   // Reordering a playlist: drag the handle, or focus it and press the arrow keys
   detailEl.addEventListener('pointerdown', (e) => {
     const h = e.target.closest('.qp-grip');
@@ -1126,7 +1195,7 @@ export function initQuran({ say, stopOthers }) {
       removeEventListener('pointerup', drop);
       removeEventListener('pointercancel', drop);
       li.classList.remove('is-drag');
-      store.lists = setListOrder(store.lists, listId, [...ul.children].map(x => x.dataset.track)); save();
+      store.lists = setListOrder(store.lists, listId, [...ul.children].map(x => itemFor(listById(listId), x.dataset.track))); save();
       if (detail?.type === 'list' && detail.id === listId) { renderDetail(); detailEl.querySelector(`li[data-track="${li.dataset.track}"] .qp-grip`)?.focus(); }
     };
     addEventListener('pointermove', move);
