@@ -11,7 +11,7 @@ import { initCounter, counterHtml, setGroup, isDone as isDoneKey, paint as paint
 import { fetchWeather, fetchAlerts, weatherHtml } from './weather.js';
 import { showQibla, hideQibla, initQibla } from './qibla.js';
 import { showRamadan, initRamadan } from './ramadan.js';
-import { SETS, AUDIO, pickSet, fillSets } from './adhkar.js';
+import { SETS, AUDIO, pickSet, fillSets, hadithDay } from './adhkar.js';
 import { HISN, HISN_CATS, hisnUrl } from './hisn.js';
 import { initQuran } from './quran.js';
 import { initFeedback } from './feedback.js';
@@ -332,10 +332,14 @@ function setHijri(nowMin) {
   today.hijri = h;
   today.ramadan = settings.ramadan ? ramadan(today.y, today.m, today.d, shift) : null;
   // fasting today and tomorrow, by the date (the fast is a day of the week, not from Maghrib), for Suhoor, Iftar and the duas
-  const fasting = (n) => settings.ramadan && !!ramadan(today.y, today.m, today.d, settings.hijriShift + n)?.day;
-  today.fast = fasting(0);
-  today.fast2 = fasting(1);
+  const r0 = settings.ramadan ? ramadan(today.y, today.m, today.d, settings.hijriShift) : null;
+  today.fast = !!r0?.day;
+  today.fast2 = settings.ramadan && !!(r0?.days === 1 || (r0?.day && hijriParts(today.y, today.m, today.d, settings.hijriShift + 1)?.[1] === 9));
   today.season = settings.ramadan ? ramadanSeason(today.y, today.m, today.d, settings.hijriShift) : null; // the Ramadan tab
+  // the Ramadan day by the date, and the month's length, for the hadith of the day and the Laylat al-Qadr dua
+  today.rday = r0?.day || 0;
+  today.rlen = today.rday && hijriParts(today.y, today.m, today.d, settings.hijriShift + 30 - today.rday)?.[1] === 9 ? 30 : 29;
+  if (today.rday) hadithDay(today.rday);
   today.full = h ? `${today.long} · ${h}` : today.long;
   return true;
 }
@@ -456,6 +460,8 @@ function ramadanCtx() {
   return {
     season: s, year, days, nights, today: -start >= 0 && -start < len ? -start : -1,
     tonight: s.day ? (s.day < len ? s.day + 1 : null) : s.days === 1 ? 1 : null,
+    hday: s.day || (s.after === 1 && s.last === 29 ? 30 : 0), // a 29-day month shows day 30's hadith on Eid
+    qadrNow: (() => { const now = clock(new Date(), place().zone).sec / 60, i = day.rows[4]; return (s.day + 1 >= 21 && s.day < len && now >= (i.iqama ?? i.adhan) + 20) || (s.day >= 21 && now < day.rows[0].adhan); })(),
     fast: today.fast ? fastTimes(day.rows, false) : null, imsak: imsakMin(), taraweeh: settings.taraweeh, finish: Math.min(settings.khatm, len),
     edits, place: place().name,
     onEdit: (n, range) => { const nights = { ...edits }; if (range) nights[n] = range; else delete nights[n]; settings.readEdits = { year, nights }; save(); showRamadan(ramadanCtx()); },
@@ -1696,7 +1702,7 @@ document.querySelectorAll('[data-unit]').forEach(b => b.addEventListener('click'
 let dk = { key: null, i: 0, until: null }, dkSig = '';
 const dkItem = () => SETS[dk.key].items[dk.i];
 function renderAdhkar(nowMin) {
-  const pick = pickSet(nowMin, day.rows, day.sunrise, today.weekday, today.fast), set = SETS[pick.key];
+  const pick = pickSet(nowMin, day.rows, day.sunrise, today.weekday, today.fast, today.rday, today.rlen), set = SETS[pick.key];
   if (pick.key !== dk.key) dk = { key: pick.key, i: pick.key === 'general' ? Math.floor(Date.UTC(today.y, today.m - 1, today.d) / 864e5) % set.items.length : 0 };
   dk.until = pick.until;
   const it = dkItem(), ctKey = `${it.ch}:${it.i}`;
@@ -1997,7 +2003,7 @@ if (!navigator.onLine) showNet('off');
 // Self-update, for a tablet that is never reloaded by hand. Every 30 minutes (and when the connection returns) the page asks the server
 // whether any of its files changed since it loaded; if so, it reloads itself at a quiet moment: no sound playing, no alert,
 // nobody touching it for a minute, no adhan or iqama within 2 minutes. The full screen view is restored after the reload.
-const WATCHED = ['./', 'boot.js', 'tour.js', 'fonts.css', 'daisy.css', 'styles.css', 'look.css', 'app.js', 'logic.js', 'sky.js', 'clocks.js', 'weather.js', 'qibla.js', 'ramadan.js', 'quran-data.js', 'adhkar.js', 'hisn.js', 'quran.js', 'quran-logic.js', 'quran-offline.js', 'motion.js', 'controls.js', 'remote.js', 'feedback.js', 'counter.js'];
+const WATCHED = ['./', 'boot.js', 'tour.js', 'fonts.css', 'daisy.css', 'styles.css', 'look.css', 'app.js', 'logic.js', 'sky.js', 'clocks.js', 'weather.js', 'qibla.js', 'ramadan.js', 'quran-data.js', 'ramadan-texts.js', 'adhkar.js', 'hisn.js', 'quran.js', 'quran-logic.js', 'quran-offline.js', 'motion.js', 'controls.js', 'remote.js', 'feedback.js', 'counter.js'];
 let loadedVersion = '', updateWaiting = false, lastTouch = Date.now();
 for (const t of ['pointerdown', 'keydown', 'touchstart']) addEventListener(t, () => { lastTouch = Date.now(); }, { passive: true });
 // A wall tablet comes back to Today by itself: after 2 minutes untouched, off any other screen (but not while audio plays,

@@ -498,6 +498,22 @@ assert.equal(at(3, 0), 'sleep');
   assert.equal(fast(14, 30), 'adhan', 'the Asr adhan set still comes first');
   assert.equal(fast(21, 0), 'sleep');
 }
+// Ramadan texts: the Laylat al-Qadr dua in the last ten nights after Isha and on to Fajr, the hadith of the day for "Dua for today"
+{
+  const { hadithDay } = await import('../adhkar.js');
+  const { HADITH, QADR, THIRDS } = await import('../ramadan-texts.js');
+  assert.equal(HADITH.length, 30); assert.equal(THIRDS.length, 3);
+  for (const h of [...HADITH, QADR]) assert.ok(h.ar && h.en && h.ref && !/حَدَّثَنَا|أَخْبَرَنَا/.test(h.ar), `complete and without its chain: ${h.ref}`);
+  hadithDay(12);
+  const r = (h, m, d, last = 30, wd = 'Tue') => pickSet(h * 60 + m, day, 399, wd, true, d, last).key;
+  assert.equal(r(9, 0, 12), 'hadith', 'in place of Dua for today');
+  assert.equal(r(9, 0, 12, 30, 'Fri'), 'friday', 'Friday keeps its own');
+  assert.equal(r(21, 0, 19), 'sleep', 'night 20: not yet');
+  assert.equal(r(21, 0, 20), 'qadr', 'night 21, after Isha');
+  assert.equal(r(3, 0, 21), 'qadr', 'and on until Fajr');
+  assert.equal(r(21, 0, 29, 29), 'sleep', 'the night after the last fast is Eid night');
+  assert.equal(r(15, 30, 25), 'iftar', 'the iftar duas still come first in the afternoon');
+}
 assert.equal(pickSet(600, day.map(r => ({ ...r, iqama: null })), 399, 'Tue').key, 'general', 'no iqama times set');
 // Today-tab duas point into hisn-text.json by chapter and entry. If the monthly copy ever reorders entries, this fails
 // (the workflow runs it again after fetching), so the card can never show the wrong dua.
@@ -514,6 +530,7 @@ assert.equal(pickSet(600, day.map(r => ({ ...r, iqama: null })), 399, 'Tue').key
     '68.0': 'ذهب الظما', '68.1': 'برحمتك التي وسعت', '73.0': 'افطر عندكم الصائمون',
   };
   for (const [k, s] of Object.entries(SETS)) for (const it of s.items) {
+    if (typeof it.ch !== 'number') continue; // the Ramadan texts are not from Hisn al-Muslim (checked below)
     const key = KEY[`${it.ch}.${it.i}`];
     assert.ok(key, `adhkar ${k}: Hisn ${it.ch}.${it.i} has a key phrase in this check`);
     assert.ok(bare(it.ar).includes(bare(key)) && it.en && it.src.startsWith(`Hisn al-Muslim, ch. ${it.ch}`), `adhkar ${k}: Hisn ${it.ch}.${it.i} is still the expected dua`);
