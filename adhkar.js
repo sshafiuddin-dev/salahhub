@@ -26,6 +26,9 @@ const D = {
   hasanah: H(117, 0, 'Quran 2:201, Bukhari 6389'),
   hamm: H(34, 1),
   azim: H(130, 2, 'Bukhari 6406, Muslim 2694'),
+  iftar: H(68, 0, 'Abu Dawud 2357'),
+  iftar2: H(68, 1, 'Ibn Majah 1753'),
+  host: H(73, 0, 'Abu Dawud 3854'),
 };
 
 export const SETS = {
@@ -36,6 +39,7 @@ export const SETS = {
   sleep: { title: 'Before sleep', when: 'After Isha', items: [D.sleepName, D.sleepKursi, D.sleepTasbih] },
   friday: { title: 'Jumu’ah', when: 'Friday', items: [D.salawat, D.salawat2] },
   general: { title: 'Dua for today', when: 'A new one each day', items: [D.hasanah, D.afiyah, D.hamm, D.zalamtu, D.azim] },
+  iftar: { title: 'Breaking the fast', when: 'From Asr until Iftar, and at Iftar', items: [D.iftar, D.iftar2, D.host] },
 };
 
 // Fills every item from the Hisn al-Muslim text, { [chapter]: { items: [{ ar, tr, en, n }] } }. An entry that is missing stays empty.
@@ -50,7 +54,11 @@ export function fillSets(chapters) {
 fillSets(null);
 
 // Which set fits the moment. rows: today's [{ adhan, iqama }] for Fajr to Isha, in minutes after midnight.
-export function pickSet(nowMin, rows, sunrise, weekday) {
+// fasting (Ramadan): the hour before Iftar and the first quarter hour after it are for the duas of breaking the fast,
+// and they take the place of the evening adhkar from Asr.
+export function pickSet(nowMin, rows, sunrise, weekday, fasting = false) {
+  const m = rows[3].adhan;
+  if (fasting && nowMin >= m - 60 && nowMin < m + 15) return { key: 'iftar', until: m + 15 };
   for (const r of rows) {
     const done = r.iqama ?? r.adhan;
     if (r.iqama != null && r.iqama > r.adhan && nowMin >= r.adhan && nowMin < r.iqama) return { key: 'adhan', until: r.iqama };
@@ -58,12 +66,12 @@ export function pickSet(nowMin, rows, sunrise, weekday) {
   }
   const [fajr, , asr, maghrib, isha] = rows;
   if (nowMin >= fajr.adhan && nowMin < sunrise) return { key: 'morning', until: sunrise };
-  if (nowMin >= asr.adhan && nowMin < maghrib.adhan) return { key: 'evening', until: maghrib.adhan };
+  if (nowMin >= asr.adhan && nowMin < maghrib.adhan) return fasting ? { key: 'iftar', until: maghrib.adhan + 15 } : { key: 'evening', until: maghrib.adhan };
   if (nowMin >= (isha.iqama ?? isha.adhan) + 20 || nowMin < fajr.adhan) return { key: 'sleep', until: null };
   return { key: weekday === 'Fri' ? 'friday' : 'general', until: null };
 }
 
 // Hisn al-Muslim chapter recordings (Arabic), one file per chapter, looked up in hisn.js (file numbers are not always chapter + 1).
-// Chapters: 15 after hearing the adhan, 25 after the prayer, 27 morning and evening, 28 before sleep.
+// Chapters: 15 after hearing the adhan, 25 after the prayer, 27 morning and evening, 28 before sleep, 68 breaking the fast.
 const hisn = (id) => hisnUrl(HISN.find(([n]) => n === id)[2]);
-export const AUDIO = { adhan: hisn(15), prayer: hisn(25), morning: hisn(27), evening: hisn(27), sleep: hisn(28) };
+export const AUDIO = { adhan: hisn(15), prayer: hisn(25), morning: hisn(27), evening: hisn(27), sleep: hisn(28), iftar: hisn(68) };

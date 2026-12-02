@@ -242,9 +242,15 @@
                     </div>
                     <p class="iq-note">The Islamic day begins at sunset, so after the Maghrib adhan the Hijri date moves to the next day. Off, it changes at midnight.</p>
                     <div class="iq-fields">
-                        <label class="check"><input class="d-toggle d-toggle-success" type="checkbox" role="switch" id="set-ramadan"> Show the Ramadan countdown</label>
+                        <label class="check"><input class="d-toggle d-toggle-success" type="checkbox" role="switch" id="set-ramadan"> Show Ramadan on Home</label>
                     </div>
-                    <p class="iq-note">Under the Hijri date, Home shows how many days are left until Ramadan, with the dua to reach it. During Ramadan it shows which day it is. It follows the Hijri date setting above.</p>
+                    <p class="iq-note">Before Ramadan, Home shows how many days are left, with the dua to reach it. During Ramadan it shows the day, when Suhoor ends and when Iftar is, and counts down to them. It follows the Hijri date setting above.</p>
+                    <div class="iq-fields">
+                        <label for="set-suhoor">Suhoor ends at</label>
+                        <select class="d-select" id="set-suhoor"><option value="imsak">Imsak, before Fajr</option><option value="fajr">The Fajr adhan</option></select>
+                        <span class="al-min" id="set-imsak-box"><input class="d-input d-input-sm" type="number" id="set-imsak" min="1" max="30" step="1" inputmode="numeric" aria-label="Imsak, minutes before the Fajr adhan"><span>min before Fajr</span></span>
+                    </div>
+                    <p class="iq-note">The fast begins at Fajr. Imsak stops eating a few minutes earlier, as a margin; many timetables use 10 minutes. Iftar is at the Maghrib adhan.</p>
                 </section>
 
                 <section class="sub-pane" id="sub-iqama" role="tabpanel" aria-labelledby="st-iqama" hidden>

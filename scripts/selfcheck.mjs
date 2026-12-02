@@ -490,6 +490,14 @@ assert.equal(at(16, 50), 'prayer', 'Maghrib iqama is on time');
 assert.equal(at(18, 30), 'adhan', 'between Isha adhan and iqama');
 assert.equal(at(21, 0), 'sleep');
 assert.equal(at(3, 0), 'sleep');
+// Ramadan: the hour before Iftar and a quarter hour after it are for breaking the fast, and so is the rest of the time from Asr
+{
+  const fast = (h, m) => pickSet(h * 60 + m, day, 399, 'Tue', true).key;
+  assert.equal(fast(15, 30), 'iftar', 'from Asr, in place of the evening adhkar');
+  assert.equal(fast(16, 40), 'iftar', 'at Iftar, over the adhan set');
+  assert.equal(fast(14, 30), 'adhan', 'the Asr adhan set still comes first');
+  assert.equal(fast(21, 0), 'sleep');
+}
 assert.equal(pickSet(600, day.map(r => ({ ...r, iqama: null })), 399, 'Tue').key, 'general', 'no iqama times set');
 // Today-tab duas point into hisn-text.json by chapter and entry. If the monthly copy ever reorders entries, this fails
 // (the workflow runs it again after fetching), so the card can never show the wrong dua.
@@ -503,6 +511,7 @@ assert.equal(pickSet(600, day.map(r => ({ ...r, iqama: null })), 399, 'Tue').key
     '27.3': 'اللهم بك اصبحنا', '27.11': 'لا يضر مع اسمه', '27.16': 'سبحان الله وبحمده', '27.18': 'وحده لا شريك له', '27.22': 'بكلمات الله التامات',
     '27.9': 'العفو والعافية', '28.6': 'باسمك اللهم اموت', '28.1': 'الحي القيوم', '28.7': 'والله اكبر', '23.0': 'صل علي محمد', '23.1': 'صل علي محمد',
     '24.2': 'ظلمت نفسي', '117.0': 'اتنا في الدنيا حسنة', '34.1': 'الهم والحزن', '130.2': 'كلمتان خفيفتان',
+    '68.0': 'ذهب الظما', '68.1': 'برحمتك التي وسعت', '73.0': 'افطر عندكم الصائمون',
   };
   for (const [k, s] of Object.entries(SETS)) for (const it of s.items) {
     const key = KEY[`${it.ch}.${it.i}`];
@@ -677,6 +686,21 @@ console.log('ramadan countdown ok');
   assert.equal(pointOf(350), 'north');
 }
 console.log('qibla ok');
+
+// Ramadan countdown: Suhoor ends at Imsak (or at Fajr), Iftar at the Maghrib adhan, everything else unchanged
+{
+  const { fastNext } = await import('../logic.js');
+  const fajr = { key: 'fajr', kind: 'adhan', at: 341 };
+  assert.deepEqual(fastNext(fajr, 300, 10), { key: 'suhoor', kind: '', at: 331, fajr: 341 });
+  assert.deepEqual(fastNext(fajr, 335, 10), fajr, 'between Imsak and the Fajr adhan: the fast has begun');
+  assert.deepEqual(fastNext(fajr, 300, 0), { ...fajr, suhoor: true }, 'Suhoor ends at Fajr');
+  const late = { key: 'fajr', kind: 'adhan', at: 341 + 1440 };
+  assert.equal(fastNext(late, 1300, 10).at, 331 + 1440, 'after Isha: tomorrow');
+  assert.deepEqual(fastNext({ key: 'maghrib', kind: 'adhan', at: 992 }, 900, 10), { key: 'maghrib', kind: 'adhan', at: 992, iftar: true });
+  const asr = { key: 'asr', kind: 'iqama', at: 885 };
+  assert.equal(fastNext(asr, 870, 10), asr);
+}
+console.log('fast countdown ok');
 
 // A dhikr count belongs to the day from one Fajr to the next
 {
