@@ -115,7 +115,7 @@ export function prevEventAt(rows, next, sunrise) {
   const isha = rows[rows.length - 1];
   if (next.at >= 1440) return lastOf(isha, 1440);
   if (next.key === 'sunrise') return lastOf(rows[0], sunrise);
-  const i = rows.findIndex(r => r.key === next.key), r = rows[i];
+  const i = rows.findIndex(r => r.key === (next.key === 'suhoor' ? 'fajr' : next.key)), r = rows[i]; // Suhoor ending counts from where Fajr would
   if (!r) return next.at;
   if (next.kind === 'iqama') {
     if (r.jumuah?.length && next.n > 1) return khutbahsBefore([...r.jumuah].sort((a, b) => a - b), rows[i + 1]?.adhan)[next.n - 2];
@@ -154,6 +154,17 @@ export function nextEvent(rows, tomorrowFajrAdhan, nowMin, sunrise) {
     if (r.key === 'fajr' && sunrise != null && nowMin < sunrise) return { key: 'sunrise', kind: '', at: sunrise };
   }
   return { key: 'fajr', kind: 'adhan', at: tomorrowFajrAdhan + 1440 };
+}
+
+// Ramadan on a fasting day: the countdown runs to Suhoor ending (Imsak, `imsak` minutes before the Fajr adhan) before it
+// runs to Fajr, and the Maghrib adhan is Iftar. With imsak 0, Suhoor ends at the Fajr adhan itself. ev: from nextEvent.
+export function fastNext(ev, nowMin, imsak) {
+  if (ev.key === 'fajr' && ev.kind === 'adhan') {
+    if (!(imsak > 0)) return { ...ev, suhoor: true }; // Suhoor ends at the Fajr adhan
+    return nowMin < ev.at - imsak ? { key: 'suhoor', kind: '', at: ev.at - imsak, fajr: ev.at } : ev; // after Imsak: the fast has begun
+  }
+  if (ev.key === 'maghrib' && ev.kind === 'adhan') return { ...ev, iftar: true };
+  return ev;
 }
 
 // On a Friday with known khutbah times (minutes), the Dhuhr row becomes Jumu'ah: it carries the khutbahs and

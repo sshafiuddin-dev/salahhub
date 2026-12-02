@@ -29,8 +29,12 @@ const jumRow = (d) => d.rows.find(r => r.jumuah);
 const khutbahWord = (n) => (n.of > 1 ? `khutbah ${n.n} of ${n.of}` : 'khutbah');
 const nextName = (d) => {
   const r = d.next.at < 1440 && d.rows.find(x => x.key === d.next.key);
+  if (d.next.key === 'suhoor' || d.next.suhoor) return 'Suhoor ends';
+  if (d.next.iftar) return 'Iftar, Maghrib adhan';
   return r?.jumuah ? `${JUM} ${d.next.kind === 'iqama' ? khutbahWord(d.next) : d.next.kind}` : `${NAMES[d.next.key]} ${d.next.kind}`.trim();
 };
+// Ramadan (app.js fastNext): the countdown is to Suhoor ending overnight and to Iftar at the Maghrib adhan
+const SUHOOR = 'Suhoor ends', AR_SUHOOR = 'السحور', IFTAR = 'Iftar', AR_IFTAR = 'الإفطار';
 // the countdown blinks (soft, once a second) in its last 15 minutes
 // from 15 minutes out the countdown sits on a highlighter mark; in the last 3 minutes the mark blinks (once a second)
 const soon = (d) => (leftOf(d) < 180 ? ' ck-hl ck-blink' : leftOf(d) < 900 ? ' ck-hl' : '');
@@ -99,9 +103,10 @@ function sun(d) {
 export const AR = { fajr: 'الفجر', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' };
 export const AR_JUM = 'الجمعة';
 const AR_RISE = 'الشروق';
-const arOf = (d) => { const r = d.next.at < 1440 && d.rows.find(x => x.key === d.next.key); return r?.jumuah ? AR_JUM : d.next.key === 'sunrise' ? AR_RISE : AR[d.next.key]; };
+const arOf = (d) => { const r = d.next.at < 1440 && d.rows.find(x => x.key === d.next.key); return d.next.key === 'suhoor' || d.next.suhoor ? AR_SUHOOR : d.next.iftar ? AR_IFTAR : r?.jumuah ? AR_JUM : d.next.key === 'sunrise' ? AR_RISE : AR[d.next.key]; };
 const units = (t) => t.replace(/(\d)([hms])/g, '$1<i>$2</i>');
 function nextLine(d) {
+  if (d.next.key === 'suhoor') return `<p class="sh-at">Imsak <b>${fmt(d.next.at % 1440)}</b>${d.next.at >= 1440 ? ' tomorrow' : ''} &nbsp;·&nbsp; Fajr adhan <b>${fmt(d.next.fajr % 1440)}</b></p>`;
   const row = d.next.at >= 1440 ? d.tomorrowFajr : d.rows.find(r => r.key === d.next.key);
   if (!row) return `<p class="sh-at">${nextAt(d)}</p>`; // sunrise
   const low = row.jumuah ? (d.next.of > 1 && !d.isAhead ? `${khutbahWord(d.next).replace(/^k/, 'K')} <b>${fmt(d.next.at)}</b>` : `Khutbah <b>${khutbahs(row.jumuah)}</b>`) : `Iqama <b>${row.iqama == null ? 'not set' : row.iqama === row.adhan ? 'on time' : fmt(row.iqama)}</b>${row.def ? ' (default)' : ''}`;
@@ -136,15 +141,20 @@ const aheadView = (d) => ({ ...d, isAhead: true, rows: d.ahead.rows, sunrise: d.
 // The next event as a headline: "Asr · العصر" with what is coming ("adhan in") beside it, readable from across a room.
 function nextHead(d) {
   const r = d.next.at < 1440 && d.rows.find(x => x.key === d.next.key);
-  const name = r?.jumuah ? JUM : NAMES[d.next.key];
-  const ar = r?.jumuah ? AR_JUM : d.next.key === 'sunrise' ? AR_RISE : AR[d.next.key];
+  const fast = d.next.key === 'suhoor' || d.next.suhoor ? SUHOOR : d.next.iftar ? IFTAR : '';
+  const name = fast || (r?.jumuah ? JUM : NAMES[d.next.key]);
+  const ar = arOf(d);
   const called = d.next.kind === 'iqama' && d.next.at < 1440; // the adhan has been called: the wait is for the iqama
   // Jumu'ah waits for the khutbah, not an iqama; the second and later khutbahs say which they are
   const wait = r?.jumuah && called ? khutbahWord(d.next) : 'iqama', first = !(d.next.n > 1);
   const kind = r?.jumuah ? (called ? wait : d.next.kind) : d.next.kind;
-  const text = called ? (first ? `Adhan called · ${wait} in` : `${wait} in`) : kind ? `${kind} in` : 'in';
+  const text = d.next.key === 'suhoor' ? 'Imsak in' : fast ? `${NAMES[d.next.key]} adhan in` : called ? (first ? `Adhan called · ${wait} in` : `${wait} in`) : kind ? `${kind} in` : 'in';
   return `<p class="sh-l${called ? ' is-called' : ''}"><span class="sh-nm">${name}</span><span class="sh-nar" lang="ar">${ar}</span><span class="sh-kind">${text}</span></p>`;
 }
+// Ramadan: Suhoor ends | Iftar, two printed boxes; under the clock on wide screens, under the countdown on phones (styles.css .sh-fast)
+const fastBand = (f) => (f ? `<div class="sh-fast">`
+  + `<p><span class="sh-fk">${SUHOOR}<span lang="ar" dir="rtl">${AR_SUHOOR}</span></span><span class="sh-fv">${fmt(f.suhoor)}</span><span class="sh-fn">${f.imsak ? `Imsak, ${f.imsak} min before Fajr` : 'at the Fajr adhan'}</span></p>`
+  + `<p><span class="sh-fk">${IFTAR}<span lang="ar" dir="rtl">${AR_IFTAR}</span></span><span class="sh-fv">${fmt(f.iftar)}</span><span class="sh-fn">at the Maghrib adhan</span></p></div>` : '');
 // The weather now, under the clock: "54°F fog · H 61° L 49° · Rain 34%". On Today a tap opens the Weather tab (data-go; app.js).
 function wxNow(d) {
   const w = d.wxNow;
@@ -179,10 +189,10 @@ function board(real) {
   const fold = k?.kind !== 'dua' && 'fold' in d; // its button sits in the row of tiles under the times
   const w = d.warn;
   const warn = w ? `<p class="sh-warn"${d.wxLink ? ' data-go="weather"' : ''}><b>${esc(w.event)}</b><span>${esc(w.until)}${w.more ? ` · ${w.more} more` : ''}</span>${d.wxLink ? '<em class="sh-warn-go">Details ›</em>' : ''}<small>${esc(w.sender)}</small></p>` : '';
-  return `<div class="sh${k?.kind === 'dua' ? ' sh-has-dua' : ''}${w ? ' sh-w' : ''}">${warn}<div class="sh-mid">`
+  return `<div class="sh${k?.kind === 'dua' ? ' sh-has-dua' : ''}${w ? ' sh-w' : ''}">${warn}<div class="sh-mid${d.fast ? ' has-fast' : ''}">`
     + `<div class="sh-clk"><p class="sh-time"><span class="sh-hm">${hm(m)}</span><span class="sh-side">${leftOf(d) < 900 && !d.noSec ? `<span>:${String(Math.floor(d.sec % 60)).padStart(2, '0')}</span>` : ''}<span>${ampm(m)}</span></span></p>${wxNow(d)}</div>`
     + `<div class="sh-next">${nextHead(d)}<p class="sh-n${soon(d)}">${units(untilNext(d))}</p>${progress(real)}${nextLine(d)}${wxAt(d.wxAt)}`
-    + `</div></div>`
+    + `</div>${fastBand(d.fast)}</div>`
     + body
     + `<p class="sh-foot"><span>Sunrise ${fmt(d.sunrise)}${jum}</span>${d.fresh ? `<span class="sh-fresh${d.fresh.late ? ' late' : ''}">${esc(d.fresh.text)}</span>` : ''}${d.big || d.month || fold ? `<span class="sh-acts">${d.big ? swapBtn(d.big) : ''}${fold ? foldBtn(d.fold) : ''}${d.month ?`<a class="sh-month act-tile" href="#month" data-go="month" aria-label="${esc(d.month)} timetable">${IC_MONTH}<span>${esc(d.month)}</span></a>` : ''}</span>` : ''}</p></div>`;
 }

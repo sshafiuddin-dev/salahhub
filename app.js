@@ -1,6 +1,6 @@
 import PrayTimes from './lib/PrayTimes.js';
 import { CalculationMethods } from './lib/CalculationMethods.js';
-import { parseAddress, addressOf, SETTINGS_SUBS, MASJIDS, NEAR_MILES, nearestMasjid, bellState, pastKeys, cleanKhutbahTimes, khutbahsBefore, wallMs, safeToReload, PRAYERS, NAMES, DIM_NAMES, isNight, dimLevel, hijri, hijriNow, ramadan, ramadanText, cleanTune, parseHM, iqamaAt, fmt, nextEvent, fridayRows, km, alertsBetween, cleanStep, cardWindow, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, progressOf, prevEventAt, countDay } from './logic.js';
+import { parseAddress, addressOf, SETTINGS_SUBS, MASJIDS, NEAR_MILES, nearestMasjid, bellState, pastKeys, cleanKhutbahTimes, khutbahsBefore, wallMs, safeToReload, PRAYERS, NAMES, DIM_NAMES, isNight, dimLevel, hijri, hijriNow, ramadan, ramadanText, fastNext, cleanTune, parseHM, iqamaAt, fmt, nextEvent, fridayRows, km, alertsBetween, cleanStep, cardWindow, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, progressOf, prevEventAt, countDay } from './logic.js';
 import { updateSky, mountSky, redrawSky } from './sky.js';
 import { CLOCKS, renderClock, renderTimes, AR, AR_JUM } from './clocks.js';
 import { animate, swap, fade, rows, lift } from './motion.js';
@@ -32,12 +32,12 @@ const RECORDINGS = { ...ADHANS, ...FAJR_ADHANS };
 const SOUND_SRC = { beep: URL.createObjectURL(new Blob([beepWav()], { type: 'audio/wav' })), bismillah: 'audio/bismillah.mp3#t=5.5,6.6' };
 const SOUND_KEYS = [...Object.keys(SOUNDS), ...Object.keys(RECORDINGS)];
 const soundName = (t) => t === 'adhan' ? 'Adhan recording' : SOUNDS[t] ? SOUNDS[t].split(',')[0] : `${RECORDINGS[t].replace(/ \(.*/, '')} adhan`;
-const ALERT_KEYS = [...PRAYERS, 'jumuah'];
+const ALERT_KEYS = [...PRAYERS, 'jumuah', 'suhoor'];
 const LOOKS = { paper: 'Printed timetable', eink: 'E-ink', hand: 'Handwritten', contrast: 'High contrast' };
 const AUTO_DIM = ['isha', 'maghrib', 'off'];
 const DEFAULTS = {
   method: 'ISNA', asr: 'Standard', place: null, asked: false, iqama: {}, adhan: 'makkah', fajrAdhan: 'fajr-zahrani', muted: false, alerts: null,
-  tune: {}, hijriShift: 0, hijriMaghrib: false, ramadan: true, clock: 'board', look: 'paper', autoDim: 'isha', nightStart: 'isha', nightLevel: 3, level: 0, seconds: true, wxSky: 'real', wxMove: true, units: /-US$/i.test(navigator.language || '') ? 'F' : 'C',
+  tune: {}, hijriShift: 0, hijriMaghrib: false, ramadan: true, suhoor: 'imsak', imsak: 10, clock: 'board', look: 'paper', autoDim: 'isha', nightStart: 'isha', nightLevel: 3, level: 0, seconds: true, wxSky: 'real', wxMove: true, units: /-US$/i.test(navigator.language || '') ? 'F' : 'C',
   defIqama: null, tableOpen: false, big: 'auto', adhkar: true, adhkarCat: 'all', translit: true, arSize: 'm', awake: false, dxLayout: 'auto', dxCard: 'rest', wxSound: false, wxVol: .5, wxPause: false,
 };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -84,6 +84,8 @@ if (![-2, -1, 0, 1, 2].includes(settings.hijriShift)) settings.hijriShift = 0;
 if (!(Number.isInteger(settings.defIqama) && settings.defIqama >= 0 && settings.defIqama <= 60)) settings.defIqama = null;
 settings.hijriMaghrib = settings.hijriMaghrib === true;
 settings.ramadan = settings.ramadan !== false;
+if (!['imsak', 'fajr'].includes(settings.suhoor)) settings.suhoor = 'imsak';
+if (!(Number.isInteger(settings.imsak) && settings.imsak >= 1 && settings.imsak <= 30)) settings.imsak = 10;
 if (!AUTO_DIM.includes(settings.autoDim)) settings.autoDim = DEFAULTS.autoDim;
 if (![1, 2, 3, 4].includes(settings.nightLevel)) settings.nightLevel = DEFAULTS.nightLevel; // 4: Black (no light)
 if (![0, 1, 2, 3].includes(settings.level)) settings.level = DEFAULTS.level;
@@ -125,13 +127,15 @@ if (!['rest', 'duas'].includes(settings.dxCard)) settings.dxCard = DEFAULTS.dxCa
 if (!['auto', 'times', 'full'].includes(settings.dxLayout)) settings.dxLayout = DEFAULTS.dxLayout;
 
 // Alerts for each prayer and for Jumu'ah
-const blankAlert = (key) => key === 'jumuah'
+const blankAlert = (key) => key === 'suhoor' ? { on: false, before: { on: true, type: 'beep', min: 15 } }
+  : key === 'jumuah'
   ? { on: false, before: { on: true, type: 'message', min: 15 }, times: [] }
   : { on: true, adhan: { on: true, type: 'message' }, before: { on: false, type: 'beep', min: 10 }, iqama: { on: false, type: 'beep', min: 5 } };
 function cleanAlert(key, a) {
   const d = blankAlert(key);
   if (!a || typeof a !== 'object') return d;
   const step = (part, withMin = true) => cleanStep(a[part], d[part], SOUND_KEYS, withMin);
+  if (key === 'suhoor') return { on: a.on === true, before: step('before') };
   if (key === 'jumuah') return { on: a.on === true, before: step('before'), times: cleanKhutbahTimes(Array.isArray(a.times) ? a.times : [a.time]) }; // a.time: the single time saved before there could be several
   return { on: a.on !== false, adhan: step('adhan', false), before: step('before'), iqama: step('iqama') };
 }
@@ -319,6 +323,10 @@ function setHijri(nowMin) {
   const h = hijri(today.y, today.m, today.d, shift);
   today.hijri = h;
   today.ramadan = settings.ramadan ? ramadan(today.y, today.m, today.d, shift) : null;
+  // fasting today and tomorrow, by the date (the fast is a day of the week, not from Maghrib), for Suhoor, Iftar and the duas
+  const fasting = (n) => settings.ramadan && !!ramadan(today.y, today.m, today.d, settings.hijriShift + n)?.day;
+  today.fast = fasting(0);
+  today.fast2 = fasting(1);
   today.full = h ? `${today.long} · ${h}` : today.long;
   return true;
 }
@@ -398,7 +406,8 @@ function renderDay() {
 // Fridays: one row per khutbah for the Jumu'ah alert (the visitor's own times, else the nearby masjid's), numbered when there are several
 const alertRows = () => {
   const list = today.weekday === 'Fri' ? khutbahsBefore([...shownJumuah()].sort((a, b) => a - b), day.rows.find(r => r.key === 'asr')?.adhan) : [];
-  return list.length ? [...day.rows, ...list.map((m, i) => ({ key: 'jumuah', adhan: m, iqama: null, ...(list.length > 1 ? { n: i + 1, of: list.length } : {}) }))] : day.rows;
+  const suhoor = today.fast ? [{ key: 'suhoor', adhan: day.rows[0].adhan - imsakMin(), iqama: null }] : []; // Ramadan: the alert before Suhoor ends
+  return [...suhoor, ...day.rows, ...list.map((m, i) => ({ key: 'jumuah', adhan: m, iqama: null, ...(list.length > 1 ? { n: i + 1, of: list.length } : {}) }))];
 };
 
 // One line for the wall display: where iqama comes from and how fresh it is. Turns "late" after a day without a check.
@@ -410,22 +419,30 @@ const freshNote = () => {
   return { text: old ? `Iqama not checked since ${t}, ${new Date(masjid.checked).toLocaleDateString([], { month: 'short', day: 'numeric' })}` : `Iqama from ${masjidName()}, checked ${t}`, late: old || masjid.stale };
 };
 
+// Ramadan: minutes before the Fajr adhan that Suhoor ends (0: at the adhan), and the day's Suhoor and Iftar for the sheet
+const imsakMin = () => (settings.suhoor === 'fajr' ? 0 : settings.imsak);
+function fastTimes(rows, isAheadNow) {
+  if (!(isAheadNow ? today.fast2 : today.fast)) return null;
+  const fajr = rows.find(r => r.key === 'fajr'), maghrib = rows.find(r => r.key === 'maghrib');
+  return fajr && maghrib ? { suhoor: fajr.adhan - imsakMin(), iftar: maghrib.adhan, imsak: imsakMin() } : null;
+}
 function tick() {
   const c = clock(new Date(), place().zone), nowMs = Date.now();
   // over 100 s since the last tick (alerts skip anything over 90 s late): the page was asleep, frozen or discarded
   if (tickedAt && nowMs - tickedAt > 100e3) logAlert({ gaps: [{ from: stamp(tickedAt), to: stamp(nowMs) }, ...alertLog.gaps].slice(0, 3) });
   tickedAt = nowMs;
   if (!today || c.d !== today.d) { const later = !!today; loadDay(c); if (later) sync(false, true); return; }
-  const nowMin = c.sec / 60, rows = shownRows(), ev = nextEvent(rows, tomorrow.rows[0].adhan, nowMin, day.sunrise);
+  const nowMin = c.sec / 60, rows = shownRows(), ev0 = nextEvent(rows, tomorrow.rows[0].adhan, nowMin, day.sunrise);
+  const ev = (ev0.at >= 1440 ? today.fast2 : today.fast) ? fastNext(ev0, nowMin, imsakMin()) : ev0; // Ramadan: Suhoor ends, Iftar
   if (isAhead(nowMin) !== ahead) { ahead = !ahead; renderDay(); return; } // renderDay ticks again with the new sheet
   const aheadDay = ahead ? { rows: fridayRows(tomorrow.rows, tomorrow.weekday, shownJumuah()), sunrise: tomorrow.sunrise } : null;
   const left = (wallMs(today.y, today.m, today.d, ev.at, place().zone) - nowMs) / 1e3; // real seconds to it, the same clock as the time shown
   $('now').textContent = fmt(Math.floor(nowMin));
-  const at = wxAt(ev, rows);
+  const at = wxAt(ev0, rows);
   const big = bigNow();
   for (const id of BIG_HOSTS) $(id).dataset.big = big;
   const peekDay = !ahead && peekUntil > Date.now() ? { rows: fridayRows(tomorrow.rows, tomorrow.weekday, shownJumuah()) } : null;
-  const html = renderClock(settings.clock, { peek: peekDay, noSec: !settings.seconds, bells: bellsNow(), big, fold: !!settings.tableOpen, sec: c.sec, left, ahead: aheadDay, month: monthName(), now: nowMin, rows, sunrise: day.sunrise, next: ev, jumuah: shownJumuah(), date: today.full, tomorrowFajr: tomorrow.rows[0], wxAt: at, wxNow: wxNow(), wxLink: true, warn: warnLine(), fresh: freshNote() });
+  const html = renderClock(settings.clock, { peek: peekDay, noSec: !settings.seconds, bells: bellsNow(), big, fold: !!settings.tableOpen, sec: c.sec, left, ahead: aheadDay, month: monthName(), now: nowMin, rows, sunrise: day.sunrise, next: ev, jumuah: shownJumuah(), date: today.full, tomorrowFajr: tomorrow.rows[0], wxAt: at, wxNow: wxNow(), wxLink: true, warn: warnLine(), fresh: freshNote(), fast: fastTimes(ahead ? aheadDay.rows : rows, ahead) }); // after Isha the sheet shows tomorrow, and so does the band
   redraw($('clock'), html);
   paintMark(progressOf(nowMin, prevEventAt(rows, ev, day.sunrise), ev.at), ev, left, rows);
   nowMinute = nowMin;
@@ -440,8 +457,8 @@ function tick() {
   }
   renderAdhkar(nowMin);
   if (tourPending && settings.asked && tab === 'today' && !displayOpen && !document.querySelector('dialog[open]')) { tourPending = false; setTimeout(runTour, 800); }
-  const past = pastKeys(ev, ahead);
-  for (const tr of $('today').tBodies[0].rows) { tr.classList.toggle('next', tr.dataset.k === ev.key); tr.classList.toggle('past', past.has(tr.dataset.k)); }
+  const past = pastKeys(ev0, ahead);
+  for (const tr of $('today').tBodies[0].rows) { tr.classList.toggle('next', tr.dataset.k === ev0.key); tr.classList.toggle('past', past.has(tr.dataset.k)); }
   const sky = skyParams(weather, { now: nowMin, sunrise: day.sunrise, maghrib: day.rows[3].adhan }, parseInt(today.hijri, 10) || 15);
   const dim = Math.min(currentDim(), 3);
   // no sky in the Handwritten and High contrast looks, nor at Dim; at Darkest only the realistic night sky
@@ -924,13 +941,15 @@ const soundOptions = (sel) => {
 const khutbahRows = (times) => (times.length ? times : ['']).map((t, i) => `<span class="al-time"><input class="d-input d-input-sm" type="time" id="al-jumuah-time-${i}" data-k="jumuah" data-jt aria-label="Khutbah ${i + 1} time" value="${t ? t.padStart(5, '0') : ''}">`
   + `<button class="d-btn d-btn-sm d-btn-ghost" type="button" data-rm-khutbah aria-label="Remove khutbah ${i + 1}">Remove</button></span>`).join('');
 function alertCard(k) {
-  const a = settings.alerts[k], id = (part) => `al-${k}-${part}`, name = k === 'jumuah' ? 'Jumu’ah' : NAMES[k];
+  const a = settings.alerts[k], id = (part) => `al-${k}-${part}`, name = alertName(k);
   // each step has its own switch and its own sound; the two "before" steps also have minutes
   const step = (part, label) => `<div class="al-row" data-part="${part}"><input class="tick" type="checkbox" id="${id(`${part}-on`)}" data-k="${k}" aria-label="${name}, ${label.toLowerCase()} alert"${a[part].on ? ' checked' : ''}>`
     + `<label for="${id(`${part}-type`)}">${label}</label><select class="d-select d-select-sm" id="${id(`${part}-type`)}" data-k="${k}" aria-label="${name}, ${label.toLowerCase()}, sound">${soundOptions(a[part].type)}</select>`
     + (part === 'adhan' ? '' : `<span class="al-min"><input class="d-input d-input-sm" type="number" id="${id(`${part}-min`)}" data-k="${k}" min="1" max="60" step="1" inputmode="numeric" value="${a[part].min}" aria-label="${name}, ${label.toLowerCase()}, minutes"><span>min</span></span>`)
     + '</div>';
-  const body = k === 'jumuah'
+  const body = k === 'suhoor'
+    ? `${step('before', 'Before Suhoor ends')}<p class="al-note">Ramadan only. Suhoor ends at Imsak or the Fajr adhan, as set in Settings, Location.</p>`
+    : k === 'jumuah'
     ? `${step('before', 'Before khutbah')}<div class="al-row al-times"><label for="al-jumuah-time-0">Khutbah times</label><span class="al-time-list" id="al-jumuah-times">${khutbahRows(a.times)}</span></div>`
       + `<div class="al-row"><button class="d-btn d-btn-sm d-btn-ghost" type="button" data-add-khutbah>Add another khutbah</button></div><p class="al-note" id="al-jumuah-note"></p>`
     : `${step('adhan', 'At adhan')}${step('before', 'Before adhan')}${step('iqama', 'Before iqama')}<button class="d-btn d-btn-sm d-btn-ghost al-copy" type="button" data-copy="${k}">Use for all prayers</button>`;
@@ -941,9 +960,10 @@ function alertCard(k) {
 // A short line that sums up a card, so it is readable while folded
 function alertSummary(k, a) {
   if (!a.on) return 'Off';
-  const parts = k !== 'jumuah' && a.adhan.on ? [soundName(a.adhan.type)] : [];
-  if (a.before.on) parts.push(`${a.before.min} min before ${k === 'jumuah' ? 'khutbah' : 'adhan'}`);
-  if (k !== 'jumuah' && a.iqama.on) parts.push(`${a.iqama.min} min before iqama`);
+  const prayer = !['jumuah', 'suhoor'].includes(k);
+  const parts = prayer && a.adhan.on ? [soundName(a.adhan.type)] : [];
+  if (a.before.on) parts.push(`${a.before.min} min before ${k === 'jumuah' ? 'khutbah' : k === 'suhoor' ? 'Suhoor ends' : 'adhan'}`);
+  if (prayer && a.iqama.on) parts.push(`${a.iqama.min} min before iqama`);
   return parts.join(', ') || 'No alerts';
 }
 function syncCard(k) {
@@ -973,7 +993,7 @@ $('alert-cards').addEventListener('change', (e) => {
   const step = (part) => ({ on: v(`${part}-on`).checked, type: v(`${part}-type`).value, ...(part === 'adhan' ? {} : { min: mins(`${part}-min`, a[part].min) }) });
   a.before = step('before');
   if (k === 'jumuah') a.times = [...$('al-jumuah-times').querySelectorAll('[data-jt]')].map(i => i.value);
-  else { a.adhan = step('adhan'); a.iqama = step('iqama'); }
+  else if (k !== 'suhoor') { a.adhan = step('adhan'); a.iqama = step('iqama'); }
   settings.alerts[k] = cleanAlert(k, a);
   save();
   syncCard(k);
@@ -1008,21 +1028,22 @@ $('alert-cards').addEventListener('click', (e) => {
   say(`All five prayers now use the ${NAMES[k]} alerts.`);
 });
 
+const alertName = (k) => (k === 'jumuah' ? 'Jumu’ah' : k === 'suhoor' ? 'Suhoor' : NAMES[k]);
 function notify(text) {
   if (!('Notification' in window) || Notification.permission !== 'granted' || !navigator.serviceWorker) return;
   navigator.serviceWorker.ready.then(r => r.showNotification('IqamaHub', { body: text, icon: 'icon-192.png', tag: 'iqama' })).catch(() => {});
 }
 const MESSAGES = {
   adhan: (n) => `Time for ${n}.`,
-  before: (n, m, k, o) => `${n} ${k === 'jumuah' ? `khutbah${o?.of > 1 ? ` ${o.n} of ${o.of}` : ''}` : 'adhan'} in ${m} minutes.`,
+  before: (n, m, k, o) => k === 'suhoor' ? `Suhoor ends in ${m} minutes.` : `${n} ${k === 'jumuah' ? `khutbah${o?.of > 1 ? ` ${o.n} of ${o.of}` : ''}` : 'adhan'} in ${m} minutes.`,
   iqama: (n, m) => `${n} iqama in ${m} minutes.`,
 };
 function fire({ kind, key, type, min, n, of }) {
   wake(); // Black at night: the alert shows its message for 30 s
-  const name = key === 'jumuah' ? 'Jumu’ah' : NAMES[key], label = kind === 'adhan' ? `${name} adhan` : `${name} alert`;
+  const name = alertName(key), label = kind === 'adhan' ? `${name} adhan` : `${name} alert`;
   const note = (result) => logAlert({ last: { what: label, when: stamp(), result } });
   if (settings.muted) return note('skipped, alerts are off');
-  const text = MESSAGES[kind](name, min, key, { n, of });
+  const text = kind === 'adhan' && key === 'maghrib' && today.fast ? 'Time for Maghrib and Iftar.' : MESSAGES[kind](name, min, key, { n, of });
   say(text);
   if (document.hidden) notify(text);
   note('message shown'); // play() adds what became of the sound
@@ -1207,6 +1228,17 @@ $('set-hijri-maghrib').checked = settings.hijriMaghrib;
 $('set-hijri-maghrib').addEventListener('change', () => { settings.hijriMaghrib = $('set-hijri-maghrib').checked; recalc(); });
 $('set-ramadan').checked = settings.ramadan;
 $('set-ramadan').addEventListener('change', () => { settings.ramadan = $('set-ramadan').checked; recalc(); });
+$('set-suhoor').value = settings.suhoor;
+$('set-imsak').value = settings.imsak;
+const suhoorBox = () => { $('set-imsak-box').hidden = settings.suhoor !== 'imsak'; };
+suhoorBox();
+$('set-suhoor').addEventListener('change', () => { settings.suhoor = $('set-suhoor').value; suhoorBox(); recalc(); });
+$('set-imsak').addEventListener('change', () => {
+  const n = Math.round(+$('set-imsak').value);
+  if (n >= 1 && n <= 30) settings.imsak = n; else { say('Imsak must be 1 to 30 minutes before Fajr.'); $('set-imsak').value = settings.imsak; }
+  recalc();
+});
+stepper($('set-imsak'));
 
 // Clock style and theme
 // decorative swatches: the theme's dark paper beside its accent
@@ -1614,7 +1646,7 @@ document.querySelectorAll('[data-unit]').forEach(b => b.addEventListener('click'
 let dk = { key: null, i: 0, until: null }, dkSig = '';
 const dkItem = () => SETS[dk.key].items[dk.i];
 function renderAdhkar(nowMin) {
-  const pick = pickSet(nowMin, day.rows, day.sunrise, today.weekday), set = SETS[pick.key];
+  const pick = pickSet(nowMin, day.rows, day.sunrise, today.weekday, today.fast), set = SETS[pick.key];
   if (pick.key !== dk.key) dk = { key: pick.key, i: pick.key === 'general' ? Math.floor(Date.UTC(today.y, today.m - 1, today.d) / 864e5) % set.items.length : 0 };
   dk.until = pick.until;
   const it = dkItem(), ctKey = `${it.ch}:${it.i}`;
