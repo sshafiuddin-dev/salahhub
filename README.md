@@ -2,7 +2,7 @@
 
 Your salah companion: adhan and iqama times on any screen, even your smart TV. An installable web app that turns a spare
 tablet, phone, computer or smart TV into a prayer clock for your home or masjid: adhan and iqama times, a countdown,
-alerts, weather, adhkar and a Quran player.
+alerts, weather, adhkar, a Quran player, the Qibla direction, and Ramadan and Eid al-Fitr.
 No account, no tracking: settings stay on the device.
 
 - App: https://iqamahub.app
@@ -39,5 +39,5 @@ Cloudflare Pages settings: connect this repo, leave the build command empty, out
 
 ## Credits
 
-Every outside source (Quran recitations, Hisn al-Muslim, adhan recordings, prayer-time calculator, iqama times, weather data,
+Every outside source (Quran recitations, Hisn al-Muslim, hadith and Quran text, adhan recordings, prayer-time calculator, iqama times, weather data,
 libraries and fonts) is listed with its licence in [CREDITS.md](CREDITS.md).

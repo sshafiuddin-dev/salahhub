@@ -21,6 +21,18 @@ IqamaHub shows the same list under Settings, About.
 | Spoken Bismillah alert sound | hisnmuslim.com's recording of chapter 8, entry 1 (`audio/ar/12.mp3`), saved unchanged so it plays offline; the app plays only 5.5–6.6 s, where "Bismillah" is said on its own | `audio/bismillah.mp3` |
 | Hadith and verse references beside Today-tab duas | Given in `adhkar.js` where known. Every dua also names its Hisn al-Muslim chapter. | `adhkar.js` |
 
+### Ramadan, Eid and Qibla
+
+| What | Source | Used in |
+|---|---|---|
+| Hadith of the day (30), in Arabic | [fawazahmed0/hadith-api](https://github.com/fawazahmed0/hadith-api) (public domain), copied exactly without the chain of narrators; the numbers match [sunnah.com](https://sunnah.com/). The English is IqamaHub's own short wording of the meaning, not a published translation | `ramadan-texts.js` |
+| Laylat al-Qadr dua, duas for each ten days, Zakāt al-Fiṭr and six days of Shawwāl reminders | Cited beside each: Tirmidhi 3513, Quran 23:118, Bukhari 1503, Muslim 1164 | `ramadan-texts.js` |
+| Takbīr of Eid | Ibn Masʿūd's wording, *Muṣannaf* Ibn Abī Shaybah 5769 (al-Shathrī's numbering) | `ramadan-texts.js` |
+| Quran 2:185 (its close), in Arabic | King Fahd Glorious Quran Printing Complex, [Uthmani Hafs text](https://qurancomplex.gov.sa/) v13, as published in [fawazahmed0/quran-api](https://github.com/fawazahmed0/quran-api); unchanged | `ramadan-texts.js` |
+| Eid greeting, *Taqabbal Allāhu minnā wa minkum* | The greeting of the Companions | `ramadan-texts.js` |
+| Quarter-ḥizb starts and ayah counts for the Taraweeh reading plan | [quran-meta](https://github.com/quran-center/quran-meta) (MIT), from [Tanzil](https://tanzil.net/)'s Quran metadata | `quran-data.js` |
+| Qibla direction | Worked out in the app from the Kaaba's position (21.4225° N, 39.8262° E) along the great circle; the live compass reads the device's own sensor | `logic.js`, `qibla.js` |
+
 ### Adhan and alert sounds
 
 | What | Source | Used in |
