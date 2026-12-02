@@ -5,6 +5,8 @@ export const trackId = (m, s) => `${m}:${s}`;
 const parseTrack = (id) => { const [m, s] = String(id).split(':').map(Number); return { m, s }; };
 const trackUrl = (server, s) => `${server}${String(s).padStart(3, '0')}.mp3`;
 const isTrack = (id) => typeof id === 'string' && /^\d+:\d{1,3}$/.test(id);
+const isSurah = (n) => Number.isInteger(n) && n >= 1 && n <= 114;
+const surahList = (a) => [...new Set(Array.isArray(a) ? a.filter(isSurah) : [])];
 
 export function fmtTime(sec) {
   if (!Number.isFinite(sec) || sec < 0) return '0:00';
@@ -93,6 +95,41 @@ export function stepPos(q, dir, repeat) {
 // When a track finishes: 'again' for repeat one, else the next pos, or -1 at the end of the queue
 export const afterEnd = (q, repeat) => (repeat === 'one' ? 'again' : stepPos(q, 1, repeat));
 
+// ---- Random reciters: a surah playlist names surahs and a riwayah; the reciters are picked as it plays ----
+// One recitation per reciter (their first) that has surah n in the riwayah and can play now; favorites first, everyone
+// when none of them has it. `avoid` is in order of importance, the reciter just heard first: with too few reciters the
+// least important goes first, so a surah may get last loop's reciter again, but never the same reciter twice in a row.
+export function pickReciter(cat, { n, riwaya = 'all', favR = [], avoid = [], playable = () => true, rnd = Math.random }) {
+  const seen = new Set(), all = [];
+  for (const m of cat.moshaf.values()) {
+    if (seen.has(m.reciterId) || !m.surahs.includes(n) || (riwaya !== 'all' && m.rewaya !== +riwaya) || !playable(trackUrl(m.server, n))) continue;
+    seen.add(m.reciterId);
+    all.push({ id: trackId(m.id, n), reciterId: m.reciterId });
+  }
+  const favs = all.filter(x => favR.includes(x.reciterId)), pool = favs.length ? favs : all;
+  for (let k = avoid.length; k >= 0; k--) {
+    const left = pool.filter(x => !avoid.slice(0, k).includes(x.reciterId));
+    if (left.length) return { ...left[Math.floor(rnd() * left.length)], fellBack: !favs.length && favR.length > 0 };
+  }
+  return null;
+}
+// What the next loop must not repeat, from the track ids of the loop before: who recited each surah, and who was heard last
+export const loopMemory = (ids) => ({ prev: Object.fromEntries(ids.map(id => { const { m, s } = parseTrack(id); return [s, m]; })), last: ids.length ? parseTrack(ids[ids.length - 1]).m : null });
+// One loop of surahs (in the order they will play) with a reciter each. Surahs nobody can play are left out and named.
+export function rollLoop(cat, surahs, opts, { prev = {}, last = null } = {}) {
+  const rid = (m) => cat.moshaf.get(m)?.reciterId;
+  const out = { ids: [], fellBack: [], missing: [] };
+  let before = rid(last);
+  for (const n of surahs) {
+    const p = pickReciter(cat, { ...opts, n, avoid: [before, rid(prev[n])].filter(x => x != null) });
+    if (!p) { out.missing.push(n); continue; }
+    out.ids.push(p.id);
+    before = p.reciterId;
+    if (p.fellBack) out.fellBack.push(n);
+  }
+  return out;
+}
+
 // Everything kept on the device. Playlist ids are checked against the shape addList makes, since they are written into the page. Saves from the old two-dropdown player ({ reciter, surah }) are carried over as `legacy`.
 const REPEATS = ['off', 'all', 'one'];
 const RATES = [1, 1.25, 1.5, 0.75];
@@ -107,6 +144,9 @@ export function cleanStore(raw) {
     title: String(o.last.title || '').slice(0, 80), sub: String(o.last.sub || '').slice(0, 160), queue: tracks(o.last.queue).slice(0, 400),
     url: typeof o.last.url === 'string' && /^https:\/\/[^\s"'<>]+\.mp3$/.test(o.last.url) ? o.last.url : '',
   } : null;
+  // Playing with random reciters: the surahs and riwayah, so a reload carries on picking reciters
+  const rand = last && o.last.random, rs = surahList(rand?.surahs);
+  if (rs.length) last.random = { surahs: rs, riwaya: Number.isInteger(rand.riwaya) ? rand.riwaya : 'all' };
   const out = {
     v: 3, last,
     // 'hafs' until the catalogue names Hafs's id (hafsId). Version 3 made Hafs the default: an 'all' saved before it was
@@ -114,7 +154,9 @@ export function cleanStore(raw) {
     riwaya: Number.isInteger(o.riwaya) ? o.riwaya : o.riwaya === 'all' && o.v >= 3 ? 'all' : 'hafs',
     favR: [...new Set(Array.isArray(o.favR) ? o.favR.filter(Number.isInteger) : [])],
     favT: tracks(o.favT),
-    lists: (Array.isArray(o.lists) ? o.lists : []).filter(l => l && typeof l.id === 'string' && /^[a-z0-9]{1,24}$/i.test(l.id) && cleanName(l.name)).map(l => ({ id: l.id, name: cleanName(l.name), tracks: tracks(l.tracks) })),
+    lists: (Array.isArray(o.lists) ? o.lists : []).filter(l => l && typeof l.id === 'string' && /^[a-z0-9]{1,24}$/i.test(l.id) && cleanName(l.name)).map(l => (l.kind === 'surahs'
+      ? { id: l.id, name: cleanName(l.name), kind: 'surahs', riwaya: Number.isInteger(l.riwaya) ? l.riwaya : null, surahs: surahList(l.surahs) }
+      : { id: l.id, name: cleanName(l.name), tracks: tracks(l.tracks) })),
     repeat: REPEATS.includes(o.repeat) ? o.repeat : 'off',
     shuffle: o.shuffle === true,
     vol: Number.isFinite(o.vol) && o.vol >= 0 && o.vol <= 1 ? o.vol : 1,
@@ -179,23 +221,32 @@ export const nextRate = (r) => RATES[(RATES.indexOf(r) + 1) % RATES.length];
 export const toggle = (arr, id) => (arr.includes(id) ? arr.filter(x => x !== id) : [...arr, id]);
 
 // Playlists. Each function returns a new list of playlists and leaves the old one alone.
-export function addList(lists, name, id = `p${Date.now().toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}`) {
+// Two kinds: a reciter playlist holds tracks ("moshafId:surah"); a surah playlist (kind 'surahs') holds surah numbers
+// and one riwayah, and its reciters are picked as it plays (rollLoop). The functions below work on either.
+const newId = () => `p${Date.now().toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}`;
+export function addList(lists, name, id = newId()) {
   name = cleanName(name);
   return name ? [...lists, { id, name, tracks: [] }] : lists;
 }
-const edit = (lists, id, fn) => lists.map(l => (l.id === id ? fn(l) : l));
+export function addSurahList(lists, name, riwaya, id = newId()) {
+  name = cleanName(name);
+  return name ? [...lists, { id, name, kind: 'surahs', riwaya: Number.isInteger(riwaya) ? riwaya : null, surahs: [] }] : lists;
+}
+const items = (l) => (l.kind === 'surahs' ? 'surahs' : 'tracks');
+const fits = (l, x) => (l.kind === 'surahs' ? isSurah(x) : isTrack(x));
+const edit = (lists, id, fn) => lists.map(l => (l.id === id ? fn(l, items(l)) : l));
 export const renameList = (lists, id, name) => (cleanName(name) ? edit(lists, id, l => ({ ...l, name: cleanName(name) })) : lists);
 export const removeList = (lists, id) => lists.filter(l => l.id !== id);
-export const addToList = (lists, id, track) => edit(lists, id, l => (l.tracks.includes(track) || !isTrack(track) ? l : { ...l, tracks: [...l.tracks, track] }));
-export const removeFromList = (lists, id, track) => edit(lists, id, l => ({ ...l, tracks: l.tracks.filter(t => t !== track) }));
-// Used after a drag: the new order must be the same tracks, or it is ignored
-export const setListOrder = (lists, id, order) => edit(lists, id, l => (order.length === l.tracks.length && new Set(order).size === order.length && order.every(t => l.tracks.includes(t)) ? { ...l, tracks: [...order] } : l));
+export const addToList = (lists, id, x) => edit(lists, id, (l, k) => (l[k].includes(x) || !fits(l, x) ? l : { ...l, [k]: [...l[k], x] }));
+export const removeFromList = (lists, id, x) => edit(lists, id, (l, k) => ({ ...l, [k]: l[k].filter(t => t !== x) }));
+// Used after a drag: the new order must be the same entries, or it is ignored
+export const setListOrder = (lists, id, order) => edit(lists, id, (l, k) => (order.length === l[k].length && new Set(order).size === order.length && order.every(t => l[k].includes(t)) ? { ...l, [k]: [...order] } : l));
 export function moveInList(lists, id, from, to) {
-  return edit(lists, id, l => {
-    if (from === to || from < 0 || to < 0 || from >= l.tracks.length || to >= l.tracks.length) return l;
-    const t = [...l.tracks], [x] = t.splice(from, 1);
+  return edit(lists, id, (l, k) => {
+    if (from === to || from < 0 || to < 0 || from >= l[k].length || to >= l[k].length) return l;
+    const t = [...l[k]], [x] = t.splice(from, 1);
     t.splice(to, 0, x);
-    return { ...l, tracks: t };
+    return { ...l, [k]: t };
   });
 }
 

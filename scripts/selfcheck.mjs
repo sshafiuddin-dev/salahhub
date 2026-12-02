@@ -621,6 +621,64 @@ console.log('friday ok');
 }
 console.log('playlist ids ok');
 
+// Random reciters: who can be picked for a surah, favorites first, no reciter twice in a row, a new reciter each loop
+{
+  const Q = await import('../quran-logic.js');
+  const rec = (id, rewaya, list) => ({ id, name: `R${id}`, letter: 'R', moshaf: [{ id: id * 10, name: 'Hafs - Murattal', rewaya_id: rewaya, server: `https://x.mp3quran.net/r${id}/`, surah_list: list }] });
+  const cat = Q.buildCatalog({ suwar: [1, 2, 3, 18, 36].map(id => ({ id, name: `S${id}` })) }, { reciters: [
+    rec(1, 1, '1,2,3,18'), rec(2, 1, '1,2,3,18'), rec(3, 1, '1,2,3,18'), rec(4, 1, '1,2,3'), rec(5, 1, '1,2,3,36'), rec(6, 2, '1,2,3,36'),
+  ] }, { riwayat: [{ id: 1, name: 'Hafs' }, { id: 2, name: 'Warsh' }] });
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const who = (id) => +id.split(':')[0] / 10;
+  const many = (opts) => new Set(Array.from({ length: 200 }, () => Q.pickReciter(cat, { rnd, ...opts })?.reciterId));
+
+  assert.deepEqual([...many({ n: 18, riwaya: 1 })].sort(), [1, 2, 3], 'only reciters with the surah in the riwayah');
+  assert.deepEqual([...many({ n: 36, riwaya: 2 })], [6]);
+  assert.equal(Q.pickReciter(cat, { n: 36, riwaya: 1, favR: [1, 2], rnd }).fellBack, true, 'no favorite has it: anyone, and say so');
+  assert.equal(Q.pickReciter(cat, { n: 36, riwaya: 1, favR: [], rnd }).fellBack, false, 'no favorites at all is not a fall-back');
+  assert.deepEqual([...many({ n: 1, riwaya: 1, favR: [2, 4, 6] })].sort(), [2, 4], 'favorites first (6 is another riwayah)');
+  assert.deepEqual([...many({ n: 1, riwaya: 1, favR: [2, 4], avoid: [2] })], [4], 'avoids the reciter just heard');
+  assert.deepEqual([...many({ n: 36, riwaya: 1, avoid: [5] })], [5], 'unless nobody else has the surah');
+  assert.deepEqual([...many({ n: 1, riwaya: 1, favR: [2, 4], avoid: [2, 4] })], [4], 'drops the least important avoid first: never twice in a row');
+  assert.deepEqual([...many({ n: 1, riwaya: 1, playable: (url) => url.includes('/r3/') })], [3], 'offline: only saved audio');
+  assert.equal(Q.pickReciter(cat, { n: 1, riwaya: 1, playable: () => false, rnd }), null, 'nothing can play it');
+  assert.equal(Q.pickReciter(cat, { n: 18, riwaya: 2, rnd }), null);
+  assert.equal(Q.pickReciter(cat, { n: 18, riwaya: 'all', rnd }) !== null, true, "'all' takes any riwayah");
+
+  const missing = Q.rollLoop(cat, [36, 18, 1], { riwaya: 2, rnd });
+  assert.deepEqual([missing.ids.map(id => +id.split(':')[1]), missing.missing], [[36, 1], [18]], 'a surah nobody can play is left out and named');
+  assert.deepEqual(Q.rollLoop(cat, [18, 36], { riwaya: 1, favR: [1], rnd }).fellBack, [36]);
+
+  // the acceptance case: 3 surahs, 4 favorites, looped twice, many times over
+  for (let k = 0; k < 200; k++) {
+    const opts = { riwaya: 1, favR: [1, 2, 3, 4], rnd };
+    const a = Q.rollLoop(cat, [1, 2, 3], opts), b = Q.rollLoop(cat, [1, 2, 3], opts, Q.loopMemory(a.ids));
+    const played = [...a.ids, ...b.ids].map(who);
+    assert.ok(played.every((r, i) => i === 0 || r !== played[i - 1]), 'never the same reciter twice in a row');
+    assert.ok([0, 1, 2].every(i => played[i] !== played[i + 3]), 'no surah gets the same reciter on both loops');
+    assert.ok(played.every(r => r <= 4), 'all from favorites');
+  }
+  const one = Q.rollLoop(cat, [36], { riwaya: 1, rnd }, Q.loopMemory(['50:36']));
+  assert.deepEqual(one.ids, ['50:36'], 'one eligible reciter: it repeats rather than stopping');
+
+  // surah playlists: surah numbers and a riwayah, no reciters
+  let lists = Q.addSurahList([], ' Juz Amma ', 1, 'pz1');
+  assert.deepEqual(lists, [{ id: 'pz1', name: 'Juz Amma', kind: 'surahs', riwaya: 1, surahs: [] }]);
+  lists = Q.addToList(Q.addToList(Q.addToList(Q.addToList(lists, 'pz1', 114), 'pz1', 112), 'pz1', 114), 'pz1', 115);
+  assert.deepEqual(lists[0].surahs, [114, 112], 'no repeats, nothing past 114');
+  assert.deepEqual(Q.addToList(lists, 'pz1', '102:1')[0].surahs, [114, 112], 'a track is not a surah number');
+  assert.deepEqual(Q.moveInList(lists, 'pz1', 0, 1)[0].surahs, [112, 114]);
+  assert.deepEqual(Q.setListOrder(lists, 'pz1', [112, 114])[0].surahs, [112, 114]);
+  assert.deepEqual(Q.removeFromList(lists, 'pz1', 114)[0].surahs, [112]);
+  assert.deepEqual(Q.addToList(Q.addList([], 'Old', 'pa1'), 'pa1', 1)[0].tracks, [], 'a reciter playlist still takes tracks only');
+  const st = Q.cleanStore({ lists: [{ id: 'pz1', name: 'J', kind: 'surahs', riwaya: 2, surahs: [1, 1, 0, 'x', 114] }, { id: 'pz2', name: 'K', kind: 'surahs', riwaya: 'bad' }, { id: 'pa1', name: 'Old', tracks: ['102:1'] }],
+    last: { id: '10:1', t: 3, queue: ['10:1', '20:2'], random: { surahs: [1, 2, 999], riwaya: 1 } } });
+  assert.deepEqual(st.lists, [{ id: 'pz1', name: 'J', kind: 'surahs', riwaya: 2, surahs: [1, 114] }, { id: 'pz2', name: 'K', kind: 'surahs', riwaya: null, surahs: [] }, { id: 'pa1', name: 'Old', tracks: ['102:1'] }]);
+  assert.deepEqual(st.last.random, { surahs: [1, 2], riwaya: 1 }, 'random play is kept for after a reload');
+  assert.equal(Q.cleanStore({ last: { id: '10:1', random: 'junk' } }).last.random, undefined);
+}
+console.log('random reciters ok');
+
 // CSP reports: both browser formats are read, other report types are skipped
 {
   const { summarize } = await import('../functions/api/csp-report.js');
