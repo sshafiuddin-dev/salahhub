@@ -2,7 +2,7 @@
 // from the reciter's server. Favorites, playlists and the place you stopped stay on this device (localStorage 'iqama-quran').
 // The recitation has its own audio element, so an adhan or alert can pause it and hand it back afterwards.
 import {
-  trackId, trackInfo, buildCatalog, moshafOf, recitersFor, search, fmtTime, makeQueue, current, reshuffle, stepPos, afterEnd,
+  trackId, trackInfo, buildCatalog, moshafOf, recitersFor, search, fmtTime, makeQueue, current, reshuffle, stepPos, afterEnd, rollLoop, loopMemory,
   cleanStore, hafsId, legacyTrack, retryWait, shouldRetry, nextRepeat, nextRate, toggle, cleanName, addList, renameList, removeList, addToList, removeFromList, moveInList, setListOrder, fileSafe, crc32, zipBlob,
 } from './quran-logic.js';
 import * as mo from './motion.js';
@@ -83,7 +83,7 @@ export function initQuran({ say, stopOthers }) {
     // buttons, a row of quieter ones, and the rest (10 seconds back and on, speed, volume) behind ⋯
     + `<div class="qp-card"><div class="qp-cover"><div class="qp-art qp-art-lg" aria-hidden="true"></div>`
     + `<div class="qp-cover-top">${btn('close', 'down', 'Close now playing', 'qp-on-art')}${btn('dismiss', 'close', 'Stop and close the player', 'qp-on-art')}</div>${timeline()}</div>`
-    + `<div class="qp-info"><p class="qp-style"></p><p class="qp-ar" lang="ar" dir="rtl"></p><h2 class="qp-label"></h2><p class="qp-reciter"></p></div>`
+    + `<div class="qp-info"><p class="qp-style"></p><p class="qp-ar" lang="ar" dir="rtl"></p><h2 class="qp-label"></h2><p class="qp-reciter"></p><p class="qp-next"></p></div>`
     + `<div class="qp-btns qp-round">${btn('prev', 'prev', 'Previous surah')}<span class="qp-pring">${btn('toggle', 'play', 'Play', 'qp-play')}${PRING}</span>${btn('next', 'next', 'Next surah')}</div>`
     + `<div class="qp-more">${btn('fav', 'heart', 'Add this surah to favorites', 'qp-heart')}${btn('shuffle', 'shuffle', 'Shuffle')}${btn('repeat', 'repeat', 'Repeat')}`
     + `${btn('add', 'add', 'Add this surah to a playlist')}<button class="qp-ic" type="button" data-q="extras" aria-expanded="false" aria-controls="qp-extras" aria-label="More controls" title="More controls">${IC.more}</button></div>`
@@ -164,11 +164,14 @@ export function initQuran({ say, stopOthers }) {
   function setCurrent(i, at) {
     cur = { id: i.id, label: label(i), sub: sub(i), url: i.url };
     store.last = { id: i.id, t: at, title: cur.label, sub: cur.sub, url: i.url, queue: (q ? q.ids : [i.id]).slice(0, 400) };
+    if (q?.random) store.last.random = q.random;
   }
   // After a reload only the saved track ids are known; this rebuilds the queue once the catalogue is in
   function restoreQueue() {
     if (q || !cur || !cat) return;
     let ids = (store.last?.queue || []).filter(id => info(id));
+    // random reciters: keep the queue as it was, even one surah long, and carry on picking
+    if (store.last?.random && ids.includes(cur.id)) { q = makeQueue(ids, ids.indexOf(cur.id)); q.random = store.last.random; return; }
     if (ids.length < 2 || !ids.includes(cur.id)) { const m = cat.moshaf.get(+cur.id.split(':')[0]); ids = m ? m.surahs.map(s => trackId(m.id, s)) : [cur.id]; }
     if (!ids.includes(cur.id)) ids = [cur.id];
     q = makeQueue(ids, ids.indexOf(cur.id), store.shuffle);
@@ -227,6 +230,7 @@ export function initQuran({ say, stopOthers }) {
   function load(id, at, autoplay) {
     const i = info(id);
     if (!i) return say('That recitation is no longer on mp3quran.net.');
+    nextLoop();
     stopRecover();
     setCurrent(i, at);
     save();
@@ -241,6 +245,36 @@ export function initQuran({ say, stopOthers }) {
   function playQueue(ids, index) {
     q = makeQueue(ids, index, store.shuffle);
     load(current(q), 0, true);
+  }
+  // ---- Random reciters: the surahs are fixed; a reciter is picked for each, and picked again on every loop ----
+  const surahNames = (ns) => ns.map(n => cat.surahs.get(n)?.name || `Surah ${n}`).join(', ');
+  function roll(surahs, riwaya, memory, tell) {
+    // with shuffle on, each loop plays the surahs in a new order; the queue itself is never reshuffled, so no reciter plays twice in a row
+    const order = store.shuffle ? makeQueue(surahs, Math.floor(Math.random() * surahs.length), true).order.map(i => surahs[i]) : surahs;
+    const r = rollLoop(cat, order, { riwaya, favR: store.favR, playable: (url) => !offline() || off.has(url) }, memory);
+    if (r.missing.length && (tell || !r.ids.length)) say(offline() ? `Not saved on this device, so skipped: ${surahNames(r.missing)}.` : `No reciter has ${surahNames(r.missing)} in this riwayah, so it is skipped.`);
+    else if (r.fellBack.length && tell) say(`None of your favorite reciters has ${surahNames(r.fellBack)} in this riwayah, so another reciter recites it.`);
+    return r.ids;
+  }
+  function playRandom(surahs, riwaya) {
+    const go = () => {
+      const ids = roll(surahs, riwaya, undefined, true);
+      if (!ids.length) return;
+      q = makeQueue(ids);
+      q.random = { surahs, riwaya };
+      load(current(q), 0, true);
+    };
+    if (cat) return go();
+    ensureCat().then(go).catch(() => say('Could not load the reciters. Check the connection.'));
+  }
+  // At the last surah of a loop, with the list repeating: pick the next loop now, so Up next shows it and it is fetched ahead
+  function nextLoop() {
+    if (!q?.random || !cat || store.repeat !== 'all' || q.pos !== q.order.length - 1) return;
+    const ids = roll(q.random.surahs, q.random.riwaya, loopMemory(q.ids), false);
+    if (!ids.length) return;
+    const all = [...q.ids, ...ids], cut = Math.max(0, all.length - 400); // drop the oldest loops, as the saved queue does
+    q = { ...q, ids: all.slice(cut), order: all.slice(cut).map((_, k) => k), pos: q.pos - cut };
+    if (store.last) store.last.queue = q.ids;
   }
   function togglePlay() {
     if (!cur) return;
@@ -452,6 +486,9 @@ export function initQuran({ say, stopOthers }) {
   // ---- Now playing, with the queue ----
   function renderQueue() {
     const ol = $('qp-queue');
+    // the next surah, under the reciter's name, so it shows without scrolling to the queue
+    const nx = q && store.repeat !== 'one' ? nextPos(1) : -1, ni = nx >= 0 && info(q.ids[q.order[nx]]);
+    now.querySelector('.qp-next').textContent = ni ? `Up next: ${ni.title} · ${ni.reciter}` : '';
     if (!q) { ol.innerHTML = '<li class="qp-empty">The queue shows here once the lists have loaded.</li>'; return; }
     const upcoming = q.order.slice(q.pos + 1, q.pos + 51).map((ix, k) => ({ id: q.ids[ix], pos: q.pos + 1 + k }));
     ol.innerHTML = upcoming.length ? upcoming.map(({ id, pos }) => {
@@ -517,8 +554,8 @@ export function initQuran({ say, stopOthers }) {
     else if (a === 'next') step(1);
     else if (a === 'back') seekBy(-10);
     else if (a === 'fwd') seekBy(10);
-    else if (a === 'repeat') { store.repeat = nextRepeat(store.repeat); save(); paint(); say(`${REPEAT_TEXT[store.repeat]}.`); if (!now.hidden) renderQueue(); }
-    else if (a === 'shuffle') { store.shuffle = !store.shuffle; if (q) q = reshuffle(q, store.shuffle); save(); paint(); say(store.shuffle ? 'Shuffle is on.' : 'Shuffle is off.'); if (!now.hidden) renderQueue(); }
+    else if (a === 'repeat') { store.repeat = nextRepeat(store.repeat); nextLoop(); save(); paint(); say(`${REPEAT_TEXT[store.repeat]}.`); if (!now.hidden) renderQueue(); }
+    else if (a === 'shuffle') { store.shuffle = !store.shuffle; if (q && !q.random) q = reshuffle(q, store.shuffle); save(); paint(); say(store.shuffle ? 'Shuffle is on.' : 'Shuffle is off.'); if (!now.hidden) renderQueue(); }
     else if (a === 'fav') { if (cur) { favTrack(cur.id); love(b); } }
     else if (a === 'add') { if (cur) openAdd(cur.id, cur.label); }
     else if (a === 'rate') { store.rate = audio.playbackRate = nextRate(store.rate); save(); paint(); }
@@ -961,6 +998,7 @@ export function initQuran({ say, stopOthers }) {
       const s = cat.surahs.get(detail.n);
       const ms = [...cat.moshaf.values()].filter(m => m.surahs.includes(detail.n) && (store.riwaya === 'all' || m.rewaya === store.riwaya)).sort((a, b) => a.reciter.localeCompare(b.reciter));
       html = `${way(`${detail.n}. ${s ? s.name : 'Surah'}`)}<div class="qp-head"><h3>${detail.n}. ${esc(s ? s.name : 'Surah')}</h3></div><p class="qp-count">${count(ms.length, 'recitation')}</p>`
+        + (ms.length ? `<div class="qp-chips"><button class="d-btn d-btn-sm d-btn-primary" type="button" data-act="play-random">Play with random reciters</button></div>` : '')
         + (ms.length ? `<ul class="qp-rows">${ms.map(m => trackRow(trackId(m.id, detail.n), null, m.reciter, m.style)).join('')}</ul>` : empty('No recitation of this surah in the chosen riwayah.'));
     } else {
       const l = listById(detail.id);
@@ -1047,6 +1085,7 @@ export function initQuran({ say, stopOthers }) {
     else if (a === 'new-list') openName(null);
     else if (a === 'rename') openName(detail.id);
     else if (a === 'delete') openDelete(detail.id);
+    else if (a === 'play-random') playRandom([detail.n], store.riwaya === 'all' ? hafsId(cat) : store.riwaya); // one riwayah, never a mix
     else if (a === 'play-all') { const ids = listById(detail.id).tracks.filter(id => info(id)); if (ids.length) playQueue(ids, 0); }
     else if (li && a === 'play') {
       if (cur && cur.id === li.dataset.track && audio.getAttribute('src')) return togglePlay();
