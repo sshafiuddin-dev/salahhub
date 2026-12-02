@@ -378,6 +378,7 @@ function showHijri() {
     dua.querySelector('.rm-dua-sep').hidden = !line.tr;
   }
   $('ramadan').parentElement.classList.toggle('has-rm', !!text || !!line);
+  $('dx-rm').textContent = text; $('dx-rm').hidden = !text;
   if ($('al-eid-card')) $('al-eid-card').hidden = !eidSeason();
   // the Ramadan tab, in season only: 15 days before to the day after Eid
   document.querySelectorAll('[data-slot="ramadan"]').forEach(el => el.toggleAttribute('data-off', !today.season));
@@ -386,6 +387,16 @@ function showHijri() {
 }
 
 let today = null, day = null, tomorrow = null, lastSec = null, weather = null;
+// Phones and 7-inch tablets show no timetable (styles.css, the same query); a tap on the countdown shows today's times for 30 seconds
+const SMALL = matchMedia('(max-width: 48rem), (orientation: landscape) and (max-height: 42rem)');
+let timesUntil = 0, timesTimer = 0;
+function showTimes(on) {
+  clearTimeout(timesTimer);
+  timesUntil = on ? Date.now() + 30e3 : 0;
+  if (on) timesTimer = setTimeout(() => showTimes(false), 30e3);
+  tick();
+}
+const timesTap = (e) => { if (SMALL.matches && e.target.closest('[data-times]') && !e.target.closest('a, button, [data-go]')) showTimes(!timesUntil); };
 let peekUntil = 0, peekTimer = 0; // Today's table showing tomorrow, until this time (a swipe, see peek)
 let wxLoading = true; // the first weather has not come in yet: the Weather tab shows grey placeholders, not "not available"
 // After the Isha iqama (or an hour after the Isha adhan when no iqama is set) the timetables show tomorrow's day
@@ -518,14 +529,15 @@ function tick() {
   const big = bigNow();
   for (const id of BIG_HOSTS) $(id).dataset.big = big;
   const peekDay = !ahead && peekUntil > Date.now() ? { rows: fridayRows(tomorrow.rows, tomorrow.weekday, shownJumuah()) } : null;
-  const html = renderClock(settings.clock, { peek: peekDay, noSec: !settings.seconds, bells: bellsNow(), big, fold: !!settings.tableOpen, sec: c.sec, left, ahead: aheadDay, month: monthName(), now: nowMin, rows, sunrise: day.sunrise, next: ev, jumuah: shownJumuah(), date: today.full, tomorrowFajr: tomorrow.rows[0], wxAt: at, wxNow: wxNow(), wxLink: true, warn: warnLine(), fresh: freshNote(), fast: eid ? null : fastTimes(ahead ? aheadDay.rows : rows, ahead), eid }); // after Isha the sheet shows tomorrow, and so does the band
+  const fast = eid ? null : fastTimes(ahead ? aheadDay.rows : rows, ahead), shown = timesUntil > Date.now();
+  const html = renderClock(settings.clock, { showTimes: shown, peek: peekDay, noSec: !settings.seconds, bells: bellsNow(), big, fold: !!settings.tableOpen, sec: c.sec, left, ahead: aheadDay, month: monthName(), now: nowMin, rows, sunrise: day.sunrise, next: ev, jumuah: shownJumuah(), date: today.full, tomorrowFajr: tomorrow.rows[0], wxAt: at, wxNow: wxNow(), wxLink: true, warn: warnLine(), fresh: freshNote(), fast, eid }); // after Isha the sheet shows tomorrow, and so does the band
   redraw($('clock'), html);
   paintMark(progressOf(nowMin, prevEventAt(rows, ev, day.sunrise), ev.at), ev, left, rows);
   nowMinute = nowMin;
   if (setHijri(nowMin)) showHijri();
   if (currentDim() !== shownDim || (root.dataset.black === '1') !== blackNow()) applyLook();
   if (displayOpen) {
-    if (timesLayout()) redraw($('dx-small'), renderTimes({ noSec: !settings.seconds, big, sec: c.sec, left, ahead: aheadDay, month: monthName(), now: nowMin, rows, sunrise: day.sunrise, next: ev, jumuah: shownJumuah(), date: today.full, tomorrowFajr: tomorrow.rows[0], wxNow: wxNow(), wxAt: at, warn: warnLine(), fresh: freshNote(), card: dxCardFor(nowMin) }));
+    if (timesLayout()) redraw($('dx-small'), renderTimes({ noSec: !settings.seconds, big, sec: c.sec, left, ahead: aheadDay, month: monthName(), now: nowMin, rows, sunrise: day.sunrise, next: ev, jumuah: shownJumuah(), date: today.full, tomorrowFajr: tomorrow.rows[0], wxNow: wxNow(), wxAt: at, warn: warnLine(), fresh: freshNote(), card: dxCardFor(nowMin), fast, eid, showTimes: shown }));
     else {
       redraw($('dx-clock'), html);
       if (c.sec % 10 === 0) fitDisplay(); // re-fit after late font loads or a change in what the clock shows
@@ -1507,6 +1519,10 @@ function dxCardFor(nowMin) {
   return w === 'morning' ? { kind: 'rest' } : null;
 }
 $('dx-small').addEventListener('click', (e) => { if (e.target.closest('[data-dua]')) { duaTap++; tick(); } });
+for (const id of ['clock', 'dx-small', 'dx-clock']) {
+  $(id).addEventListener('click', timesTap);
+  $(id).addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-times]')) { e.preventDefault(); timesTap(e); } });
+}
 // the same card also swipes: left for the next dua, right for the one before (round and round)
 onSwipe($('dx-small'), (dir) => { duaTap += dir; tick(); const c = $('dx-small').querySelector('[data-dua]'); if (c) slideIn(c, dir); }, (t) => !!t.closest('[data-dua]'));
 // Official warnings at the top of the Weather tab: each one's name and end time, opening to the full NWS text
@@ -1534,7 +1550,7 @@ let wxArmed = false;
 $('clock').addEventListener('pointerdown', (e) => { wxArmed = e.target.closest('[data-go]')?.dataset.go || false; }); // the weather line, warnings and the month link
 // The board is redrawn every second; a keyboard user on one of its buttons keeps focus on the new copy
 function redraw(el, html) {
-  const f = document.activeElement, key = f && el.contains(f) ? ['data-fold', 'data-swap', 'data-bell'].find(k => f.hasAttribute(k)) : null;
+  const f = document.activeElement, key = f && el.contains(f) ? ['data-fold', 'data-swap', 'data-bell', 'data-times'].find(k => f.hasAttribute(k)) : null;
   el.innerHTML = html;
   fitBoard(el);
   if (key) el.querySelector(key === 'data-bell' ? `[data-bell="${f.dataset.bell}"]` : `[${key}]`)?.focus({ preventScroll: true });
