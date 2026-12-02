@@ -134,6 +134,21 @@
                         <button class="d-btn d-btn-primary" type="button" id="qb-live" hidden>Use live compass</button>
                         <p class="iq-note" id="qb-stop-row" hidden>Turn until the mihrab reaches the top. If it jumps about, move away from metal and wave the device in a figure 8. A phone compass reads magnetic north, which can be a few degrees from true north. <button class="link-btn" type="button" id="qb-stop">Stop</button></p>
                         <p class="iq-note" id="qb-note" role="status" hidden></p>
+                        <div class="qb-more">
+                            <section class="qb-panel" aria-labelledby="qb-face-h">
+                                <h3 id="qb-face-h">This screen faces</h3>
+                                <p>Which way do you face when you look at this screen? Check once with a phone’s compass.</p>
+                                <div class="qb-pick">
+                                    <select class="d-select d-select-sm" id="qb-face" aria-labelledby="qb-face-h"><option value="">Not set</option><option value="0">North</option><option value="45">Northeast</option><option value="90">East</option><option value="135">Southeast</option><option value="180">South</option><option value="225">Southwest</option><option value="270">West</option><option value="315">Northwest</option></select>
+                                    <label class="qb-deg"><span>or exactly</span><input class="d-input d-input-sm" type="number" id="qb-face-deg" min="0" max="359" step="1" inputmode="numeric" placeholder="0–359"><span>degrees</span></label>
+                                </div>
+                            </section>
+                            <section class="qb-panel qb-qr" aria-labelledby="qb-qr-h">
+                                <h3 id="qb-qr-h">Use a phone</h3>
+                                <img src="qibla-qr.svg" alt="QR code that opens iqamahub.app at the Qibla tab" width="96" height="96">
+                                <p><b>Scan to open the Qibla on your phone</b>, with its live compass.</p>
+                            </section>
+                        </div>
                         <p class="qb-foot">Makkah is <span id="qb-dist"></span> away · for <span id="qb-place"></span> <button class="link-btn" type="button" id="qb-change">Change</button></p>
                     </div>
                 </div>

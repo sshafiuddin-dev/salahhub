@@ -86,6 +86,7 @@ if (![-2, -1, 0, 1, 2].includes(settings.hijriShift)) settings.hijriShift = 0;
 if (!(Number.isInteger(settings.defIqama) && settings.defIqama >= 0 && settings.defIqama <= 60)) settings.defIqama = null;
 settings.hijriMaghrib = settings.hijriMaghrib === true;
 settings.ramadan = settings.ramadan !== false;
+if (!(Number.isInteger(settings.qiblaFace) && settings.qiblaFace >= 0 && settings.qiblaFace < 360)) settings.qiblaFace = null; // Qibla tab: the way this screen faces
 settings.shawwal = settings.shawwal !== false;
 if (!['imsak', 'fajr'].includes(settings.suhoor)) settings.suhoor = 'imsak';
 if (!(Number.isInteger(settings.imsak) && settings.imsak >= 1 && settings.imsak <= 30)) settings.imsak = 10;
@@ -1253,7 +1254,7 @@ $('tour-again').addEventListener('click', () => { go('today'); setTimeout(runTou
 $('ask-keep').addEventListener('click', () => { if (settings.place) delete settings.place.approx; settings.asked = true; save(); showAsk(); });
 $('ask-search').addEventListener('click', openLocation);
 $('change-place').addEventListener('click', openLocation);
-initQibla({ openLocation });
+initQibla({ openLocation, getFace: () => settings.qiblaFace, onFace: (v) => { settings.qiblaFace = v; save(); } });
 initRamadan();
 // The banner on Today: confirm an approximate place, offer to change a place nobody has chosen, or ask for one when there is none.
 // With no place at all, the times stay hidden (data-noplace) and no alert sounds until one is set.
