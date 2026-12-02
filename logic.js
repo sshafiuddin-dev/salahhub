@@ -1,4 +1,5 @@
 // Pure time logic for IqamaHub. A time of day is minutes after local midnight at the prayer location.
+import { QUARTERS, AYAHS } from './quran-data.js';
 export const PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 export const NAMES = { fajr: 'Fajr', sunrise: 'Sunrise', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha' };
 
@@ -190,7 +191,7 @@ export function fridayRows(rows, weekday, khutbahs) {
 const HIJRI_MONTHS = ['Muharram', 'Safar', 'Rabi al-Awwal', 'Rabi al-Thani', 'Jumada al-Ula', 'Jumada al-Akhirah', 'Rajab', 'Shaban', 'Ramadan', 'Shawwal', 'Dhu al-Qadah', 'Dhu al-Hijjah'];
 let hijriFmt = null;
 // [day, month, year] of the Hijri date `shift` days from y-m-d, or null when the browser has no Islamic calendar
-function hijriParts(y, m, d, shift = 0) {
+export function hijriParts(y, m, d, shift = 0) {
   try {
     hijriFmt ||= new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { timeZone: 'UTC', day: 'numeric', month: 'numeric', year: 'numeric' });
     const parts = {};
@@ -214,6 +215,37 @@ export function ramadan(y, m, d, shift = 0) {
   return null;
 }
 export const ramadanText = (r) => !r ? '' : r.day ? `Ramadan, day ${r.day}` : r.days === 1 ? 'Ramadan begins tomorrow' : `Ramadan in ${r.days} days`;
+
+// Where the Ramadan tab stands: { day } during Ramadan, { days } until it from 15 days before, { after } on the two days after
+// it (Eid and the day after), else null. Same calendar and shift as the Hijri date.
+export function ramadanSeason(y, m, d, shift = 0) {
+  const r = ramadan(y, m, d, shift);
+  if (r?.day || (r?.days && r.days <= 15)) return r;
+  for (const k of [1, 2]) { const b = hijriParts(y, m, d, shift - k); if (b?.[1] === 9) return { after: k, last: b[0] }; }
+  return null;
+}
+
+// The nightly Quran reading for Taraweeh: nights 1 to `finish`, each { n, from, to } in ayah numbers counted across the
+// whole Quran (1 to 6236). A night the masjid's schedule sets (edits[n] = [from, to]) stays as given; every other night
+// goes on from where the one before it ended, sharing what is left evenly by quarter-hizb over the nights left.
+const START = AYAHS.reduce((a, n, i) => (a.push(a[i] + n), a), [1]); // START[s - 1]: the number of ayah s:1
+export const ayahId = (s, a) => START[s - 1] + a - 1;
+export function ayahOf(id) { let s = 1; while (START[s] <= id) s++; return [s, id - START[s - 1] + 1]; }
+const quarterOf = (id) => { let j = 0; while (j < 239 && QUARTERS[j + 1] <= id) j++; return j; };
+export const juzOf = (id) => Math.floor(quarterOf(id) / 8) + 1;
+export function readingPlan(finish, edits = {}) {
+  const out = [];
+  let p = 1;
+  for (let n = 1; n <= finish && p <= 6236; n++) {
+    const e = edits[n];
+    if (Array.isArray(e) && e[0] >= p && e[1] >= e[0] && e[1] <= 6236) { out.push({ n, from: e[0], to: e[1], own: true }); p = e[1] + 1; continue; }
+    const j = quarterOf(p), left = 240 - j, k = n === finish ? left : Math.max(1, Math.round(left / (finish - n + 1)));
+    const to = j + k >= 240 ? 6236 : QUARTERS[j + k] - 1;
+    out.push({ n, from: p, to });
+    p = to + 1;
+  }
+  return out;
+}
 
 // The Hijri date to show now: with atMaghrib on, the Islamic day begins at the Maghrib adhan, so the evening shows tomorrow's date.
 export const hijriNow = (y, m, d, shift, atMaghrib, nowMin, maghrib) => hijri(y, m, d, shift + (atMaghrib && nowMin >= maghrib ? 1 : 0));

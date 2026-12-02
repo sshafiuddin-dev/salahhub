@@ -1625,3 +1625,56 @@ html { overflow-x: clip; } /* the page never slides sideways (a wide sky layer o
 .sh-fv { font: 400 clamp(1.7rem, 3.4vw, 2.6rem)/1 var(--display); color: var(--ink); font-variant-numeric: tabular-nums; }
 .sh-fn { font: italic 400 .9rem/1.2 var(--display); color: var(--muted); }
 @media (max-width: 48rem) { .sh-mid.has-fast > .sh-next { grid-row: auto; grid-column: auto; } }
+
+/* Ramadan tab (ramadan.js): tonight on the left, the month's timetable on the right (stacked on phones). Sheet layer:
+   the timetable's type and rules; the Suhoor | Iftar band is the one Home uses (.sh-fast) */
+.rt { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem 2.5rem; padding: 1rem clamp(1rem, 3vw, 2.5rem) 2rem; color: var(--ink); }
+.rt > * { min-width: 0; }
+@media (min-width: 48.01rem) { .rt { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: start; } }
+.rt-tonight, .rt-table { display: grid; gap: 1rem; align-content: start; }
+.rt-table { gap: .5rem; }
+.rt-k, .rt-l { margin: 0; font: 600 .78rem/1.2 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.rt-k { border-bottom: 3px double var(--ink); padding-bottom: .45rem; }
+.rt-tar, .rt-read, .rt-ten { display: grid; gap: .25rem; }
+.rt-read, .rt-ten { padding-top: .8rem; border-top: 1px solid var(--line); }
+.rt-v { font: 400 clamp(3rem, 7vw, 4.5rem)/.95 var(--display); }
+.rt-v small { font-size: .35em; margin-left: .3em; }
+.rt-n { margin: 0; font: italic 400 .95rem/1.35 var(--display); color: var(--muted); }
+.rt-juz, .rt-own { margin-left: .5rem; color: var(--clear); }
+.rt-span { margin: 0; font: 500 clamp(1.4rem, 3vw, 1.9rem)/1.2 var(--display); }
+.rt-ar { margin: 0; font: 400 1.3rem/1.4 var(--ar); color: var(--clear); }
+.rt-btns { display: flex; gap: .5rem; flex-wrap: wrap; margin: .3rem 0; }
+.rt-prog { height: 4px; background: var(--line); margin-top: .3rem; }
+.rt-prog i { display: block; height: 100%; background: var(--ink); }
+.rt-ten ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--n, 10), minmax(0, 1fr)); border: 1px solid var(--line); }
+.rt-ten li { display: grid; justify-items: center; gap: .1rem; padding: .35rem 0; font: 400 1.1rem var(--display); border-left: 1px solid var(--line); }
+.rt-ten li:first-child { border-left: 0; }
+.rt-ten li.odd { font-weight: 600; }
+.rt-ten li.is-now { background: var(--ink); color: var(--paper); }
+.rt-star { width: .8rem; height: .8rem; fill: var(--clear); vertical-align: .05em; }
+.rt-tt .rt-star { width: .6rem; height: .6rem; margin-left: .2rem; }
+.rt-th { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; flex-wrap: wrap; border-bottom: 3px double var(--ink); padding-bottom: .3rem; }
+.rt-th h2 { margin: 0; font: 500 1.35rem var(--display); }
+.rt-acts { display: flex; gap: .25rem; }
+.rt-scroll { max-height: 26rem; overflow: auto; }
+@media (min-width: 48.01rem) { .rt-scroll { max-height: calc(100vh - 15rem); max-height: calc(100dvh - 15rem); } }
+.rt-tt { width: 100%; border-collapse: collapse; font: 400 1rem/1.3 var(--display); font-variant-numeric: tabular-nums; }
+.rt-tt th, .rt-tt td { padding: .3rem .4rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.rt-tt thead th { position: sticky; top: 0; background: var(--paper); font: 600 .72rem/1.2 var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.rt-tt tbody th { font-weight: 600; }
+.rt-rd { font: 400 .9rem/1.3 var(--display); color: var(--muted); background: none; border: 0; padding: 0; text-align: left; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.rt-tt tr.is-today { background: var(--ink); color: var(--paper); }
+.rt-tt tr.is-today .rt-rd, .rt-tt tr.is-today .rt-star { color: var(--paper); fill: var(--paper); }
+.rt-sm { display: none; }
+@media (max-width: 48rem) { .rt-wide { display: none; } .rt-sm { display: block; margin-top: .1rem; } }
+.rt-ed { display: grid; grid-template-columns: 3rem minmax(0, 1fr) 5rem; gap: .5rem; align-items: center; margin-top: .5rem; }
+.rt-err { margin: .3rem 0 0; color: var(--risk); font: 500 .9rem var(--body); }
+.rt-err:empty { display: none; }
+@media print {
+  body * { visibility: hidden; }
+  #tab-ramadan .rt-table, #tab-ramadan .rt-table * { visibility: visible; }
+  #tab-ramadan .rt-table { position: absolute; inset: 0 auto auto 0; width: 100%; }
+  .rt-scroll { max-height: none !important; overflow: visible; }
+  .rt-acts, .rt-table > .rt-n { display: none; }
+  .rt-sm { display: none !important; } .rt-wide { display: table-cell !important; }
+}

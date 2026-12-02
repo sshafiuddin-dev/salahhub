@@ -702,6 +702,34 @@ console.log('qibla ok');
 }
 console.log('fast countdown ok');
 
+// Ramadan tab: the season, and the nightly reading spread by quarter-hizb, with the masjid's own nights kept
+{
+  const { ramadanSeason, readingPlan, ayahId, ayahOf, juzOf } = await import('../logic.js');
+  assert.deepEqual(ramadanSeason(2027, 1, 24), { days: 15 }, '15 days before: the tab appears');
+  assert.equal(ramadanSeason(2027, 1, 23), null, '16 days before: not yet');
+  assert.deepEqual(ramadanSeason(2027, 2, 19), { day: 12 });
+  assert.deepEqual(ramadanSeason(2027, 3, 9), { after: 1, last: 29 }, 'Eid, after a 29-day Ramadan');
+  assert.deepEqual(ramadanSeason(2027, 3, 10), { after: 2, last: 29 });
+  assert.equal(ramadanSeason(2027, 3, 11), null);
+  assert.equal(ayahId(1, 1), 1); assert.equal(ayahId(2, 1), 8); assert.equal(ayahId(114, 6), 6236);
+  assert.deepEqual(ayahOf(8), [2, 1]); assert.deepEqual(ayahOf(6236), [114, 6]); assert.deepEqual(ayahOf(ayahId(17, 98)), [17, 98]);
+  assert.equal(juzOf(1), 1); assert.equal(juzOf(ayahId(2, 142)), 2); assert.equal(juzOf(6236), 30);
+  for (const finish of [20, 27, 29, 30]) {
+    const plan = readingPlan(finish);
+    assert.equal(plan.length, finish, `${finish} nights`);
+    assert.equal(plan[0].from, 1); assert.equal(plan[finish - 1].to, 6236, 'the whole Quran');
+    for (let i = 1; i < finish; i++) assert.equal(plan[i].from, plan[i - 1].to + 1, 'no gaps or overlaps');
+    const { QUARTERS } = await import('../quran-data.js'), qs = plan.map(p => QUARTERS.filter(a => a >= p.from && a <= p.to).length);
+    assert.ok(Math.max(...qs) - Math.min(...qs) <= 1, `even by quarter-hizb: ${qs.join(' ')}`);
+  }
+  assert.deepEqual(readingPlan(30)[0], { n: 1, from: 1, to: ayahId(2, 141) }, 'night 1 of 30 is juz 1');
+  const own = readingPlan(27, { 3: [readingPlan(27)[2].from, ayahId(4, 23)] });
+  assert.equal(own[2].own, true); assert.equal(own[3].from, ayahId(4, 24), 'the night after goes on from it');
+  assert.equal(own[26].to, 6236, 'and the rest still finish on night 27');
+  assert.equal(readingPlan(27, { 3: [5, 4] })[2].own, undefined, 'a bad range is ignored');
+}
+console.log('ramadan tab ok');
+
 // A dhikr count belongs to the day from one Fajr to the next
 {
   const { countDay } = await import('../logic.js');

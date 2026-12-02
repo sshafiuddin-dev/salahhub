@@ -1179,5 +1179,13 @@ export function initQuran({ say, stopOthers }) {
     resume() { if (interrupted) { interrupted = false; if (audio.getAttribute('src')) start(); } },
     // A modal dialog would sit on top of the alert's Stop button, so it closes when an alert starts
     closeDialogs: closeDlg,
+    // Ramadan tab: tonight's surah with the reciter played last, or, with none yet, the surah's list of reciters
+    playSurah(n) {
+      const m = (cur || store.last)?.id?.split(':')[0];
+      ensureCat().then(() => {
+        if (m && info(`${m}:${n}`)) load(`${m}:${n}`, 0, true);
+        else { detail = { type: 'surah', n }; location.hash = '#quran'; }
+      }).catch(() => say('The Quran list could not load. Check the connection.'));
+    },
   };
 }
