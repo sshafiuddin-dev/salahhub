@@ -671,6 +671,10 @@ console.log('playlist ids ok');
   assert.deepEqual(Q.setListOrder(lists, 'pz1', [112, 114])[0].surahs, [112, 114]);
   assert.deepEqual(Q.removeFromList(lists, 'pz1', 114)[0].surahs, [112]);
   assert.deepEqual(Q.addToList(Q.addList([], 'Old', 'pa1'), 'pa1', 1)[0].tracks, [], 'a reciter playlist still takes tracks only');
+  assert.deepEqual(Q.setSurahs(lists, 'pz1', [1, 112, 1, 200])[0].surahs, [1, 112], 'the picker sets the surahs, cleaned');
+  assert.deepEqual(Q.setSurahs(Q.addList([], 'Old', 'pa1'), 'pa1', [1])[0], { id: 'pa1', name: 'Old', tracks: [] }, 'not on a reciter playlist');
+  assert.equal(Q.setListRiwaya(lists, 'pz1', 2)[0].riwaya, 2);
+  assert.equal(Q.setListRiwaya(lists, 'pz1', 'x')[0].riwaya, 1, 'only a riwayah id');
   const st = Q.cleanStore({ lists: [{ id: 'pz1', name: 'J', kind: 'surahs', riwaya: 2, surahs: [1, 1, 0, 'x', 114] }, { id: 'pz2', name: 'K', kind: 'surahs', riwaya: 'bad' }, { id: 'pa1', name: 'Old', tracks: ['102:1'] }],
     last: { id: '10:1', t: 3, queue: ['10:1', '20:2'], random: { surahs: [1, 2, 999], riwaya: 1 } } });
   assert.deepEqual(st.lists, [{ id: 'pz1', name: 'J', kind: 'surahs', riwaya: 2, surahs: [1, 114] }, { id: 'pz2', name: 'K', kind: 'surahs', riwaya: null, surahs: [] }, { id: 'pa1', name: 'Old', tracks: ['102:1'] }]);

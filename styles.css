@@ -1220,6 +1220,13 @@ html { overflow-x: clip; } /* the page never slides sideways (a wide sky layer o
 .qp-pick:not(:disabled):active { scale: .95; }
 .qp-pick small { font-size: .8rem; color: var(--muted); }
 .qp-pick:disabled { opacity: .55; cursor: default; }
+/* surah playlists: the riwayah line, and the tick list of all 114 surahs */
+.qp-kind-riwaya { display: flex; align-items: center; gap: .6rem; }
+.qp-kind-riwaya .d-select { flex: 1 1 auto; max-width: 22rem; min-height: 2.75rem; }
+.qp-ticks { display: grid; margin: 0; padding: 0; list-style: none; max-height: 45vh; overflow-y: auto; }
+.qp-ticks .choice { width: 100%; }
+.qp-ticks .qp-no { min-width: 3ch; color: var(--muted); font-variant-numeric: tabular-nums; }
+.qp-reroll { margin-top: .35rem; }
 .qp-form { display: flex; flex-wrap: wrap; gap: .5rem; }
 .qp-form .d-input { flex: 1 1 12rem; min-height: 2.75rem; }
 .qp-form .d-btn { min-height: 2.75rem; }
