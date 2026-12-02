@@ -50,7 +50,7 @@ export const THIRDS = [
 ];
 
 // Eid al-Fitr. The takbir is Ibn Mas'ud's wording (Musannaf Ibn Abi Shaybah 5769 in al-Shathri's numbering, sahih); the verse
-// is Quran 2:185's close, copied from the Tanzil Uthmani text; the greeting is the Companions'. Zakat al-Fitr and the six days
+// is Quran 2:185's close, copied from the King Fahd Complex Uthmani Hafs text (v13) in fawazahmed0/quran-api; the greeting is the Companions'. Zakat al-Fitr and the six days
 // of Shawwal are reminders, in English only.
 export const EID = {
   takbir: { ar: 'اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، لَا إِلَهَ إِلَّا اللَّهُ، وَاللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، وَلِلَّهِ الْحَمْدُ', tr: 'Allāhu akbar, Allāhu akbar, lā ilāha illallāh, wallāhu akbar, Allāhu akbar, wa lillāhil-ḥamd', en: 'Allah is the Greatest, Allah is the Greatest. There is no god but Allah. Allah is the Greatest, Allah is the Greatest, and all praise is for Allah.', ref: 'Ibn Abī Shaybah 5769, from Ibn Masʿūd' },

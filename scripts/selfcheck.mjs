@@ -704,7 +704,7 @@ console.log('ramadan countdown ok');
   const { EID } = await import('../ramadan-texts.js');
   const { SETS } = await import('../adhkar.js');
   assert.equal(SETS.takbir.items.length, 2);
-  assert.ok(EID.ayah.ar.startsWith('وَلِتُكۡمِلُواْ') && EID.ayah.ar.endsWith('تَشۡكُرُونَ'), 'Quran 2:185, its close, from Tanzil');
+  assert.ok(EID.ayah.ar.startsWith('وَلِتُكۡمِلُواْ') && EID.ayah.ar.endsWith('تَشۡكُرُونَ'), 'Quran 2:185, its close, from the King Fahd Complex text');
   for (const t of Object.values(EID)) assert.ok(t.en && t.ref, 'every Eid text has its English and source');
 }
 console.log('eid ok');

@@ -14,7 +14,7 @@ web
 
 ## Product Purpose
 
-Your salah companion: adhan and iqama times on any screen, even your smart TV. A countdown to the next prayer, alerts, weather, daily duas, adhkar and a Quran player on one screen you can read from across the room.
+Your salah companion: adhan and iqama times on any screen, even your smart TV. A countdown to the next prayer, alerts, weather, daily duas, adhkar, a Quran player, the Qibla direction, and Ramadan and Eid al-Fitr on one screen you can read from across the room.
 Success: the screen is set up once and then trusted all day without anyone touching it, reloading it or wondering whether a time is right.
 
 ## Positioning
@@ -34,7 +34,7 @@ Success: the screen is set up once and then trusted all day without anyone touch
 
 - Static site with no build step, hosted on Cloudflare Pages; a Cloudflare function serves ISCJ iqama times.
 - Online, it updates itself (new app versions, iqama times, weather) without anyone reloading it, and never shows stale information.
-- Offline, it keeps showing adhan times, alerts, downloaded and played Quran audio and the adhan recordings.
+- Offline, it keeps showing adhan times, alerts, downloaded and played Quran audio, the adhan recordings, the Qibla direction and the Ramadan timetable.
 - ISCJ supplies only iqama and Jumu'ah times, never prayer start times.
 - Interface wording says "this device", never "this tablet".
 - Arabic prayer names appear in every look.
@@ -56,6 +56,7 @@ Success: the screen is set up once and then trusted all day without anyone touch
 3. Every setting explains itself in plain words, because no one is there to help.
 4. Gentle on eyes and screens: very little light at night, safe from burn-in.
 5. Works on the oldest supported device as well as the newest.
+6. Religious text is never typed from memory: Arabic is copied exactly from a named source, every hadith, dua and verse shows its reference, and English that is not a published translation says so. Eid salah and masjid times are entered by the person, never guessed.
 
 ## Accessibility & Inclusion
 
