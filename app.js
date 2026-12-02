@@ -1,6 +1,6 @@
 import PrayTimes from './lib/PrayTimes.js';
 import { CalculationMethods } from './lib/CalculationMethods.js';
-import { parseAddress, addressOf, SETTINGS_SUBS, MASJIDS, NEAR_MILES, nearestMasjid, bellState, pastKeys, cleanKhutbahTimes, khutbahsBefore, wallMs, safeToReload, PRAYERS, NAMES, DIM_NAMES, isNight, dimLevel, hijri, hijriNow, ramadan, ramadanText, fastNext, cleanTune, parseHM, iqamaAt, fmt, nextEvent, fridayRows, km, alertsBetween, cleanStep, cardWindow, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, progressOf, prevEventAt, countDay } from './logic.js';
+import { parseAddress, addressOf, SETTINGS_SUBS, MASJIDS, NEAR_MILES, nearestMasjid, bellState, pastKeys, cleanKhutbahTimes, khutbahsBefore, wallMs, safeToReload, PRAYERS, NAMES, DIM_NAMES, isNight, dimLevel, hijri, hijriNow, hijriParts, ramadan, ramadanSeason, ramadanText, fastNext, cleanTune, parseHM, iqamaAt, fmt, nextEvent, fridayRows, km, alertsBetween, cleanStep, cardWindow, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, progressOf, prevEventAt, countDay } from './logic.js';
 import { updateSky, mountSky, redrawSky } from './sky.js';
 import { CLOCKS, renderClock, renderTimes, AR, AR_JUM } from './clocks.js';
 import { animate, swap, fade, rows, lift } from './motion.js';
@@ -10,6 +10,7 @@ import { initRemote } from './remote.js';
 import { initCounter, counterHtml, setGroup, isDone as isDoneKey, paint as paintCount } from './counter.js';
 import { fetchWeather, fetchAlerts, weatherHtml } from './weather.js';
 import { showQibla, hideQibla, initQibla } from './qibla.js';
+import { showRamadan, initRamadan } from './ramadan.js';
 import { SETS, AUDIO, pickSet, fillSets } from './adhkar.js';
 import { HISN, HISN_CATS, hisnUrl } from './hisn.js';
 import { initQuran } from './quran.js';
@@ -37,7 +38,7 @@ const LOOKS = { paper: 'Printed timetable', eink: 'E-ink', hand: 'Handwritten', 
 const AUTO_DIM = ['isha', 'maghrib', 'off'];
 const DEFAULTS = {
   method: 'ISNA', asr: 'Standard', place: null, asked: false, iqama: {}, adhan: 'makkah', fajrAdhan: 'fajr-zahrani', muted: false, alerts: null,
-  tune: {}, hijriShift: 0, hijriMaghrib: false, ramadan: true, suhoor: 'imsak', imsak: 10, clock: 'board', look: 'paper', autoDim: 'isha', nightStart: 'isha', nightLevel: 3, level: 0, seconds: true, wxSky: 'real', wxMove: true, units: /-US$/i.test(navigator.language || '') ? 'F' : 'C',
+  tune: {}, hijriShift: 0, hijriMaghrib: false, ramadan: true, suhoor: 'imsak', imsak: 10, taraweeh: 20, khatm: 27, readEdits: null, clock: 'board', look: 'paper', autoDim: 'isha', nightStart: 'isha', nightLevel: 3, level: 0, seconds: true, wxSky: 'real', wxMove: true, units: /-US$/i.test(navigator.language || '') ? 'F' : 'C',
   defIqama: null, tableOpen: false, big: 'auto', adhkar: true, adhkarCat: 'all', translit: true, arSize: 'm', awake: false, dxLayout: 'auto', dxCard: 'rest', wxSound: false, wxVol: .5, wxPause: false,
 };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -86,6 +87,13 @@ settings.hijriMaghrib = settings.hijriMaghrib === true;
 settings.ramadan = settings.ramadan !== false;
 if (!['imsak', 'fajr'].includes(settings.suhoor)) settings.suhoor = 'imsak';
 if (!(Number.isInteger(settings.imsak) && settings.imsak >= 1 && settings.imsak <= 30)) settings.imsak = 10;
+if (!(Number.isInteger(settings.taraweeh) && settings.taraweeh >= 0 && settings.taraweeh <= 120)) settings.taraweeh = 20;
+if (![20, 21, 23, 25, 27, 29, 30].includes(settings.khatm)) settings.khatm = 27;
+{ // the masjid's own nightly readings, for one Ramadan (its Hijri year): { year, nights: { [night]: [from, to] } }
+  const e = settings.readEdits, ok = (v) => Array.isArray(v) && v.length === 2 && v.every(Number.isInteger);
+  settings.readEdits = e && Number.isInteger(e.year) && e.nights && typeof e.nights === 'object'
+    ? { year: e.year, nights: Object.fromEntries(Object.entries(e.nights).filter(([n, v]) => +n >= 1 && +n <= 30 && ok(v))) } : null;
+}
 if (!AUTO_DIM.includes(settings.autoDim)) settings.autoDim = DEFAULTS.autoDim;
 if (![1, 2, 3, 4].includes(settings.nightLevel)) settings.nightLevel = DEFAULTS.nightLevel; // 4: Black (no light)
 if (![0, 1, 2, 3].includes(settings.level)) settings.level = DEFAULTS.level;
@@ -327,6 +335,7 @@ function setHijri(nowMin) {
   const fasting = (n) => settings.ramadan && !!ramadan(today.y, today.m, today.d, settings.hijriShift + n)?.day;
   today.fast = fasting(0);
   today.fast2 = fasting(1);
+  today.season = settings.ramadan ? ramadanSeason(today.y, today.m, today.d, settings.hijriShift) : null; // the Ramadan tab
   today.full = h ? `${today.long} · ${h}` : today.long;
   return true;
 }
@@ -339,6 +348,10 @@ function showHijri() {
   $('ramadan').hidden = !r;
   $('ramadan-dua').hidden = !r?.days; // "let us reach Ramadan": only until it begins
   $('ramadan').parentElement.classList.toggle('has-rm', !!r);
+  // the Ramadan tab, in season only: 15 days before to the day after Eid
+  document.querySelectorAll('[data-slot="ramadan"]').forEach(el => el.toggleAttribute('data-off', !today.season));
+  fitBars();
+  if (tab === 'ramadan') { if (today.season) showRamadan(ramadanCtx()); else go('today'); }
 }
 
 let today = null, day = null, tomorrow = null, lastSec = null, weather = null;
@@ -426,6 +439,30 @@ function fastTimes(rows, isAheadNow) {
   const fajr = rows.find(r => r.key === 'fajr'), maghrib = rows.find(r => r.key === 'maghrib');
   return fajr && maghrib ? { suhoor: fajr.adhan - imsakMin(), iftar: maghrib.adhan, imsak: imsakMin() } : null;
 }
+// The Ramadan tab's month: its days (Suhoor, Iftar) and nights (the evening before each fast: Taraweeh after the Isha iqama)
+function ramadanCtx() {
+  const s = today.season, sh = settings.hijriShift, base = Date.UTC(today.y, today.m - 1, today.d);
+  const ymd = (i) => { const t = new Date(base + i * 864e5); return [t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate(), t.getUTCDay()]; };
+  const label = ([, m, d, w]) => `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][w]}, ${MONTHS[m - 1]} ${d}`;
+  const start = s.day ? 1 - s.day : s.days || -(s.after + s.last - 1); // days from today to the first fast
+  const len = hijriParts(...ymd(start + 29), sh)?.[1] === 9 ? 30 : 29, year = hijriParts(...ymd(start), sh)?.[2];
+  const days = [], nights = [];
+  for (let i = 0; i < len; i++) {
+    const t = dayTimes(...ymd(start + i)), e = dayTimes(...ymd(start + i - 1)), isha = e.rows[4].iqama ?? e.rows[4].adhan;
+    days.push({ label: label(ymd(start + i)), suhoor: t.rows[0].adhan - imsakMin(), iftar: t.rows[3].adhan });
+    nights.push({ label: label(ymd(start + i - 1)), isha, taraweeh: isha + settings.taraweeh });
+  }
+  const edits = settings.readEdits?.year === year ? settings.readEdits.nights : {};
+  return {
+    season: s, year, days, nights, today: -start >= 0 && -start < len ? -start : -1,
+    tonight: s.day ? (s.day < len ? s.day + 1 : null) : s.days === 1 ? 1 : null,
+    fast: today.fast ? fastTimes(day.rows, false) : null, imsak: imsakMin(), taraweeh: settings.taraweeh, finish: Math.min(settings.khatm, len),
+    edits, place: place().name,
+    onEdit: (n, range) => { const nights = { ...edits }; if (range) nights[n] = range; else delete nights[n]; settings.readEdits = { year, nights }; save(); showRamadan(ramadanCtx()); },
+    onReset: () => { settings.readEdits = null; save(); showRamadan(ramadanCtx()); },
+    play: (n) => quran.playSurah(n), share,
+  };
+}
 function tick() {
   const c = clock(new Date(), place().zone), nowMs = Date.now();
   // over 100 s since the last tick (alerts skip anything over 90 s late): the page was asleep, frozen or discarded
@@ -495,8 +532,8 @@ const monthName = () => (today ? new Intl.DateTimeFormat('en-US', { month: 'long
 const monthTitle = () => (today ? new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(new Date(Date.UTC(today.y, today.m - 1, 15))) : 'This month');
 
 // Tabs: one screen each, chosen by the address (#weather), so the back button moves between them
-const TAB_IDS = ['today', 'weather', 'qibla', 'adhkar', 'quran', 'month', 'settings'];
-const TITLES = { today: 'Home', weather: 'Weather', qibla: 'Qibla', adhkar: 'Adhkar audio', quran: 'Quran', settings: 'Settings' };
+const TAB_IDS = ['today', 'ramadan', 'weather', 'qibla', 'adhkar', 'quran', 'month', 'settings'];
+const TITLES = { today: 'Home', weather: 'Weather', qibla: 'Qibla', ramadan: 'Ramadan', adhkar: 'Adhkar audio', quran: 'Quran', settings: 'Settings' };
 let sideStep = false;
 let tab = 'today', sub = 'location', shownSub = sub, shownHub = false, lastAddr = '', cameFrom = ''; // cameFrom: the screen before this one (its address)
 let feedback = null; // the feedback form, once set up
@@ -506,7 +543,7 @@ function go(t, s) {
   if (location.hash.slice(1) === to) route(); else location.hash = to;
 }
 // The Help button opens the guide's chapter for the screen in view (guide/, built by scripts/guide/build.mjs)
-const HELP_TAB = { today: 'today', weather: 'weather', qibla: 'qibla', adhkar: 'adhkar', quran: 'quran', month: 'adhkar' };
+const HELP_TAB = { today: 'today', ramadan: 'ramadan', weather: 'weather', qibla: 'qibla', adhkar: 'adhkar', quran: 'quran', month: 'adhkar' };
 const PHONE_Q = '(max-width: 48rem)';
 const SUB_NAMES = { location: 'Location', iqama: 'Iqama times', alerts: 'Adhan and alerts', display: 'Display', about: 'About' };
 // The list of sections (phones): each row with what is set there now
@@ -527,7 +564,8 @@ const HELP_SUB = { location: 'location', iqama: 'iqama', alerts: 'alerts', displ
 // Measured, so it follows the screen, a turn, the font and the width of the buttons beside the line (tablets and TVs)
 function fitBar(nav) {
   if (!nav.offsetParent) return; // the bar not in use at this size
-  const items = [...nav.querySelectorAll('[data-slot]')].filter(el => !el.closest('.more-menu'));
+  const items = [...nav.querySelectorAll('[data-slot]')].filter(el => !el.closest('.more-menu') && !el.hasAttribute('data-off'));
+  nav.querySelectorAll('[data-off]').forEach(el => { el.hidden = true; }); // a seasonal tab out of season
   const more = nav.querySelector('.more');
   const room = () => {
     if (nav.classList.contains('dockbar')) return nav.clientWidth - nav.scrollWidth; // each tab keeps its minimum width
@@ -541,7 +579,7 @@ function fitBar(nav) {
     for (let n = items.length - 1; n > 0 && room() < 0; n--) items[n].hidden = true;
   }
   const out = new Set(items.filter(el => el.hidden).map(el => el.dataset.slot));
-  nav.querySelectorAll('.more-menu [data-slot]').forEach(a => { a.hidden = !out.has(a.dataset.slot); });
+  nav.querySelectorAll('.more-menu [data-slot]').forEach(a => { a.hidden = !out.has(a.dataset.slot) || a.hasAttribute('data-off'); });
   markMore();
 }
 // More lights up while the screen in view is one it holds
@@ -572,12 +610,14 @@ function route() {
   // and plain #settings records which section shows, so Back returns to it
   const hub = tab === 'settings' && !a.sub && matchMedia(PHONE_Q).matches;
   if (tab === 'settings' && !a.sub && !hub) history.replaceState(history.state, '', `#settings/${sub}`);
-  if (!placeKnown() && (tab === 'month' || tab === 'weather' || tab === 'qibla')) tab = 'today'; // these need a place: Today asks for one
+  if (!placeKnown() && (tab === 'month' || tab === 'weather' || tab === 'qibla' || tab === 'ramadan')) tab = 'today'; // these need a place: Today asks for one
+  if (tab === 'ramadan' && today && !today.season) tab = 'today'; // out of season the tab is not there
   const moved = root.dataset.tab !== tab || (tab === 'settings' && (sub !== shownSub || hub !== shownHub));
   if (root.dataset.tab !== tab) setTimeout(() => { applyLook(); tick(); }, 0); // the Weather tab has its own sky rules
   root.dataset.tab = tab; // the stylesheet lays out Today as one sheet
   for (const id of TAB_IDS) $(`tab-${id}`).hidden = id !== tab;
   if (tab === 'qibla') showQibla(place(), settings.units); else hideQibla(); // the live compass stops when the tab is left
+  if (tab === 'ramadan' && today?.season) showRamadan(ramadanCtx());
   // a tab (or a Settings section) always opens at its top, not where it was last left; Month then moves to today below
   if (moved) { $(`tab-${tab}`).scrollTop = 0; scrollTo(0, 0); }
   shownSub = sub; shownHub = hub;
@@ -1158,6 +1198,7 @@ $('ask-keep').addEventListener('click', () => { if (settings.place) delete setti
 $('ask-search').addEventListener('click', openLocation);
 $('change-place').addEventListener('click', openLocation);
 initQibla({ openLocation });
+initRamadan();
 // The banner on Today: confirm an approximate place, offer to change a place nobody has chosen, or ask for one when there is none.
 // With no place at all, the times stay hidden (data-noplace) and no alert sounds until one is set.
 function showAsk() {
@@ -1239,6 +1280,15 @@ $('set-imsak').addEventListener('change', () => {
   recalc();
 });
 stepper($('set-imsak'));
+$('set-taraweeh').value = settings.taraweeh;
+$('set-khatm').value = String(settings.khatm);
+$('set-taraweeh').addEventListener('change', () => {
+  const n = Math.round(+$('set-taraweeh').value);
+  if (n >= 0 && n <= 120) settings.taraweeh = n; else { say('Taraweeh must be 0 to 120 minutes after the Isha iqama.'); $('set-taraweeh').value = settings.taraweeh; }
+  save(); if (tab === 'ramadan') route();
+});
+$('set-khatm').addEventListener('change', () => { settings.khatm = +$('set-khatm').value; save(); });
+stepper($('set-taraweeh'));
 
 // Clock style and theme
 // decorative swatches: the theme's dark paper beside its accent
@@ -1947,7 +1997,7 @@ if (!navigator.onLine) showNet('off');
 // Self-update, for a tablet that is never reloaded by hand. Every 30 minutes (and when the connection returns) the page asks the server
 // whether any of its files changed since it loaded; if so, it reloads itself at a quiet moment: no sound playing, no alert,
 // nobody touching it for a minute, no adhan or iqama within 2 minutes. The full screen view is restored after the reload.
-const WATCHED = ['./', 'boot.js', 'tour.js', 'fonts.css', 'daisy.css', 'styles.css', 'look.css', 'app.js', 'logic.js', 'sky.js', 'clocks.js', 'weather.js', 'qibla.js', 'adhkar.js', 'hisn.js', 'quran.js', 'quran-logic.js', 'quran-offline.js', 'motion.js', 'controls.js', 'remote.js', 'feedback.js', 'counter.js'];
+const WATCHED = ['./', 'boot.js', 'tour.js', 'fonts.css', 'daisy.css', 'styles.css', 'look.css', 'app.js', 'logic.js', 'sky.js', 'clocks.js', 'weather.js', 'qibla.js', 'ramadan.js', 'quran-data.js', 'adhkar.js', 'hisn.js', 'quran.js', 'quran-logic.js', 'quran-offline.js', 'motion.js', 'controls.js', 'remote.js', 'feedback.js', 'counter.js'];
 let loadedVersion = '', updateWaiting = false, lastTouch = Date.now();
 for (const t of ['pointerdown', 'keydown', 'touchstart']) addEventListener(t, () => { lastTouch = Date.now(); }, { passive: true });
 // A wall tablet comes back to Today by itself: after 2 minutes untouched, off any other screen (but not while audio plays,
