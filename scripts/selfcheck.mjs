@@ -685,6 +685,30 @@ console.log('hijri at maghrib ok');
 }
 console.log('ramadan countdown ok');
 
+// Eid al-Fitr: 1 Shawwal 1448 is Tue 9 Mar 2027; the Eid salahs count down on Eid morning, numbered when there are several
+{
+  const { shawwalDay, eidNext, prevEventAt } = await import('../logic.js');
+  assert.equal(shawwalDay(2027, 3, 9), 1, 'Eid al-Fitr 1448');
+  assert.equal(shawwalDay(2027, 3, 8), 0, '29 Ramadan');
+  assert.equal(shawwalDay(2027, 3, 8, 1), 1, 'the day before Eid: tomorrow is Eid');
+  assert.equal(shawwalDay(2027, 3, 13), 5);
+  const dhuhr = { key: 'dhuhr', kind: 'adhan', at: 729 };
+  assert.deepEqual(eidNext(dhuhr, 440, [480, 570]), { key: 'eid', kind: '', at: 480, times: [480, 570], prev: undefined, n: 1, of: 2 });
+  assert.equal(eidNext(dhuhr, 500, [480, 570]).n, 2, 'after the first, the second');
+  assert.equal(eidNext(dhuhr, 600, [480, 570]), dhuhr, 'after the last Eid salah: Dhuhr');
+  assert.equal(eidNext(dhuhr, 440, [480]).of, undefined, 'one Eid salah is not numbered');
+  assert.equal(eidNext({ key: 'sunrise', kind: '', at: 400 }, 380, [480]).key, 'sunrise', 'sunrise comes first');
+  const rows = [{ key: 'fajr', adhan: 305, iqama: 360 }];
+  assert.equal(prevEventAt(rows, eidNext(dhuhr, 440, [480, 570]), 380), 380, 'the first counts from sunrise');
+  assert.equal(prevEventAt(rows, eidNext(dhuhr, 500, [480, 570]), 380), 480, 'the second from the first');
+  const { EID } = await import('../ramadan-texts.js');
+  const { SETS } = await import('../adhkar.js');
+  assert.equal(SETS.takbir.items.length, 2);
+  assert.ok(EID.ayah.ar.startsWith('وَلِتُكۡمِلُواْ') && EID.ayah.ar.endsWith('تَشۡكُرُونَ'), 'Quran 2:185, its close, from Tanzil');
+  for (const t of Object.values(EID)) assert.ok(t.en && t.ref, 'every Eid text has its English and source');
+}
+console.log('eid ok');
+
 // Qibla: direction and distance to the Kaaba, the turn from a compass heading, and the compass point named
 {
   const { qibla, turnTo, pointOf } = await import('../logic.js');
