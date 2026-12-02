@@ -195,9 +195,10 @@ function board(real) {
   const fold = k?.kind !== 'dua' && 'fold' in d; // its button sits in the row of tiles under the times
   const w = d.warn;
   const warn = w ? `<p class="sh-warn"${d.wxLink ? ' data-go="weather"' : ''}><b>${esc(w.event)}</b><span>${esc(w.until)}${w.more ? ` · ${w.more} more` : ''}</span>${d.wxLink ? '<em class="sh-warn-go">Details ›</em>' : ''}<small>${esc(w.sender)}</small></p>` : '';
-  return `<div class="sh${k?.kind === 'dua' ? ' sh-has-dua' : ''}${w ? ' sh-w' : ''}">${warn}<div class="sh-mid${d.fast || d.eid ? ' has-fast' : ''}">`
+  return `<div class="sh${k?.kind === 'dua' ? ' sh-has-dua' : ''}${w ? ' sh-w' : ''}${d.showTimes ? ' sh-show' : ''}">${warn}<div class="sh-mid${d.fast || d.eid ? ' has-fast' : ''}">`
     + `<div class="sh-clk"><p class="sh-time"><span class="sh-hm">${hm(m)}</span><span class="sh-side">${leftOf(d) < 900 && !d.noSec ? `<span>:${String(Math.floor(d.sec % 60)).padStart(2, '0')}</span>` : ''}<span>${ampm(m)}</span></span></p>${wxNow(d)}</div>`
-    + `<div class="sh-next">${nextHead(d)}<p class="sh-n${soon(d)}">${units(untilNext(d))}</p>${progress(real)}${nextLine(d)}${wxAt(d.wxAt)}`
+    + `<div class="sh-next" data-times role="button" tabindex="0" aria-expanded="${d.showTimes ? 'true' : 'false'}" aria-label="${d.showTimes ? 'Hide' : 'Show'} today’s prayer times">${nextHead(d)}<p class="sh-n${soon(d)}">${units(untilNext(d))}</p>${progress(real)}${nextLine(d)}${wxAt(d.wxAt)}`
+    + `<p class="sh-tap">${d.showTimes ? 'Tap to hide today’s times' : 'Tap for today’s prayer times'}</p>`
     + `</div>${d.eid ? eidBand(d.eid) : fastBand(d.fast)}</div>`
     + body
     + `<p class="sh-foot"><span>Sunrise ${fmt(d.sunrise)}${jum}</span>${d.fresh ? `<span class="sh-fresh${d.fresh.late ? ' late' : ''}">${esc(d.fresh.text)}</span>` : ''}${d.big || d.month || fold ? `<span class="sh-acts">${d.big ? swapBtn(d.big) : ''}${fold ? foldBtn(d.fold) : ''}${d.month ?`<a class="sh-month act-tile" href="#month" data-go="month" aria-label="${esc(d.month)} timetable">${IC_MONTH}<span>${esc(d.month)}</span></a>` : ''}</span>` : ''}</p></div>`;
