@@ -4,6 +4,7 @@
 // re-measures it every half second. Steps whose element is not on screen (no Help button on a phone, no bells in other
 // clock styles) are left out. Touch, mouse, keyboard and a TV remote all work: arrows move, Enter presses, Escape ends.
 import { fade } from './motion.js';
+import { icon } from './icons.js';
 
 const STEPS = [
   { at: ['#clock .sh-next', '#clock .ck-head', '#clock'], title: 'The next prayer',
@@ -42,8 +43,8 @@ export function startTour({ onEnd } = {}) {
     + '<div class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-text">'
     + '<p class="tour-count" id="tour-count"></p><h2 id="tour-title"></h2><p id="tour-text"></p>'
     + '<div class="tour-actions"><button class="link-btn tour-skip" type="button" data-t="skip">Skip tour</button>'
-    + '<span class="tour-nav"><button class="d-btn d-btn-sm" type="button" data-t="back">Back</button>'
-    + '<button class="d-btn d-btn-sm d-btn-primary" type="button" data-t="next">Next</button></span></div></div>';
+    + `<span class="tour-nav"><button class="act-tile" type="button" data-t="back">${icon('left')}<span>Back</span></button>`
+    + `<button class="act-tile act-main" type="button" data-t="next">${icon('right')}<span>Next</span></button></span></div></div>`;
   document.body.append(back);
   const card = back.querySelector('.tour-card'), spot = back.querySelector('.tour-spot');
   const before = document.activeElement;
@@ -69,7 +70,8 @@ export function startTour({ onEnd } = {}) {
     back.querySelector('#tour-title').textContent = s.title;
     back.querySelector('#tour-text').textContent = s.text;
     back.querySelector('[data-t="back"]').hidden = i === 0;
-    back.querySelector('[data-t="next"]').textContent = i === steps.length - 1 ? 'Done' : 'Next';
+    const last = i === steps.length - 1;
+    back.querySelector('[data-t="next"]').innerHTML = `${icon(last ? 'check' : 'right')}<span>${last ? 'Done' : 'Next'}</span>`;
     find(s)?.scrollIntoView({ block: 'nearest' });
     place();
     fade(card); // a short fade (none in the E-ink look; only the fade when the device reduces motion)

@@ -3,7 +3,7 @@ import { CalculationMethods } from './lib/CalculationMethods.js';
 import { parseAddress, addressOf, SETTINGS_SUBS, MASJIDS, NEAR_MILES, nearestMasjid, bellState, pastKeys, cleanKhutbahTimes, khutbahsBefore, wallMs, safeToReload, PRAYERS, NAMES, DIM_NAMES, isNight, dimLevel, hijri, hijriNow, hijriParts, ramadan, ramadanSeason, ramadanText, fastNext, shawwalDay, eidNext, cleanTune, parseHM, iqamaAt, fmt, nextEvent, fridayRows, km, alertsBetween, cleanStep, cardWindow, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, progressOf, prevEventAt, countDay } from './logic.js';
 import { updateSky, mountSky, redrawSky } from './sky.js';
 import { CLOCKS, renderClock, renderTimes, AR, AR_JUM } from './clocks.js';
-import { animate, swap, fade, rows, lift } from './motion.js';
+import { animate, swap, fade, rows, lift, turn } from './motion.js';
 import { bubble, stepper, searchBox, crumbs, sheet, onSwipe, slideIn } from './controls.js';
 import { startTour, tourOpen } from './tour.js';
 import { initRemote } from './remote.js';
@@ -16,6 +16,7 @@ import { EID } from './ramadan-texts.js';
 import { HISN, HISN_CATS, hisnUrl } from './hisn.js';
 import { initQuran } from './quran.js';
 import { initFeedback } from './feedback.js';
+import { icon } from './icons.js';
 
 const $ = (id) => document.getElementById(id);
 const root = document.documentElement;
@@ -275,6 +276,7 @@ const say = (text, action, ok = false) => {
   if (action) {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'toast-act'; b.textContent = action.label;
+    if (action.label === 'Undo') b.insertAdjacentHTML('afterbegin', icon('undo'));
     b.addEventListener('click', () => { hideToast(); action.fn(); });
     el.append(' ', b);
   }
@@ -507,7 +509,7 @@ function ramadanCtx() {
     fast: today.fast ? fastTimes(day.rows, false) : null, imsak: imsakMin(), taraweeh: settings.taraweeh, finish: Math.min(settings.khatm, len),
     edits, place: place().name,
     onEdit: (n, range) => { const nights = { ...edits }; if (range) nights[n] = range; else delete nights[n]; settings.readEdits = { year, nights }; save(); showRamadan(ramadanCtx()); },
-    onReset: () => { settings.readEdits = null; save(); showRamadan(ramadanCtx()); },
+    onReset: () => { const before = settings.readEdits; settings.readEdits = null; save(); showRamadan(ramadanCtx()); say('Every night is back to the even spread.', { label: 'Undo', fn: () => { settings.readEdits = before; save(); showRamadan(ramadanCtx()); } }); },
     play: (n) => quran.playSurah(n), share,
   };
 }
@@ -817,7 +819,14 @@ function syncSound() {
   if (!playing() && !pending) alertNow = null;
   const stop = !!alertNow && playing();
   for (const id of ['alert-stop', 'dx-stop']) { $(id).hidden = !stop; if (stop) $(id).querySelector('span').textContent = `Stop ${alertNow}`; }
-  document.querySelectorAll('.au-play').forEach(b => { const on = playing() && audio.src === b.dataset.src; b.textContent = on ? 'Stop' : (b.dataset.label || 'Play'); b.classList.toggle('is-on', on); }); // look.css draws ▶ or ■ before the word
+  document.querySelectorAll('.au-play').forEach(b => { // Listen turns into Stop while its recording plays, and back
+    const on = playing() && audio.src === b.dataset.src;
+    if (b.classList.contains('is-on') === on) return;
+    b.classList.toggle('is-on', on);
+    b.firstElementChild.outerHTML = icon(on ? 'stop' : 'listen'); turn(b.firstElementChild);
+    if (b.lastElementChild.tagName === 'SPAN') b.lastElementChild.textContent = on ? 'Stop' : 'Listen';
+    b.setAttribute('aria-label', `${on ? 'Stop' : 'Listen to'} ${b.dataset.name}`);
+  });
 }
 // The Quran player has its own audio element. It steps aside for any sound played here and comes back when that sound is over.
 const quran = initQuran({ say, stopOthers: () => { pending = null; if (playing() && !audio.muted) audio.pause(); } }); // a muted sound is the silent unlock, which must finish
@@ -905,7 +914,7 @@ let hisnText = null; // the Hisn al-Muslim text, once loadHisnText has read it
 const HISN_BY = new Map(HISN.map(h => [h[0], h]));
 if (!['all', ...HISN_CATS.map(c => c[0])].includes(settings.adhkarCat)) settings.adhkarCat = 'all';
 $('adhkar-audio').innerHTML = HISN_CATS.map(([key, , heading, chs]) => `<li class="au-cat" data-cat="${key}"><h3>${esc(heading)}<span class="au-cat-n" data-cat-n="${key}"></span></h3></li>`
-  + chs.map(id => { const [, title, num] = HISN_BY.get(id); return `<li data-id="${id}" data-cat="${key}" data-t="${title.toLowerCase()} ${id}"><div class="au-row"><button class="au-toggle" type="button" aria-expanded="false" aria-controls="au-body-${id}"><span class="au-no">${id}</span><span class="au-title">${title}<span class="au-done" data-done-for="${id}" hidden></span></span></button><button class="d-btn d-btn-sm d-btn-soft d-btn-primary au-play" type="button" data-src="${hisnUrl(num)}" data-label="Listen" aria-label="Listen to all the duas: ${title}">Listen</button></div><div class="au-body" id="au-body-${id}" hidden></div></li>`; }).join('')).join('');
+  + chs.map(id => { const [, title, num] = HISN_BY.get(id); return `<li data-id="${id}" data-cat="${key}" data-t="${title.toLowerCase()} ${id}"><div class="au-row"><button class="au-toggle" type="button" aria-expanded="false" aria-controls="au-body-${id}"><span class="au-no">${id}</span><span class="au-title">${title}<span class="au-done" data-done-for="${id}" hidden></span></span></button><button class="qp-ic au-play" type="button" data-src="${hisnUrl(num)}" data-name="all the duas: ${title}" aria-label="Listen to all the duas: ${title}" title="Listen">${icon('listen')}</button></div><div class="au-body" id="au-body-${id}" hidden></div></li>`; }).join('')).join('');
 $('au-cats').innerHTML = [['all', 'All'], ...HISN_CATS.map(c => [c[0], c[1]])].map(([k, label]) => `<button class="d-btn d-btn-sm" type="button" role="tab" data-cat="${k}" aria-controls="adhkar-audio">${esc(label)}</button>`).join('');
 const duaCount = (id) => hisnText?.[id]?.items?.length || 0; // known once the text has loaded
 const duas = (n) => `${n} ${n === 1 ? 'dua' : 'duas'}`;
@@ -975,7 +984,7 @@ const hisnItems = (items, ch, title) => {
   setGroup(`ch${ch}`, title, items.map((it, i) => ({ key: `${ch}:${i}`, n: it.n || 0, ar: it.ar, tr: it.tr, en: it.en })));
   return items.map((it, i) => `<article class="au-dua"><div class="au-meta"><span>Dua ${i + 1} of ${items.length}</span>${it.n ? `<span>Read ${it.n} ${it.n === 1 ? 'time' : 'times'}</span>` : ''}</div>`
   + `${it.ar ? `<p class="au-ar" lang="ar" dir="rtl">${esc(it.ar)}</p>` : ''}${it.tr ? `<p class="au-tr">${esc(it.tr)}</p>` : ''}${it.en ? `<p class="au-en">${esc(it.en)}</p>` : ''}`
-  + `<div class="au-acts">${it.audio ? `<button class="d-btn d-btn-sm d-btn-soft d-btn-primary au-play" type="button" data-src="${esc(it.audio)}" aria-label="Play dua ${i + 1}">Play</button>` : ''}`
+  + `<div class="au-acts">${it.audio ? `<button class="act-tile au-play" type="button" data-src="${esc(it.audio)}" data-name="dua ${i + 1}" aria-label="Listen to dua ${i + 1}">${icon('listen')}<span>Listen</span></button>` : ''}`
   + `${counterHtml(`${ch}:${i}`, it.n || 0, `ch${ch}`, i)}</div></article>`).join('');
 };
 function openChapter(li, btn) {
@@ -1032,7 +1041,7 @@ const soundOptions = (sel) => {
 // Khutbah times typed in under Jumu'ah alerts, and Eid salah times under Eid salah: one time input each (a blank one when none is set yet)
 const TIME_WORD = { jumuah: 'khutbah', eid: 'Eid salah' };
 const khutbahRows = (times, k = 'jumuah') => (times.length ? times : ['']).map((t, i) => `<span class="al-time"><input class="d-input d-input-sm" type="time" id="al-${k}-time-${i}" data-k="${k}" data-jt aria-label="${TIME_WORD[k].replace(/^k/, 'K')} ${i + 1} time" value="${t ? t.padStart(5, '0') : ''}">`
-  + `<button class="d-btn d-btn-sm d-btn-ghost" type="button" data-rm-khutbah data-k="${k}" aria-label="Remove ${TIME_WORD[k]} ${i + 1}">Remove</button></span>`).join('');
+  + `<button class="qp-ic" type="button" data-rm-khutbah data-k="${k}" aria-label="Remove ${TIME_WORD[k]} ${i + 1}" title="Remove">${icon('bin')}</button></span>`).join('');
 function alertCard(k) {
   const a = settings.alerts[k], id = (part) => `al-${k}-${part}`, name = alertName(k);
   // each step has its own switch and its own sound; the two "before" steps also have minutes
@@ -1044,12 +1053,12 @@ function alertCard(k) {
     ? `${step('before', 'Before Suhoor ends')}<p class="al-note">Ramadan only. Suhoor ends at Imsak or the Fajr adhan, as set in Settings, Location.</p>`
     : k === 'jumuah'
     ? `${step('before', 'Before khutbah')}<div class="al-row al-times"><label for="al-jumuah-time-0">Khutbah times</label><span class="al-time-list" id="al-jumuah-times">${khutbahRows(a.times)}</span></div>`
-      + `<div class="al-row"><button class="d-btn d-btn-sm d-btn-ghost" type="button" data-add-khutbah>Add another khutbah</button></div><p class="al-note" id="al-jumuah-note"></p>`
+      + `<div class="al-row"><button class="act-tile" type="button" data-add-khutbah aria-label="Add another khutbah">${icon('plus')}<span>Add khutbah</span></button></div><p class="al-note" id="al-jumuah-note"></p>`
     : k === 'eid'
     ? `${step('before', 'Before Eid salah')}<div class="al-row al-times"><label for="al-eid-time-0">Eid salah times</label><span class="al-time-list" id="al-eid-times">${khutbahRows(a.times, 'eid')}</span></div>`
-      + `<div class="al-row"><button class="d-btn d-btn-sm d-btn-ghost" type="button" data-add-khutbah data-k="eid">Add another Eid salah</button></div>`
+      + `<div class="al-row"><button class="act-tile" type="button" data-add-khutbah data-k="eid" aria-label="Add another Eid salah">${icon('plus')}<span>Add Eid salah</span></button></div>`
       + '<p class="al-note">Shown from the last ten days of Ramadan to Eid. On Eid morning Home counts down to each Eid salah, and the takbīr runs until the last one. Your masjid announces these times; set them each year.</p>'
-    : `${step('adhan', 'At adhan')}${step('before', 'Before adhan')}${step('iqama', 'Before iqama')}<button class="d-btn d-btn-sm d-btn-ghost al-copy" type="button" data-copy="${k}">Use for all prayers</button>`;
+    : `${step('adhan', 'At adhan')}${step('before', 'Before adhan')}${step('iqama', 'Before iqama')}<button class="act-tile al-copy" type="button" data-copy="${k}" aria-label="Use these alerts for all prayers">${icon('copy')}<span>Use for all</span></button>`;
   return `<div class="al-card d-collapse d-collapse-arrow" id="${id('card')}"${k === 'eid' && !(today && eidSeason()) ? ' hidden' : ''}><input type="checkbox" class="al-open" aria-label="Show ${name} settings">`
     + `<div class="d-collapse-title al-title"><input class="d-toggle d-toggle-success d-toggle-sm" type="checkbox" role="switch" id="${id('on')}" data-k="${k}" aria-label="${name} alerts"${a.on ? ' checked' : ''}><span class="al-name">${name}</span><span class="al-sum" id="${id('sum')}">${alertSummary(k, a)}</span></div>`
     + `<div class="d-collapse-content al-body">${body}</div></div>`;
@@ -1109,12 +1118,13 @@ $('alert-cards').addEventListener('click', (e) => {
     return;
   }
   if (rm) {
-    const a = settings.alerts[tk], inputs = [...list.querySelectorAll('[data-jt]')];
+    const a = settings.alerts[tk], inputs = [...list.querySelectorAll('[data-jt]')], before = [...a.times];
     rm.closest('.al-time').querySelector('input').value = '';
     a.times = cleanKhutbahTimes(inputs.map(i => i.value));
     save();
     showKhutbahRows(a.times, tk);
     jumuahNote();
+    if (before.length !== a.times.length) say(`${TIME_WORD[tk].replace(/^k/, 'K')} time removed.`, { label: 'Undo', fn: () => { a.times = before; save(); showKhutbahRows(a.times, tk); jumuahNote(); } });
     return;
   }
   const k = e.target.dataset.copy;
@@ -1319,7 +1329,12 @@ $('tune-form').addEventListener('change', (e) => {
   e.target.value = settings.tune[k];
   recalc();
 });
-$('tune-reset').addEventListener('click', () => { settings.tune = cleanTune({}); $('tune-form').querySelectorAll('input').forEach(i => { i.value = 0; }); recalc(); });
+const showTune = () => $('tune-form').querySelectorAll('input').forEach(i => { i.value = settings.tune[i.dataset.k] ?? 0; });
+$('tune-reset').addEventListener('click', () => {
+  const before = settings.tune;
+  settings.tune = cleanTune({}); showTune(); recalc();
+  say('Every prayer is back to 0 minutes.', { label: 'Undo', fn: () => { settings.tune = before; showTune(); recalc(); } });
+});
 $('hijri-shift').value = String(settings.hijriShift);
 $('hijri-shift').addEventListener('change', () => { settings.hijriShift = +$('hijri-shift').value; recalc(); });
 $('set-hijri-maghrib').checked = settings.hijriMaghrib;
@@ -1644,7 +1659,7 @@ function prsBody(k) {
     + `<div id="prs-when">${prsTimes(k)}</div>`
     + `<div class="prs-sec" role="group" aria-labelledby="prs-al-h"><div class="prs-al"><h3 class="iq-label" id="prs-al-h">Alerts</h3><input class="d-toggle d-toggle-success" type="checkbox" role="switch" id="prs-on" data-f="on" aria-label="${name} alerts"${a.on ? ' checked' : ''}></div>${steps}</div>`
     + tune
-    + `<div class="prs-foot"><button class="d-btn d-btn-sm d-btn-ghost" type="button" data-more>More alert settings</button><button class="d-btn d-btn-sm" type="button" data-close>Done</button></div>`;
+    + `<div class="prs-foot"><button class="act-tile" type="button" data-more aria-label="More alert settings">${icon('bell')}<span>More settings</span></button><button class="act-tile act-main" type="button" data-close>${icon('check')}<span>Done</span></button></div>`;
 }
 function prsSync() {
   const k = prsKey, a = settings.alerts[k], box = $('prs-in');

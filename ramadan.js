@@ -6,6 +6,7 @@ import { SURAH_EN, AYAHS } from './quran-data.js';
 import { SURAH_AR } from './quran-art.js';
 import { HADITH, QADR, THIRDS } from './ramadan-texts.js';
 import { sheet } from './controls.js';
+import { icon } from './icons.js';
 
 const $ = (id) => document.getElementById(id);
 const STAR = '<svg class="rt-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.6 4.7L20 6.3l-2.4 4.7L20 15.7l-5.4-.4L12 20l-2.6-4.7-5.4.4 2.4-4.7L4 6.3l5.4.4z"/></svg>';
@@ -37,7 +38,7 @@ function tonightHtml() {
     const s = r && ayahOf(r.from)[0], e = r && ayahOf(r.to)[0];
     read = r ? `<div class="rt-read"><span class="rt-l">Tonight’s reading <span class="rt-juz">${juz(r)}</span>${r.own ? ' <span class="rt-own">your masjid’s</span>' : ''}</span>`
       + `<p class="rt-span">${span(r)}</p><p class="rt-ar" lang="ar" dir="rtl">${SURAH_AR[s - 1]}${e !== s ? ` – ${SURAH_AR[e - 1]}` : ''}</p>`
-      + `<div class="rt-btns"><button class="d-btn d-btn-primary" type="button" data-play="${s}">Play</button><button class="d-btn" type="button" data-edit="${n}">Edit tonight</button></div>`
+      + `<div class="rt-btns"><button class="act-tile" type="button" data-play="${s}" aria-label="Listen to tonight’s reading">${icon('play')}<span>Listen</span></button><button class="act-tile" type="button" data-edit="${n}" aria-label="Edit tonight’s reading">${icon('pencil')}<span>Edit</span></button></div>`
       + `<div class="rt-prog" role="img" aria-label="Night ${n} of ${c.finish}"><i style="width:${Math.round(n / c.finish * 100)}%"></i></div>`
       + `<p class="rt-n">Night ${n} of ${c.finish} · the Quran is finished on night ${c.finish}, ${c.nights[c.finish - 1]?.label || ''}</p></div>`
       : `<div class="rt-read"><span class="rt-l">Tonight’s reading</span><p class="rt-n">The Quran was finished on night ${c.finish}. Change the finishing night in Settings, Location.</p></div>`;
@@ -66,7 +67,7 @@ function tableHtml() {
   const rows = [`<tr class="rt-eve"><th scope="row">–</th><td>${c.nights[0].label}<span class="rt-sm">${cell(1)}</span></td><td></td><td></td><td class="rt-wide">${cell(1)}</td></tr>`]
     .concat(c.days.map((d, i) => `<tr${i === c.today ? ' class="is-today" aria-current="date"' : ''}><th scope="row">${i + 1}${(i + 2) % 2 && i >= 19 && i + 2 <= c.nights.length ? STAR : ''}</th>`
       + `<td>${d.label}<span class="rt-sm">${cell(i + 2)}</span></td><td>${hm(d.suhoor)}</td><td>${hm(d.iftar)}</td><td class="rt-wide">${cell(i + 2)}</td></tr>`));
-  return `<div class="rt-table"><div class="rt-th"><h2>Ramadan ${c.year} timetable</h2><span class="rt-acts"><button class="d-btn d-btn-sm d-btn-ghost" type="button" data-share-ramadan>Share</button><button class="d-btn d-btn-sm d-btn-ghost" type="button" data-print>Print</button></span></div>`
+  return `<div class="rt-table"><div class="rt-th"><h2>Ramadan ${c.year} timetable</h2><span class="rt-acts"><button class="qp-ic" type="button" data-share-ramadan aria-label="Share the Ramadan timetable" title="Share">${icon('share')}</button><button class="qp-ic" type="button" data-print aria-label="Print the Ramadan timetable" title="Print">${icon('print')}</button></span></div>`
     + `<div class="rt-scroll"><table class="rt-tt"><thead><tr><th scope="col">Day</th><th scope="col">Date</th><th scope="col">Suhoor <small>AM</small></th><th scope="col">Iftar <small>PM</small></th><th scope="col" class="rt-wide">Taraweeh that night</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`
     + `<p class="rt-n">Suhoor ${c.imsak ? `ends at Imsak, ${c.imsak} min before Fajr` : 'ends at the Fajr adhan'}. Taraweeh at Isha iqama + ${c.taraweeh} min. Tap a night’s reading to match your masjid; the finishing night and the times are in <a href="#settings/location">Settings, Location</a>.</p></div>`;
 }
@@ -87,8 +88,8 @@ function openEdit(n) {
     + `<div class="rt-ed"><label for="rte-fs">From</label><select class="d-select d-select-sm" id="rte-fs">${options(fs)}</select><input class="d-input d-input-sm" type="number" id="rte-fa" min="1" inputmode="numeric" value="${fa}" aria-label="From ayah"></div>`
     + `<div class="rt-ed"><label for="rte-ts">To</label><select class="d-select d-select-sm" id="rte-ts">${options(ts)}</select><input class="d-input d-input-sm" type="number" id="rte-ta" min="1" inputmode="numeric" value="${ta}" aria-label="To ayah"></div>`
     + '<p class="rt-err" id="rte-err" role="alert"></p>'
-    + `<div class="rt-btns"><button class="d-btn d-btn-primary" type="button" data-save>Save</button>${r.own ? '<button class="d-btn" type="button" data-unset>Use the even spread for this night</button>' : ''}`
-    + `${Object.keys(c.edits).length ? '<button class="d-btn d-btn-ghost" type="button" data-reset>Reset all nights</button>' : ''}<button class="d-btn d-btn-ghost" type="button" data-close>Close</button></div>`;
+    + `<div class="rt-btns"><button class="act-tile act-main" type="button" data-save>${icon('check')}<span>Save</span></button>${r.own ? `<button class="act-tile" type="button" data-unset aria-label="Use the even spread for this night">${icon('restart')}<span>Even spread</span></button>` : ''}`
+    + `${Object.keys(c.edits).length ? `<button class="act-tile act-danger" type="button" data-reset aria-label="Reset all nights to the even spread">${icon('restart')}<span>Reset all</span></button>` : ''}<button class="act-tile" type="button" data-close>${icon('close')}<span>Close</span></button></div>`;
   editSheet.open();
 }
 function saveEdit() {
