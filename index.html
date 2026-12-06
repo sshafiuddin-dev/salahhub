@@ -3,7 +3,7 @@
 <head>
 <script src="boot.js"></script>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
     <title>IqamaHub</title>
     <meta name="description" content="Prayer and iqama times with a live clock, adhkar, adhan and alerts for each prayer, and local weather. Iqama times from a nearby masjid’s timetable where the app has one, your own times anywhere else.">
     <meta name="theme-color" content="#F3EDE1">
@@ -170,14 +170,14 @@
                         <main class="tab" id="tab-adhkar" aria-labelledby="tab-title" hidden>
                 <p class="iq-note">All the duas of Hisn al-Muslim, sorted into 12 categories. Open one to read its duas. The recordings are in Arabic and need a connection.</p>
                 <div class="qp-tabs au-cats" id="au-cats" role="tablist" aria-label="Categories"></div>
-                <input class="d-input au-search" type="search" id="au-search" placeholder="Search adhkar" aria-label="Search adhkar" autocomplete="off">
+                <input class="d-input au-search" type="search" id="au-search" enterkeyhint="search" placeholder="Search adhkar" aria-label="Search adhkar" autocomplete="off">
                 <p class="iq-note" id="au-count" role="status"></p>
                 <ul class="au-list" id="adhkar-audio"></ul>
             </main>
 
             <main class="tab tab-fill qp" id="tab-quran" aria-labelledby="tab-title" data-pane="list" hidden>
                 <div class="qp-top">
-                    <input class="d-input qp-search" type="search" id="qp-search" placeholder="Search reciters and surahs" aria-label="Search reciters and surahs" autocomplete="off" tabindex="-1">
+                    <input class="d-input qp-search" type="search" id="qp-search" enterkeyhint="search" placeholder="Search reciters and surahs" aria-label="Search reciters and surahs" autocomplete="off" tabindex="-1">
                     <select class="d-select qp-riwaya" id="qp-riwaya" aria-label="Riwayah" disabled><option value="all">All riwayat</option></select>
                     <div class="qp-tabs" role="tablist" aria-label="Quran library">
                         <button class="d-btn d-btn-sm" type="button" role="tab" data-view="reciters" aria-selected="true">Reciters</button>
@@ -226,7 +226,7 @@
                     <p class="iq-note">Adhan times are calculated for <strong id="place-name"></strong>. Within 10 miles (16 km) of a masjid the app knows, its iqama times are used; anywhere else you set your own.</p>
                     <form class="iq-fields" id="search-form" role="search">
                         <label for="search">City or town</label>
-                        <input class="d-input" id="search" type="search" placeholder="For example, Edison" autocomplete="off">
+                        <input class="d-input" id="search" enterkeyhint="search" type="search" placeholder="For example, Edison" autocomplete="off">
                         <button class="d-btn d-btn-sm" type="submit">Search</button>
                     </form>
                     <ul class="iq-results" id="results"></ul>
