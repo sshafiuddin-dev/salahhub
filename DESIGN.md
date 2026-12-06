@@ -115,6 +115,7 @@ Use these; do not build a second version of any of them.
 | Search behind a magnifier | `<input type="search">` then `searchBox(input)` (Quran, Adhkar, and any new list) | controls.js, styles.css (`.sx`) | opens into a field, magnifier turns into ×; × or Escape clears and folds it |
 | Favourite heart | `.qp-heart`, `love(b)` | quran.js | pops; sparks fly when it turns on |
 | Download | `.qp-dl` (`data-state`, `--p`) | styles.css, quran.js | ring fills smoothly; the tick draws in once saved |
+| Surah row extras (phones) | `.qp-rowmore` › `openRowMore(id)` | quran.js, styles.css | on a phone a surah row shows heart, add to playlist and ⋯; ⋯ opens a sheet with Keep offline (Stop while it downloads, Remove once kept) and Save file. Wider screens show all four icons on the row |
 | Progress ring | `.qp-ring` (`pathLength="100"`) | styles.css, quran.js | fills as the surah plays |
 | Listen / Play | `.au-play` (`.is-on` while playing) | styles.css | ▶ turns into ■ |
 | Dhikr counter | `counterHtml(key, n, group, index)`; the full view is `#ctf` (`.ctf`, `.ct.ct-big`) | counter.js, styles.css (`.ct`) | ring fills `--on` with each tap (`pathLength="100"`); at the count the number gives way to a tick that pops; a dua said once ticks in one tap (`.is-once`); every dua has Full view, which steps through its group with a progress bar; key is `chapter:entry`, kept until the next Fajr |
