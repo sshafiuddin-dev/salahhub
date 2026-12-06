@@ -595,7 +595,7 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 .act-tile:not(:disabled):active { scale: .95; }
 .act-tile:disabled { opacity: .45; cursor: default; }
 .act-tile.act-main { color: var(--ink); } /* the main choice in a window or form (DESIGN.md, Which button) */
-.act-tile.act-danger { color: var(--risk); } /* deletes or removes; offers Undo */
+.act-tile.act-danger, :root[data-skymode="real"] .act-tile.act-danger { color: var(--risk); } /* deletes or removes; offers Undo (and stays red over the sky, where tiles turn full ink) */
 .act-tile:focus-visible { outline: 3px solid var(--clear); outline-offset: 3px; }
 @media (hover: hover) { .act-tile:hover { color: var(--ink); } }
 @media (prefers-reduced-motion: reduce) { .act-tile:active { scale: none; } }
@@ -1047,7 +1047,6 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 .qp-h { position: sticky; top: -.5rem; z-index: 1; margin: 0; padding: .7rem .6rem .3rem; background: var(--surface); font: 650 .8rem/1.2 var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .iqama .tab .qp-h { margin: 0; font: 650 .8rem/1.2 var(--body); }
 .qp-empty { margin: 0; padding: .9rem .6rem; font-size: .92rem; color: var(--muted); max-width: 46ch; list-style: none; }
-.qp-new { margin: .35rem .5rem .5rem; }
 .qp-head { display: flex; align-items: center; gap: .35rem; padding: .25rem .25rem 0 .6rem; }
 .iqama .tab .qp-head h3 { flex: 1; min-width: 0; margin: 0; font: 650 1.25rem/1.2 var(--display); overflow-wrap: anywhere; }
 .qp-count, .qp-dlg-sub { margin: 0; padding: .1rem .6rem; font-size: .85rem; color: var(--muted); }
@@ -1085,10 +1084,17 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 .qp-dl[data-state="busy"] { color: var(--ink); }
 .qp-dl[data-state="busy"] svg { width: 1.05rem; height: 1.05rem; fill: currentColor; stroke: none; }
 @property --p { syntax: '<number>'; inherits: true; initial-value: 0; } /* so the download ring can glide between progress steps */
+/* The same ring round an action tile's icon (Keep offline and Save files on a reciter, while they run) */
+.act-tile .qp-dl { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; margin-block: -.3rem; }
+.act-tile .qp-dl[data-state="busy"]::before { inset: 0; }
+.act-tile.qp-heart[aria-pressed="true"], .qp-allkept, :root[data-skymode="real"] .act-tile.qp-heart[aria-pressed="true"], :root[data-skymode="real"] .qp-allkept { color: var(--clear); }
+.qp-acts { gap: 0; padding-inline: .1rem; }
+/* Surah rows on phones: heart, add to playlist and ⋯ (a sheet with Keep offline and Save as file); wider screens show all four */
+.qp-row .qp-rowmore { display: none; }
+@media (max-width: 48rem) { .qp-row .qp-rowmore { display: grid; } .qp-row .qp-dl, .qp-row .qp-save { display: none; } }
 .qp-dl[data-state="busy"]::before { content: ""; position: absolute; inset: .45rem; border-radius: 50%;
   background: conic-gradient(var(--clear) calc(var(--p, 0) * 1turn), color-mix(in srgb, var(--ink) 14%, transparent) 0);
   mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px)); transition: background var(--qp-fast), --p .5s linear; }
-.qp-btn-ic { width: 1.1rem; height: 1.1rem; margin-inline-end: .35rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: -.2rem; }
 .qp-busy { align-self: center; font-size: .88rem; color: var(--muted); }
 /* Offline: only what is saved here can play; the rest is greyed out (still readable, still focusable) */
 .qp-offline { margin: .4rem .6rem .6rem; padding: .55rem .75rem; border-radius: .6rem; font-size: .9rem; background: color-mix(in srgb, var(--clear) 12%, transparent); color: var(--ink); }
@@ -1113,8 +1119,8 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 .qp-row.is-cur .qp-eq, .qp-player .qp-eq, .qp-now .qp-eq { display: flex; }
 .qp-row.is-cur .qp-no { display: none; }
 /* a play mark at the start of every surah row, so it is plain that a tap plays it; the playing row shows its ring instead */
-.qp-go { flex: none; display: flex; align-items: center; justify-content: center; width: 1.9rem; height: 1.9rem; margin-right: -.3rem; border: 1px solid var(--line); border-radius: 50%; color: var(--ink); }
-.qp-go svg { width: .8rem; height: .8rem; margin-left: .1rem; fill: currentColor; }
+.qp-go { flex: none; display: flex; align-items: center; justify-content: center; width: 1.9rem; height: 1.9rem; margin-right: -.3rem; color: var(--ink); } /* a plain play icon, like the row's other icons (DESIGN.md, Which button) */
+.qp-go svg { width: 1rem; height: 1rem; margin-left: .1rem; fill: currentColor; }
 .qp-row.is-cur .qp-go { display: none; }
 /* Artwork (quran-art.js): a reciter's tile in the lists, the same tile inside the progress ring in the bar, and the surah's card in Now playing */
 .qp-art svg { display: block; width: 100%; height: 100%; }
@@ -1207,7 +1213,10 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 .qp-more .qp-ic:not([aria-pressed="true"]) { color: var(--muted); }
 .qp-more .qp-ic[data-q="extras"][aria-expanded="true"] { color: var(--ink); background: color-mix(in srgb, var(--ink) 9%, transparent); }
 .qp-extras[hidden] { display: none; }
-.qp-rate { min-width: 3.75rem; height: 2.5rem; font-variant-numeric: tabular-nums; }
+.qp-rate-v { font: 650 1rem/1 var(--body); font-variant-numeric: tabular-nums; } /* the speed is its own icon */
+/* Now playing's smaller buttons: a word under each icon, as on the top buttons (data-short, so an icon swap keeps it) */
+.qp-more .qp-ic[data-short], .qp-extras .qp-ic[data-short] { width: auto; min-width: 3.5rem; height: 3.3rem; padding-inline: .3rem; border-radius: .75rem; grid-template-rows: 1.35rem auto; gap: .25rem; align-content: center; }
+.qp-more .qp-ic[data-short]::after, .qp-extras .qp-ic[data-short]::after { content: attr(data-short); font: 500 .75rem/1 var(--body); letter-spacing: .02em; white-space: nowrap; }
 .qp-vol { display: inline-flex; align-items: center; gap: .4rem; color: var(--muted); }
 .qp-vol svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .qp-vol .rng { width: min(8rem, 30vw); --tk: 1.25rem; }
@@ -1240,7 +1249,7 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 .qp-ticks .qp-no { min-width: 3ch; color: var(--muted); font-variant-numeric: tabular-nums; }
 .qp-ar-sm { margin-inline-start: .35rem; font: 400 1.15em/1 Amiri, serif; color: var(--muted); }
 .qp-reroll { margin-top: .35rem; }
-.qp-form { display: flex; flex-wrap: wrap; gap: .5rem; }
+.qp-form { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .qp-form .d-input { flex: 1 1 12rem; min-height: 2.75rem; }
 .qp-form .d-btn { min-height: 2.75rem; }
 .qp-dlg-foot { display: flex; justify-content: flex-end; gap: .5rem; }

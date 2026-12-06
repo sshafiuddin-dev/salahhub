@@ -32,6 +32,11 @@ export function initOffline() {
     try { await (await caches.open(CACHE)).delete(url); } catch (e) {}
     emit(url, id, 'state');
   }
+  // For Undo: hold() takes a recitation off the list but leaves its file, unhold() puts it back without downloading it again,
+  // drop() deletes the file if it was not put back. A file left behind when the page closes is cleared at the next start (below).
+  function hold(url) { const e = saved[url]; if (!e) return null; delete saved[url]; write(); emit(url, e.id, 'state'); return e; }
+  function unhold(url, e) { if (!e || saved[url]) return; saved[url] = e; write(); emit(url, e.id, 'state'); }
+  async function drop(url) { if (saved[url] || busy.has(url)) return; try { await (await caches.open(CACHE)).delete(url); } catch (e) {} }
   async function makeRoom(need) {
     if (!navigator.storage || !navigator.storage.estimate) return;
     const { usage = 0, quota = 0 } = await navigator.storage.estimate();
@@ -126,7 +131,7 @@ export function initOffline() {
   }).catch(() => {});
 
   return {
-    ok, has, src, keep, remove, cancel, cancelAll, pending, guard, size, space, state, progress,
+    ok, has, src, keep, remove, hold, unhold, drop, cancel, cancelAll, pending, guard, size, space, state, progress,
     list: () => ({ ...saved }), entry: (url) => saved[url] || null,
     // the recitation's bytes for "Save to phone": the copy kept here when there is one, otherwise from mp3quran.net
     file: async (url) => {
