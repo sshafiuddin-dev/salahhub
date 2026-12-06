@@ -131,6 +131,23 @@ Use these; do not build a second version of any of them.
 | Tab bars | `fitBar(nav)`, `markMore()` | app.js, index.html (`[data-slot]`), look.css (Tab bars) | phones (bottom bar) and tablets and TVs (the bottom line) hold Home, Adhkar, Quran, Weather, Qibla, Settings, Month, Feedback and Help in that order, each an icon over its name. As many as fit stay (a phone tab is at least 4.5rem wide; on the bottom line they stop 16px before the screen's buttons); the rest go under More, which shows only when it holds something and lights up while its screen is open. Refitted on any resize, a turn, the fonts loading or the buttons changing width. The More menu lists its entries top to bottom in the same order |
 | Dialog | `.qp-dlg` › `.qp-dlg-in`, `.fb`, `.ctf`, each opened and closed through `sheet()` | styles.css | rounded card, ink primary button on the right |
 
+## Which button
+
+Every button is one of three kinds, and every one has an icon (`icon(name)` from icons.js for the newer ones). None has a border or box,
+except the round Search and Back buttons and the pill filters and choices above.
+
+| Kind | Looks like | Use for |
+|---|---|---|
+| Action | `.act-tile`: icon over a short word, muted ink | something you do to the screen or what is on it: keep offline, save files, new playlist, speed |
+| Row icon | `.qp-ic`: icon alone, 44px, name in `aria-label` and `title` | an action repeated on every row of a list: heart, add to playlist, download |
+| Decision | `.act-tile`, the main choice `.act-main` (full ink) | choices in windows, forms, the first-run prompt and the tour: Create and add, Send, Cancel |
+
+- A word under the icon is short (one or two words); the full name stays in `aria-label` for screen readers.
+- Something that removes or deletes (`.act-danger`, `--risk`) acts at once and offers Undo through `say(text, { label: 'Undo', fn })`
+  for 8 seconds; it is deleted for good only once the message has gone. It never asks "Are you sure?" first.
+- A tile that is busy or not available is `disabled`: faded, and it does not dip when pressed.
+- An icon that changes with its state (play and pause, Keep offline and Stop) turns into place with `mo.turn`.
+
 ## TV remote and keyboard
 
 `remote.js` moves the focus with the arrow keys, as a TV's own menus do, because many TV browsers only scroll with them.
