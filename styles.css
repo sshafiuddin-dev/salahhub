@@ -592,7 +592,10 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
   border: 0; border-radius: .75rem; background: none; color: var(--muted);
   font: normal 500 .75rem/1 var(--body); letter-spacing: .02em; white-space: nowrap; text-decoration: none; transition: scale var(--m-fast) var(--m-ease), border-color var(--m-fast); }
 .act-tile svg { display: block; width: 1.3rem; height: 1.3rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.act-tile:active { scale: .95; }
+.act-tile:not(:disabled):active { scale: .95; }
+.act-tile:disabled { opacity: .45; cursor: default; }
+.act-tile.act-main { color: var(--ink); } /* the main choice in a window or form (DESIGN.md, Which button) */
+.act-tile.act-danger { color: var(--risk); } /* deletes or removes; offers Undo */
 .act-tile:focus-visible { outline: 3px solid var(--clear); outline-offset: 3px; }
 @media (hover: hover) { .act-tile:hover { color: var(--ink); } }
 @media (prefers-reduced-motion: reduce) { .act-tile:active { scale: none; } }
