@@ -5,6 +5,7 @@
 // has a ring that one tap ticks as read. Both places share one count per dua (the key is "chapter:entry" of
 // Hisn al-Muslim), kept on this device until the next Fajr adhan (countDay, logic.js).
 import { pop } from './motion.js';
+import { icon } from './icons.js';
 import { sheet, onSwipe, slideIn } from './controls.js';
 
 const $ = (id) => document.getElementById(id);
@@ -49,7 +50,7 @@ const READ = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4
 // ring; for a dua said once, a "Read" mark once it is ticked in the full view.
 // group and index say where the dua sits (its chapter, or Today's set), so the full view can step through them.
 export function counterHtml(key, n, group, index) {
-  const open = `<button class="link-btn ct-open" type="button" data-ct-open="${key}" data-group="${group}" data-index="${index}">Full view</button><span class="ct-gap"></span>`;
+  const open = `<button class="act-tile ct-open" type="button" data-ct-open="${key}" data-group="${group}" data-index="${index}">${icon('full')}<span>Full view</span></button><span class="ct-gap"></span>`;
   if (n <= 1) return `${open}<span class="ct-read" data-ct-read="${key}" hidden>${READ}</span>`;
   return `${open}<button class="link-btn ct-again" type="button" data-ct-again="${key}" hidden>Again</button>`
     + `<span class="ct-left" data-ct-left="${key}"></span><button class="ct" type="button" data-ct="${key}" data-n="${n}">${RING}</button>`;
@@ -108,7 +109,7 @@ function paintFull() {
   $('ctf-hint').textContent = once ? (done ? 'Marked as read.' : `${how} once you have read it.`)
     : done ? 'Done.' : `${how} to count. ${it.n - c} to go.`;
   $('ctf-again').hidden = c === 0;
-  $('ctf-again').textContent = once ? 'Undo' : 'Start again';
+  $('ctf-again').innerHTML = `${icon(once ? 'undo' : 'restart')}<span>${once ? 'Undo' : 'Start again'}</span>`;
   const d = groupDone(full.group), total = g.items.length;
   $('ctf-bar').style.setProperty('--p', String(Math.round((d / total) * 1000) / 10));
   $('ctf-done').textContent = `${d} of ${total} ${total === 1 ? 'dua' : 'duas'} done`;

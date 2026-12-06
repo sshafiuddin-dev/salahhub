@@ -247,7 +247,6 @@ body { font-feature-settings: "kern", "liga"; }
 .au-ar { font-family: var(--ar); font-size: 1.75rem; }
 .au-tr { opacity: 1; color: var(--muted); font-family: var(--display); }
 .au-en { font-family: var(--display); font-size: 1.08rem; line-height: 1.55; }
-.au-row .au-play { background: transparent; color: var(--ink); border: var(--rule-w) solid var(--ink); }
 .au-search, .qp-search { max-width: 40rem; }
 
 /* Quran: sections underlined like a contents page; lists ruled, not boxed */

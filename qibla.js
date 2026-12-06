@@ -2,6 +2,7 @@
 // mihrab at the Qibla, so the screen shows the turn. On a phone with a compass the ring turns with the phone; when the
 // mihrab reaches the top the ring closes in green, as the app's mark does at prayer time. Everything is worked out here, offline.
 import { qibla, turnTo, pointOf } from './logic.js';
+import { turn } from './motion.js';
 
 const C = 180, R = 150, rad = Math.PI / 180, FACING = 3;
 const at = (d, r) => [C + r * Math.sin(d * rad), C - r * Math.cos(d * rad)].map(n => +n.toFixed(2));
@@ -66,13 +67,16 @@ async function start() {
   note('');
   $('qb-live').hidden = true;
   $('qb-stop-row').hidden = false;
+  $('qb-stop').hidden = false; turn($('qb-stop').firstElementChild); // Live compass turns into Stop
 }
 
 function stop() {
   stopLive?.(); stopLive = null;
   heading = null; wasFacing = false;
   $('qb-stop-row').hidden = true;
+  $('qb-stop').hidden = true;
   showButton();
+  if (!$('qb-live').hidden) turn($('qb-live').firstElementChild);
   if (q) paint();
 }
 

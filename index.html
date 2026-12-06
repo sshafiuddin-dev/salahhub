@@ -73,9 +73,9 @@
                 <section class="iq-ask" id="ask" aria-label="Choose your location" hidden>
                     <p id="ask-text"></p>
                     <div class="iq-fields">
-                        <button class="d-btn d-btn-sm d-btn-primary" type="button" id="ask-here">Exact location</button>
-                        <button class="d-btn d-btn-sm" type="button" id="ask-search">Search a city</button>
-                        <button class="d-btn d-btn-sm" type="button" id="ask-keep">Keep this place</button>
+                        <button class="act-tile act-main" type="button" id="ask-here" aria-label="Use my exact location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg><span>Exact location</span></button>
+                        <button class="act-tile" type="button" id="ask-search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg><span>Search a city</span></button>
+                        <button class="act-tile" type="button" id="ask-keep"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Keep this place</span></button>
                     </div>
                 </section>
                 <div class="today-grid">
@@ -131,8 +131,8 @@
                         <p class="qb-say" id="qb-say" role="status"></p>
                         <p class="qb-how" id="qb-how"></p>
                         <p class="qb-from" id="qb-from"></p>
-                        <button class="d-btn d-btn-primary" type="button" id="qb-live" hidden>Use live compass</button>
-                        <p class="iq-note" id="qb-stop-row" hidden>Turn until the mihrab reaches the top. If it jumps about, move away from metal and wave the device in a figure 8. A phone compass reads magnetic north, which can be a few degrees from true north. <button class="link-btn" type="button" id="qb-stop">Stop</button></p>
+                        <button class="act-tile" type="button" id="qb-live" hidden aria-label="Use the live compass"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z"/></svg><span>Live compass</span></button><button class="act-tile" type="button" id="qb-stop" hidden aria-label="Stop the live compass"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10H7z"/></svg><span>Stop</span></button>
+                        <p class="iq-note" id="qb-stop-row" hidden>Turn until the mihrab reaches the top. If it jumps about, move away from metal and wave the device in a figure 8. A phone compass reads magnetic north, which can be a few degrees from true north.</p>
                         <p class="iq-note" id="qb-note" role="status" hidden></p>
                         <div class="qb-more">
                             <section class="qb-panel" aria-labelledby="qb-face-h">
@@ -227,12 +227,12 @@
                     <form class="iq-fields" id="search-form" role="search">
                         <label for="search">City or town</label>
                         <input class="d-input" id="search" enterkeyhint="search" type="search" placeholder="For example, Edison" autocomplete="off">
-                        <button class="d-btn d-btn-sm" type="submit">Search</button>
+                        <button class="act-tile" type="submit" aria-label="Search for the place"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg><span>Search</span></button>
                     </form>
                     <ul class="iq-results" id="results"></ul>
                     <div class="iq-fields">
-                        <button class="d-btn d-btn-sm" type="button" id="use-here">Use my location</button>
-                        <button class="d-btn d-btn-sm" type="button" id="use-approx">Use my approximate location</button>
+                        <button class="act-tile" type="button" id="use-here" aria-label="Use my location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg><span>My location</span></button>
+                        <button class="act-tile" type="button" id="use-approx" aria-label="Use my approximate location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg><span>Approximate</span></button>
                     </div>
                     <div class="iq-fields">
                         <label for="method">Method</label>
@@ -245,7 +245,7 @@
                         <span class="iq-label" id="lbl-tune">Adjust adhan times</span>
                         <p class="iq-note">Add or take away minutes if your masjid's adhan times differ from the calculation. Tap − for earlier or + for later (hold to go faster), up to 30 minutes either way.</p>
                         <form class="tune-form" id="tune-form" aria-labelledby="lbl-tune"></form>
-                        <button class="d-btn d-btn-sm" type="button" id="tune-reset">Reset all to 0</button>
+                        <button class="act-tile" type="button" id="tune-reset" aria-label="Reset every prayer to 0 minutes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.3-5.4M4.5 4v4h4"/></svg><span>Reset all to 0</span></button>
                     </div>
                     <div class="iq-fields">
                         <label for="hijri-shift">Hijri date</label>
@@ -299,12 +299,12 @@
                     <label for="fajr-adhan">Fajr adhan</label>
                     <select class="d-select" id="fajr-adhan"></select>
                 </div>
-                <div class="iq-fields">
+                <div class="iq-fields iq-tiles">
                     <span class="iq-label">Hear a sample</span>
-                    <button class="d-btn d-btn-sm d-btn-soft d-btn-primary" type="button" data-try="adhan">Adhan</button>
-                    <button class="d-btn d-btn-sm d-btn-soft d-btn-primary" type="button" data-try="fajr-adhan">Fajr adhan</button>
-                    <button class="d-btn d-btn-sm d-btn-soft d-btn-primary" type="button" data-try="beep">Soft beep</button>
-                    <button class="d-btn d-btn-sm d-btn-soft d-btn-primary" type="button" data-try="bismillah">Bismillah</button>
+                    <button class="act-tile" type="button" data-try="adhan" aria-label="Hear a sample: Adhan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 4.5v15l12-7.5z"/></svg><span>Adhan</span></button>
+                    <button class="act-tile" type="button" data-try="fajr-adhan" aria-label="Hear a sample: Fajr adhan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 4.5v15l12-7.5z"/></svg><span>Fajr adhan</span></button>
+                    <button class="act-tile" type="button" data-try="beep" aria-label="Hear a sample: Soft beep"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 4.5v15l12-7.5z"/></svg><span>Soft beep</span></button>
+                    <button class="act-tile" type="button" data-try="bismillah" aria-label="Hear a sample: Bismillah"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 4.5v15l12-7.5z"/></svg><span>Bismillah</span></button>
                 </div>
                 <div class="al-grid" id="alert-cards"></div>
                 <p class="iq-note" id="alert-log"></p>
@@ -401,9 +401,9 @@
                     </ul>
                     <p>Free. No account, no ads, no tracking.</p>
                     <div class="iq-fields">
-                        <a class="d-btn d-btn-sm d-btn-primary" href="guide/">Read the guide</a>
-                        <button class="d-btn d-btn-sm" type="button" id="tour-again">Take the tour</button>
-                        <button class="d-btn d-btn-sm fb-open" type="button" id="feedback-about">Send feedback</button>
+                        <a class="act-tile" href="guide/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.2a2.6 2.6 0 0 1 5 .8c0 1.8-2.5 2.2-2.5 3.8M12 17h.01"/></svg><span>Read the guide</span></a>
+                        <button class="act-tile" type="button" id="tour-again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M12 5h7l2 2.5-2 2.5h-7M12 12H5l-2 2.5L5 17h7"/></svg><span>Take the tour</span></button>
+                        <button class="act-tile fb-open" type="button" id="feedback-about" aria-label="Send feedback"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-3-6zM11 14l9-10"/></svg><span>Feedback</span></button>
                     </div>
                     <details class="iq-credits about-more" id="privacy">
                         <summary><h2>What leaves this device</h2></summary>
@@ -445,8 +445,8 @@
         </div>
     </div>
 
-    <button class="d-btn d-btn-sm d-btn-primary sound-lock" type="button" id="sound-lock" hidden>Tap to enable sound</button>
-    <button class="d-btn d-btn-sm d-btn-primary sound-lock" type="button" id="wx-allow" hidden>Tap to allow weather sound</button>
+    <button class="d-btn d-btn-sm d-btn-primary sound-lock" type="button" id="sound-lock" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7"/></svg>Tap to enable sound</button>
+    <button class="d-btn d-btn-sm d-btn-primary sound-lock" type="button" id="wx-allow" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7"/></svg>Tap to allow weather sound</button>
     <button class="d-btn d-btn-lg d-btn-error alert-stop" type="button" id="alert-stop" hidden><svg class="stop-bell" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span>Stop</span></button>
     <p class="toast" id="status" role="status"></p>
     <div class="blackout" id="blackout" aria-hidden="true"></div>
@@ -458,7 +458,7 @@
             <div class="dx-actions">
                 <button class="d-btn d-btn-sm d-btn-outline tb-btn" data-short="Screen on" type="button" id="dx-awake" aria-pressed="true" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg><span id="dx-awake-label">Screen stays on</span></button>
                 <button class="d-btn d-btn-error dx-stop" type="button" id="dx-stop" hidden><svg class="stop-bell" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span>Stop</span></button>
-                <button class="d-btn d-btn-sm d-btn-outline dx-sound" type="button" id="dx-sound" hidden>Tap to enable sound</button>
+                <button class="d-btn d-btn-sm d-btn-outline dx-sound" type="button" id="dx-sound" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7"/></svg>Tap to enable sound</button>
                 <button class="d-btn d-btn-sm d-btn-outline tb-btn dim-btn" data-short="Brightness" type="button" id="dx-dim"><span class="dn-pill" aria-hidden="true"><span class="dn-knob"><svg class="dn-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg><svg class="dn-moon" viewBox="0 0 24 24"><path d="M15 3.5a8.5 8.5 0 1 0 5.5 14 7 7 0 0 1-5.5-14z"/></svg></span></span><span class="dim-label">Bright</span></button>
                 <button class="d-btn d-btn-sm d-btn-primary tb-btn" data-short="Exit" type="button" id="dx-exit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg><span>Exit full screen</span></button>
             </div>
@@ -468,7 +468,7 @@
         <div class="dx-dhikr" id="dx-dhikr">
             <p class="dx-ar" lang="ar" dir="rtl" id="dx-ar"></p>
             <p class="dx-en" id="dx-en"></p>
-            <button class="d-btn d-btn-sm d-btn-outline" type="button" id="dx-next">Next <span id="dx-pos"></span></button>
+            <button class="act-tile" type="button" id="dx-next" aria-label="Next dua"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg><span>Next <span id="dx-pos"></span></span></button>
         </div>
     </div>
 
@@ -478,9 +478,9 @@
             <div class="ctf-prog"><span class="ctf-bar" id="ctf-bar" aria-hidden="true"></span><span class="ctf-done" id="ctf-done"></span></div>
             <div class="ctf-main">
                 <div class="ctf-text"><p class="ctf-ar" lang="ar" dir="rtl" id="ctf-ar"></p><p class="ctf-tr" id="ctf-tr"></p><p class="ctf-en" id="ctf-en"></p></div>
-                <div class="ctf-count"><button class="ct ct-big" type="button" id="ctf-ring" data-ct="" data-n="1"></button><p class="ctf-hint"><span id="ctf-hint" aria-live="polite"></span> <button class="link-btn" type="button" id="ctf-again" hidden>Start again</button></p></div>
+                <div class="ctf-count"><button class="ct ct-big" type="button" id="ctf-ring" data-ct="" data-n="1"></button><p class="ctf-hint"><span id="ctf-hint" aria-live="polite"></span> <button class="act-tile" type="button" id="ctf-again" hidden aria-label="Start the count again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.3-5.4M4.5 4v4h4"/></svg><span>Start again</span></button></p></div>
             </div>
-            <div class="ctf-acts"><button class="d-btn d-btn-outline" type="button" id="ctf-prev">Previous dua</button><button class="d-btn d-btn-primary" type="button" id="ctf-next">Next dua</button></div>
+            <div class="ctf-acts"><button class="act-tile" type="button" id="ctf-prev" aria-label="Previous dua"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Previous</span></button><button class="act-tile act-main" type="button" id="ctf-next" aria-label="Next dua"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg><span>Next</span></button></div>
         </div>
     </dialog>
 
@@ -502,9 +502,9 @@
                 <figure class="fb-shot-fig" id="fb-shot-fig" hidden><figcaption id="fb-shot-cap"></figcaption></figure>
                 <p class="iq-note" id="fb-shot-none">No screenshot.</p>
                 <div class="iq-fields">
-                    <button class="d-btn d-btn-sm" type="button" id="fb-snap">Use the screen I was on</button>
+                    <button class="act-tile" type="button" id="fb-snap" aria-label="Use the screen I was on as a picture"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M14 9a1.5 1.5 0 1 0 3 0 1.5 1.5 0 0 0-3 0"/></svg><span>Add screenshot</span></button>
                     <label class="d-btn d-btn-sm fb-file">Attach a picture<input type="file" id="fb-file" accept="image/png,image/jpeg,image/webp"></label>
-                    <button class="link-btn" type="button" id="fb-shot-remove" hidden>Remove the picture</button>
+                    <button class="act-tile" type="button" id="fb-shot-remove" hidden aria-label="Remove the picture"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Remove picture</span></button>
                 </div>
             </div>
             <label class="iq-label" for="fb-contact">Your email <span class="fb-opt">(optional, for a reply)</span></label>
@@ -514,8 +514,8 @@
             <div class="fb-hp" aria-hidden="true"><label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
             <p class="fb-status" id="fb-status" role="status" aria-live="polite"></p>
             <div class="fb-actions">
-                <button class="d-btn d-btn-sm" type="button" id="fb-cancel">Cancel</button>
-                <button class="d-btn d-btn-sm d-btn-primary" type="submit" id="fb-send">Send</button>
+                <button class="act-tile" type="button" id="fb-cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Cancel</span></button>
+                <button class="act-tile act-main" type="submit" id="fb-send" aria-label="Send feedback"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-3-6zM11 14l9-10"/></svg><span>Send</span></button>
             </div>
         </form>
     </dialog>
@@ -527,7 +527,7 @@
     <dialog class="fb shs" id="shs" aria-labelledby="shs-title"><div class="prs-in">
         <h2 id="shs-title">Share</h2>
         <div class="shs-list"><button type="button" data-share="share-day">Today’s times</button><button type="button" data-share="share-month">This month</button><button type="button" data-share="share-dua">Today’s dua</button><button type="button" data-share="share-app">The app</button></div>
-        <button class="d-btn d-btn-ghost prs-done" type="button" data-close>Close</button>
+        <button class="act-tile prs-done" type="button" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Close</span></button>
     </div></dialog>
 
     <script src="vendor/motion.min.js" defer></script>
