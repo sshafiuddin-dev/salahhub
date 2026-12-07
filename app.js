@@ -1243,10 +1243,30 @@ function setPlace(pl) {
   if (needIqama) go('settings', 'iqama');
   say(`Times are now for ${place().name}.${needIqama ? ' Set your masjid’s iqama times here.' : ''}`, null, true);
 }
+// A GPS fix starts as "Your location"; this site's own server then names the town (it asks OpenStreetMap, nothing is kept).
+// If that fails or is slow the name stays as it is. Applied only while the place is still that same fix.
+async function nameHere(pl) {
+  try {
+    const r = await fetch(`/api/place?lat=${pl.lat}&lng=${pl.lng}`, { signal: AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined });
+    if (!r.ok) return;
+    const name = (await r.json()).name;
+    const cur = settings.place;
+    if (typeof name !== 'string' || !name || !cur || cur.lat !== pl.lat || cur.lng !== pl.lng || cur.name !== 'Your location') return;
+    settings.place = { ...cur, name: name.slice(0, 80) };
+    save();
+    showAsk();
+    buildForm();
+    tick();
+  } catch (e) { /* keep "Your location" */ }
+}
 function locateMe() {
   if (!navigator.geolocation) return say('This browser cannot share a location. Search for your city instead.');
   navigator.geolocation.getCurrentPosition(
-    (pos) => setPlace({ lat: +pos.coords.latitude.toFixed(3), lng: +pos.coords.longitude.toFixed(3), zone: DEVICE_ZONE, name: 'Your location' }),
+    (pos) => {
+      const pl = { lat: +pos.coords.latitude.toFixed(3), lng: +pos.coords.longitude.toFixed(3), zone: DEVICE_ZONE, name: 'Your location' };
+      setPlace(pl);
+      nameHere(pl);
+    },
     () => say('Location was not shared, so nothing changed. Search for your city instead.'));
 }
 const openLocation = () => { go('settings', 'location'); $('search').focus(); };
