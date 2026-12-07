@@ -353,7 +353,7 @@ function setHijri(nowMin) {
   today.full = h ? `${today.long} · ${h}` : today.long;
   return true;
 }
-const REACH = { ar: 'اللَّهُمَّ بَلِّغْنَا رَمَضَانَ', tr: 'Allāhumma ballighnā Ramaḍān', en: 'O Allah, let us reach Ramadan', ref: 'A dua to make before Ramadan' };
+const REACH = { ar: 'اللَّهُمَّ بَلِّغْنَا رَمَضَانَ', tr: 'Allāhumma ballighnā Ramaḍān', en: 'O Allah, let us reach Ramadan' };
 // Eid salah times (Settings, Adhan and alerts, Eid salah), in minutes; the Eid card shows from the last ten days of Ramadan to Eid
 const eidTimes = () => settings.alerts.eid.times.map(parseHM).filter(v => v != null);
 const eidSeason = () => today.rday >= 20 || today.shawwal === 1;
