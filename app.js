@@ -1,6 +1,6 @@
 import PrayTimes from './lib/PrayTimes.js';
 import { CalculationMethods } from './lib/CalculationMethods.js';
-import { parseAddress, addressOf, SETTINGS_SUBS, MASJIDS, NEAR_MILES, nearestMasjid, bellState, pastKeys, cleanKhutbahTimes, khutbahsBefore, wallMs, safeToReload, PRAYERS, NAMES, DIM_NAMES, isNight, dimLevel, hijri, hijriNow, hijriParts, ramadan, ramadanSeason, ramadanText, fastNext, shawwalDay, eidNext, cleanTune, parseHM, iqamaAt, fmt, nextEvent, fridayRows, km, alertsBetween, cleanStep, cardWindow, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, progressOf, prevEventAt, countDay } from './logic.js';
+import { parseAddress, addressOf, SETTINGS_SUBS, MASJIDS, NEAR_MILES, nearestMasjid, bellState, pastKeys, cleanKhutbahTimes, khutbahsBefore, wallMs, safeToReload, PRAYERS, NAMES, DIM_NAMES, isNight, dimLevel, hijri, hijriNow, hijriParts, ramadan, ramadanSeason, ramadanText, fastNext, shawwalDay, eidNext, cleanTune, parseHM, iqamaAt, fmt, nextEvent, fridayRows, km, alertsBetween, alertMoments, cleanStep, cardWindow, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, progressOf, prevEventAt, countDay } from './logic.js';
 import { updateSky, mountSky, redrawSky } from './sky.js';
 import { CLOCKS, renderClock, renderTimes, AR, AR_JUM } from './clocks.js';
 import { animate, swap, fade, rows, lift, turn } from './motion.js';
@@ -153,7 +153,9 @@ function cleanAlert(key, a) {
 }
 const savedAlerts = settings.alerts && typeof settings.alerts === 'object' ? settings.alerts : {};
 settings.alerts = Object.fromEntries(ALERT_KEYS.map(k => [k, cleanAlert(k, savedAlerts[k])]));
-const save = () => { try { localStorage.setItem('iqama-settings', JSON.stringify(settings)); } catch (e) {} };
+let appPush = 0; // the hand-over to the Android app, after the settings stop changing
+const queueAlarms = () => { clearTimeout(appPush); appPush = setTimeout(pushAlarms, 500); };
+const save = () => { try { localStorage.setItem('iqama-settings', JSON.stringify(settings)); } catch (e) {} queueAlarms(); };
 // The first-run tour (tour.js): flagged on a brand-new visitor's first load, shown once they have answered "where are you?"
 // and are on Today; existing devices never get it by surprise. "Take the tour again" (About, the guide's #tour link) runs it any time.
 const TOUR_KEY = 'iqama-tour';
@@ -420,6 +422,7 @@ function loadDay(c) {
   setHijri(c.sec / 60);
   renderDay();
   renderWeather();
+  queueAlarms();
 }
 
 const jumuahMins = () => (masjidTimes() ? [...new Set(masjid.jumuah.map(parseHM).filter(v => v != null))].sort((a, b) => a - b) : []);
@@ -1152,12 +1155,43 @@ function fire({ kind, key, type, min, n, of }) {
   if (settings.muted) return note('skipped, alerts are off');
   const text = kind === 'adhan' && key === 'maghrib' && today.fast ? 'Time for Maghrib and Iftar.' : MESSAGES[kind](name, min, key, { n, of });
   say(text);
+  if (window.IqamaApp) return note('message shown, the app plays the sound'); // the app rings it, page open or not
   if (document.hidden) notify(text);
   note('message shown'); // play() adds what became of the sound
   // a recording takes over whatever is playing; a short sound waits its turn rather than cut an adhan off
   if (type === 'adhan') play(key === 'fajr' ? settings.fajrAdhan : settings.adhan, label);
   else if (RECORDINGS[type]) play(type, label);
   else if (type === 'beep' || type === 'bismillah') { if (!playing()) play(type, label); else note('message shown, sound skipped because another sound was playing'); }
+}
+
+// The Android app rings alerts with the page closed. It gets the next 7 days of alert moments, worked out here so iqama,
+// Jumu'ah, Suhoor and Eid follow the same rules as the page, plus what it needs to go on with the adhan and "before adhan"
+// alerts by itself after that (carry), should the app stay closed. In a browser there is no window.IqamaApp and nothing happens.
+const APP_DAYS = 7;
+function pushAlarms() {
+  if (!window.IqamaApp || !today) return;
+  const on = placeKnown() && !settings.muted, { lat, lng, zone } = place(), now = Date.now(), events = [];
+  const sound = (a) => a.type === 'adhan' ? (a.key === 'fajr' ? settings.fajrAdhan : settings.adhan) : a.type === 'message' ? null : a.type;
+  const text = (a, fast) => a.kind === 'adhan' && a.key === 'maghrib' && fast ? 'Time for Maghrib and Iftar.' : MESSAGES[a.kind](alertName(a.key), a.min, a.key, a);
+  const many = (key, mins) => mins.map((at, j) => ({ key, adhan: at, iqama: null, ...(mins.length > 1 ? { n: j + 1, of: mins.length } : {}) }));
+  for (let i = 0; on && i < APP_DAYS; i++) {
+    const t = new Date(Date.UTC(today.y, today.m - 1, today.d + i)), y = t.getUTCFullYear(), m = t.getUTCMonth() + 1, d = t.getUTCDate();
+    const rows = dayTimes(y, m, d).rows; // the same rows as alertRows(), for that date
+    const fast = settings.ramadan && !!ramadan(y, m, d, settings.hijriShift)?.day;
+    const list = t.getUTCDay() === 5 ? khutbahsBefore([...shownJumuah()].sort((a, b) => a - b), rows.find(r => r.key === 'asr')?.adhan) : [];
+    const eid = settings.ramadan && shawwalDay(y, m, d, settings.hijriShift) === 1 ? eidTimes() : [];
+    const all = [...(fast ? [{ key: 'suhoor', adhan: rows[0].adhan - imsakMin(), iqama: null }] : []), ...rows, ...many('jumuah', list), ...many('eid', eid)];
+    for (const a of alertMoments(all, settings.alerts)) {
+      const at = wallMs(y, m, d, a.sec / 60, zone);
+      if (at > now) events.push({ at, text: text(a, fast), sound: sound(a) });
+    }
+  }
+  // each prayer's adhan and "before adhan" steps, as minutes from its adhan; iqama needs the masjid's times, so it waits for the page
+  const steps = on ? alertMoments(PRAYERS.map(key => ({ key, adhan: 0, iqama: null })), settings.alerts).map(a => ({ key: a.key, offset: a.sec / 60, text: text(a, false), sound: sound(a) })) : [];
+  const end = new Date(Date.UTC(today.y, today.m - 1, today.d + APP_DAYS)).toISOString().slice(0, 10);
+  try {
+    window.IqamaApp.setAlarms(JSON.stringify({ v: 1, events, carry: { from: end, method: settings.method, hanafi: settings.asr === 'Hanafi', lat, lng, zone, tune: settings.tune, steps } }));
+  } catch (e) {}
 }
 
 // Your own iqama times; the first choice is the nearby masjid's time, and "Not set" away from every masjid on the list
