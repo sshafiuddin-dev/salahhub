@@ -330,12 +330,12 @@ export function cleanStep(s, def, sounds, withMin) {
   return out;
 }
 const stepType = (s) => (typeof s === 'string' ? s : s && s.on !== false ? s.type : 'off');
-export function alertsBetween(rows, cfg, fromSec, toSec) {
+// Every alert moment of a day's rows, in seconds after midnight: { sec, kind, key, type, min?, n?, of? }; silent steps left out
+export function alertMoments(rows, cfg) {
   const out = [];
   const add = (min, kind, key, type, mins, r) => {
-    const s = min * 60;
     // a row that is one of several khutbahs says which, so the message can too
-    if (type && type !== 'off' && fromSec < s && s <= toSec && toSec - s < 90) out.push({ kind, key, type, min: mins, ...(r?.of > 1 ? { n: r.n, of: r.of } : {}) });
+    if (type && type !== 'off') out.push({ sec: min * 60, kind, key, type, min: mins, ...(r?.of > 1 ? { n: r.n, of: r.of } : {}) });
   };
   for (const r of rows) {
     const c = cfg[r.key];
@@ -346,6 +346,8 @@ export function alertsBetween(rows, cfg, fromSec, toSec) {
   }
   return out;
 }
+export const alertsBetween = (rows, cfg, fromSec, toSec) =>
+  alertMoments(rows, cfg).filter(a => fromSec < a.sec && a.sec <= toSec && toSec - a.sec < 90).map(({ sec, ...a }) => a);
 
 export const uvLevel = (u) => u < 3 ? 'low' : u < 6 ? 'moderate' : u < 8 ? 'high' : u < 11 ? 'very high' : 'extreme';
 export const aqiLevel = (a) => a <= 50 ? 'good' : a <= 100 ? 'moderate' : a <= 150 ? 'unhealthy for sensitive groups' : a <= 200 ? 'unhealthy' : a <= 300 ? 'very unhealthy' : 'hazardous';

@@ -8,7 +8,7 @@ import { where as whereFrom, handle as whereHandle } from '../functions/api/wher
 import { nameFrom, handle as placeHandle, NOMINATIM } from '../functions/api/place.js';
 import { HISN, HISN_CATS } from '../hisn.js';
 import { normalizeItem, normalizeChapter, check, parseLoose, repairJson, parseChapterJson } from './fetch-hisn.mjs';
-import { parseAddress, addressOf, MASJIDS, NEAR_MILES, NEAR_KM, nearestMasjid, wallMs, safeToReload, PRAYERS, cardWindow, fridayRows, outlook, dayName, parseHM, iqamaAt, fmt, fmtSpan, nextEvent, km, alertsBetween, cleanStep, weatherKind, dayKind, uvLevel, aqiLevel, compass, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, cleanKhutbahTimes, pastKeys, prevEventAt, progressOf, bellState } from '../logic.js';
+import { parseAddress, addressOf, MASJIDS, NEAR_MILES, NEAR_KM, nearestMasjid, wallMs, safeToReload, PRAYERS, cardWindow, fridayRows, outlook, dayName, parseHM, iqamaAt, fmt, fmtSpan, nextEvent, km, alertsBetween, alertMoments, cleanStep, weatherKind, dayKind, uvLevel, aqiLevel, compass, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, cleanKhutbahTimes, pastKeys, prevEventAt, progressOf, bellState } from '../logic.js';
 
 // Page parser, against markup shaped like iscj.org's prayer times block
 const page = `<nav>Fajr Institute</nav><style>.x{}</style><div><span>Fajr</span><b>5:12 AM</b><i>Iqama</i> 5:45</div>
@@ -330,6 +330,10 @@ assert.deepEqual(tick(dhuhr, { dhuhr: { ...cfg.dhuhr, on: false } }, 700), [], '
 assert.deepEqual(tick(dhuhr, { dhuhr: { ...cfg.dhuhr, adhan: 'off' } }, 700), [], 'alert type off');
 assert.deepEqual(tick([{ key: 'isha', adhan: 1100, iqama: null }], { isha: cfg.dhuhr }, 1095), [], 'no iqama alert without an iqama time');
 assert.deepEqual(tick(dhuhr, {}, 690), [], 'no settings for the prayer');
+// Every moment of a day at once, for the Android app's alarms: seconds after midnight, silent steps left out
+assert.deepEqual(alertMoments(dhuhr, cfg).map(a => [a.sec / 60, a.kind, a.type]), [[700, 'adhan', 'adhan'], [690, 'before', 'beep'], [715, 'iqama', 'message']]);
+assert.deepEqual(alertMoments([{ key: 'dhuhr', adhan: 0, iqama: null }], cfg).map(a => a.sec / 60), [0, -10], 'as offsets from the adhan, no iqama');
+assert.deepEqual(alertMoments(dhuhr, { dhuhr: { ...cfg.dhuhr, adhan: 'off' } }).map(a => a.kind), ['before', 'iqama']);
 // Jumu'ah: only a "before" alert, keyed like any other row
 assert.deepEqual(tick([{ key: 'jumuah', adhan: 720, iqama: null }], { jumuah: { on: true, before: { type: 'message', min: 15 } } }, 705), [{ kind: 'before', key: 'jumuah', type: 'message', min: 15 }]);
 
