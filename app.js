@@ -153,7 +153,7 @@ function cleanAlert(key, a) {
 }
 const savedAlerts = settings.alerts && typeof settings.alerts === 'object' ? settings.alerts : {};
 settings.alerts = Object.fromEntries(ALERT_KEYS.map(k => [k, cleanAlert(k, savedAlerts[k])]));
-let appPush = 0; // the hand-over to the Android app, after the settings stop changing
+let appPush = 0, appTook = false; // the hand-over to the Android app, after the settings stop changing; appTook: it has worked
 const queueAlarms = () => { clearTimeout(appPush); appPush = setTimeout(pushAlarms, 500); };
 const save = () => { try { localStorage.setItem('iqama-settings', JSON.stringify(settings)); } catch (e) {} queueAlarms(); };
 // The first-run tour (tour.js): flagged on a brand-new visitor's first load, shown once they have answered "where are you?"
@@ -1155,7 +1155,7 @@ function fire({ kind, key, type, min, n, of }) {
   if (settings.muted) return note('skipped, alerts are off');
   const text = kind === 'adhan' && key === 'maghrib' && today.fast ? 'Time for Maghrib and Iftar.' : MESSAGES[kind](name, min, key, { n, of });
   say(text);
-  if (window.IqamaApp) return note('message shown, the app plays the sound'); // the app rings it, page open or not
+  if (appTook) return note('message shown, the app plays the sound'); // the app rings it, page open or not
   if (document.hidden) notify(text);
   note('message shown'); // play() adds what became of the sound
   // a recording takes over whatever is playing; a short sound waits its turn rather than cut an adhan off
@@ -1191,7 +1191,8 @@ function pushAlarms() {
   const end = new Date(Date.UTC(today.y, today.m - 1, today.d + APP_DAYS)).toISOString().slice(0, 10);
   try {
     window.IqamaApp.setAlarms(JSON.stringify({ v: 1, events, carry: { from: end, method: settings.method, hanafi: settings.asr === 'Hanafi', lat, lng, zone, tune: settings.tune, steps } }));
-  } catch (e) {}
+    appTook = true;
+  } catch (e) { appTook = false; } // the app did not take them: the page rings its alerts itself, as in a browser
 }
 
 // Your own iqama times; the first choice is the nearby masjid's time, and "Not set" away from every masjid on the list
