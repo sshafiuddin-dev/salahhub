@@ -238,8 +238,12 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 .rm-ic { display: inline-block; width: 1em; height: 1em; vertical-align: -.12em; margin-right: .3em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
 .rm-ar { font-family: var(--ar); margin-left: .35em; }
 .topbar .iq-rdua { font: 400 .95em/1.45 var(--display); }
-.rm-dua-ar { font: 400 1.25em/1.3 var(--ar); margin-right: .5rem; }
-.rm-dua-tr { font-style: italic; }
+/* The dua is three lines, one under the other: Arabic larger, then the transliteration and the translation smaller */
+.rm-dua-ar, .rm-dua-tr, .rm-dua-en { display: block; }
+.rm-dua-ar { font: 400 1.5em/1.5 var(--ar); text-align: left; } /* the line is right-to-left; left-aligned it sits under the date with the other two */
+.rm-dua-tr { font-style: italic; font-size: .85em; }
+.rm-dua-en { font-size: .85em; }
+.rm-dua-sep { display: none; }
 .iq-rdua [hidden] { display: none; }
 .rm-dua-src { display: inline-block; margin-left: .6rem; font: 500 .75rem/1 var(--body); opacity: .7; }
 @media (max-width: 48rem) { .rm-dua-src { display: block; margin: .2rem 0 0; } }
