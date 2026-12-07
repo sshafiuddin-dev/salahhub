@@ -5,6 +5,7 @@ import { handle } from '../functions/api/iqama.js';
 import { handle as alertsHandle, pick as pickAlerts } from '../functions/api/alerts.js';
 import { handle as feedbackHandle } from '../functions/api/feedback.js';
 import { where as whereFrom, handle as whereHandle } from '../functions/api/where.js';
+import { nameFrom, handle as placeHandle, NOMINATIM } from '../functions/api/place.js';
 import { HISN, HISN_CATS } from '../hisn.js';
 import { normalizeItem, normalizeChapter, check, parseLoose, repairJson, parseChapterJson } from './fetch-hisn.mjs';
 import { parseAddress, addressOf, MASJIDS, NEAR_MILES, NEAR_KM, nearestMasjid, wallMs, safeToReload, PRAYERS, cardWindow, fridayRows, outlook, dayName, parseHM, iqamaAt, fmt, fmtSpan, nextEvent, km, alertsBetween, cleanStep, weatherKind, dayKind, uvLevel, aqiLevel, compass, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, cleanKhutbahTimes, pastKeys, prevEventAt, progressOf, bellState } from '../logic.js';
@@ -294,6 +295,28 @@ assert.equal(whereFrom(undefined), null, 'run without Cloudflare: no guess');
 assert.equal(whereFrom({ latitude: '0', longitude: '0' }), null, 'a null island guess is no guess');
 assert.equal((await whereHandle({ cf: undefined })).status, 404);
 { const r = await whereHandle({ cf: { latitude: '40.5', longitude: '-74.4', city: 'Edison' } }); assert.equal(r.status, 200); assert.match(r.headers.get('cache-control'), /no-store/, 'the guess is never cached by the server'); }
+
+// Place name for a GPS fix (/api/place): town and region from Nominatim, position rounded and cached, bad input refused
+assert.equal(nameFrom({ town: 'Monmouth Junction', state: 'New Jersey', country: 'United States' }), 'Monmouth Junction, New Jersey');
+assert.equal(nameFrom({ city: 'London', country: 'United Kingdom' }), 'London, United Kingdom', 'no region: the country');
+assert.equal(nameFrom({ state: 'New Jersey' }), null, 'a region alone names no place');
+assert.equal(nameFrom(null), null);
+{
+  const store = new Map();
+  const cache = { match: async (k) => { const v = store.get(k.url); return v ? new Response(v) : undefined; }, put: async (k, r) => { store.set(k.url, await r.text()); } };
+  const asked = [];
+  const nom = async (u, o) => { asked.push([u, o]); return new Response(JSON.stringify({ address: { town: 'Monmouth Junction', state: 'New Jersey' } })); };
+  const ask = async (q, get = nom) => { const r = await placeHandle('https://x.test/api/place' + q, cache, get); return [r.status, await r.json()]; };
+  assert.deepEqual(await ask('?lat=40.3712&lng=-74.5231'), [200, { name: 'Monmouth Junction, New Jersey' }]);
+  assert.ok(asked[0][0].startsWith(NOMINATIM) && asked[0][0].includes('lat=40.37&lon=-74.52'), 'Nominatim gets the position rounded to 2 decimals');
+  assert.ok(asked[0][1].headers['user-agent'].includes('iqama'), 'Nominatim gets a named User-Agent');
+  assert.deepEqual(await ask('?lat=40.3749&lng=-74.5199'), [200, { name: 'Monmouth Junction, New Jersey' }]);
+  assert.equal(asked.length, 1, 'a second fix in the same square comes from the cache');
+  assert.equal((await ask('?lat=abc&lng=1'))[0], 400); assert.equal((await ask('?lat=91&lng=1'))[0], 400); assert.equal((await ask(''))[0], 400);
+  assert.equal((await ask('?lat=10&lng=10', async () => new Response(JSON.stringify({ address: {} }))))[0], 404, 'open sea: no name');
+  assert.equal((await ask('?lat=11&lng=11', async () => { throw new Error('offline'); }))[0], 502);
+  assert.equal((await ask('?lat=12&lng=12', async () => new Response('x', { status: 429 })))[0], 502, 'rate-limited: no name, nothing cached');
+}
 
 // Per-prayer alerts: Dhuhr adhan 11:40, iqama 12:00; adhan recording, beep 10 min before adhan, message 5 min before iqama
 const dhuhr = [{ key: 'dhuhr', adhan: 700, iqama: 720 }];
