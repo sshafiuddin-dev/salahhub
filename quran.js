@@ -424,6 +424,18 @@ export function initQuran({ say, stopOthers }) {
     on('seekbackward', (d) => seekBy(-(d.seekOffset || 10))); on('seekforward', (d) => seekBy(d.seekOffset || 10));
     on('seekto', (d) => { if (Number.isFinite(d.seekTime)) audio.currentTime = d.seekTime; });
   }
+  // In the Android app, WebView does not pass navigator.mediaSession on to the phone: tell the app what is playing, for
+  // its notification and lock screen, and take its buttons through window.iqamaMedia (set up at the end).
+  function appMedia() {
+    const app = window.IqamaApp;
+    if (!app || typeof app.media !== 'function') return; // a browser, or an app from before this
+    const at = (v) => (Number.isFinite(v) ? v : 0);
+    try {
+      app.media(JSON.stringify(cur ? { state: active() ? 'playing' : 'paused', title: cur.label, artist: cur.sub,
+        position: at(audio.currentTime), duration: at(audio.duration), rate: audio.playbackRate || 1 } : { state: 'none' }));
+    } catch (e) {}
+  }
+  for (const ev of ['seeked', 'durationchange', 'ratechange']) audio.addEventListener(ev, appMedia);
 
   // ---- Painting the player (the docked bar and the now-playing screen share every control) ----
   const all = (sel) => document.querySelectorAll(`#qp-player ${sel}, #qp-now ${sel}`);
@@ -457,6 +469,7 @@ export function initQuran({ say, stopOthers }) {
     all('[data-q="rate"]').forEach(el => { el.firstElementChild.textContent = `${store.rate}×`; el.setAttribute('aria-label', `Playback speed ${store.rate}×`); });
     markRows();
     if ('mediaSession' in navigator) try { navigator.mediaSession.playbackState = playing ? 'playing' : 'paused'; } catch (e) {}
+    appMedia();
   }
   // The row of whatever is playing shows moving bars in place of its number
   function markRows() {
@@ -1313,7 +1326,7 @@ export function initQuran({ say, stopOthers }) {
   if (cur) player.hidden = false;
   paint(); paintTime();
 
-  return {
+  const api = {
     isPlaying: active, // waiting for a dropped connection counts, so the app does not reload itself in the middle
 
     // Another sound (an adhan, an alert, an adhkar recording) is about to play: step aside, and remember to come back
@@ -1337,4 +1350,9 @@ export function initQuran({ say, stopOthers }) {
       }).catch(() => say('The Quran list could not load. Check the connection.'));
     },
   };
+  // The Android app's buttons (notification, lock screen, headset) and its alerts: the same handlers as the browser's
+  const appCmd = { play: () => { if (!active()) togglePlay(); }, pause, next: () => step(1), prev: () => step(-1),
+    seek: (t) => { if (Number.isFinite(t)) audio.currentTime = t; }, interrupt: api.interrupt, resume: api.resume };
+  window.iqamaMedia = (name, arg) => { if (Object.hasOwn(appCmd, name)) appCmd[name](arg); };
+  return api;
 }
