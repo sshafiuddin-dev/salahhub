@@ -1,6 +1,6 @@
 import PrayTimes from './lib/PrayTimes.js';
 import { CalculationMethods } from './lib/CalculationMethods.js';
-import { parseAddress, addressOf, SETTINGS_SUBS, MASJIDS, NEAR_MILES, nearestMasjid, bellState, pastKeys, cleanKhutbahTimes, khutbahsBefore, wallMs, safeToReload, PRAYERS, NAMES, DIM_NAMES, isNight, dimLevel, hijri, hijriNow, hijriParts, ramadan, ramadanSeason, ramadanText, fastNext, shawwalDay, eidNext, cleanTune, parseHM, iqamaAt, fmt, nextEvent, fridayRows, km, alertsBetween, alertMoments, cleanStep, cardWindow, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, progressOf, prevEventAt, countDay } from './logic.js';
+import { parseAddress, addressOf, SETTINGS_SUBS, MASJIDS, NEAR_MILES, nearestMasjid, bellState, pastKeys, cleanKhutbahTimes, khutbahsBefore, wallMs, safeToReload, PRAYERS, NAMES, DIM_NAMES, isNight, dimLevel, hijri, hijriNow, hijriParts, ramadan, ramadanSeason, ramadanText, fastNext, shawwalDay, eidNext, cleanTune, parseHM, iqamaAt, fmt, nextEvent, fridayRows, km, alertsBetween, alertMoments, cleanStep, cardWindow, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, WEATHER_WORDS, progressOf, prevEventAt, countDay } from './logic.js';
 import { updateSky, mountSky, redrawSky } from './sky.js';
 import { CLOCKS, renderClock, renderTimes, AR, AR_JUM } from './clocks.js';
 import { animate, swap, fade, rows, lift, turn } from './motion.js';
@@ -12,7 +12,8 @@ import { fetchWeather, fetchAlerts, weatherHtml } from './weather.js';
 import { showQibla, hideQibla, initQibla } from './qibla.js';
 import { showRamadan, initRamadan } from './ramadan.js';
 import { SETS, AUDIO, pickSet, fillSets, hadithDay } from './adhkar.js';
-import { EID } from './ramadan-texts.js';
+import { EID, HADITH } from './ramadan-texts.js';
+import { nawawiOfDay } from './nawawi.js';
 import { HISN, HISN_CATS, hisnUrl } from './hisn.js';
 import { initQuran } from './quran.js';
 import { initFeedback } from './feedback.js';
@@ -1168,6 +1169,20 @@ function fire({ kind, key, type, min, n, of }) {
 // Jumu'ah, Suhoor and Eid follow the same rules as the page, plus what it needs to go on with the adhan and "before adhan"
 // alerts by itself after that (carry), should the app stay closed. In a browser there is no window.IqamaApp and nothing happens.
 const APP_DAYS = 7;
+// The widget's two cards for a date: the dua for today (as the page picks it) and the hadith of the day, Ramadan's for
+// that day of Ramadan, else an-Nawawi's in turn. The dua waits for the Hisn al-Muslim text to load (queueAlarms then).
+function cardsFor(y, m, d) {
+  const duas = SETS.general.items, dua = duas[Math.floor(Date.UTC(y, m - 1, d) / 864e5) % duas.length];
+  const rd = settings.ramadan ? ramadan(y, m, d, settings.hijriShift)?.day : 0, h = (rd && HADITH[rd - 1]) || nawawiOfDay(y, m, d);
+  return [...(dua?.ar ? [{ kind: 'Dua for today', ar: dua.ar, en: dua.en, src: dua.src }] : []), { kind: 'Hadith of the day', ar: h.ar, en: h.en, src: h.ref }];
+}
+// The Ramadan widget: the date Ramadan starts (or started), so it counts by itself, and the dua to reach it
+function ramadanFor() {
+  const r = today.ramadan;
+  if (!r) return null; // Ramadan features off, or no Islamic calendar in this WebView
+  const start = new Date(Date.UTC(today.y, today.m - 1, today.d + (r.day ? 1 - r.day : r.days))).toISOString().slice(0, 10);
+  return { start, dua: { ar: REACH.ar, tr: REACH.tr, en: REACH.en } };
+}
 function pushAlarms() {
   if (!window.IqamaApp || !today) return;
   const on = placeKnown() && !settings.muted, { lat, lng, zone } = place(), now = Date.now(), events = [];
@@ -1181,7 +1196,7 @@ function pushAlarms() {
     const ms = (min) => (min == null ? null : wallMs(y, m, d, min, zone));
     days.push({ label: t.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }),
       rows: fridayRows(rows, t.getUTCDay() === 5 ? 'Fri' : '', shownJumuah()).map(r => ({ name: r.jumuah ? 'Jumu’ah' : NAMES[r.key],
-        adhan: ms(r.adhan), iqama: ms(r.iqama), a: fmt(r.adhan), i: r.iqama == null ? '' : fmt(r.iqama) })) });
+        adhan: ms(r.adhan), iqama: ms(r.iqama), a: fmt(r.adhan), i: r.iqama == null ? '' : fmt(r.iqama) })), cards: cardsFor(y, m, d) });
     if (!on) continue;
     const fast = settings.ramadan && !!ramadan(y, m, d, settings.hijriShift)?.day;
     const list = t.getUTCDay() === 5 ? khutbahsBefore([...shownJumuah()].sort((a, b) => a - b), rows.find(r => r.key === 'asr')?.adhan) : [];
@@ -1196,7 +1211,7 @@ function pushAlarms() {
   const steps = on ? alertMoments(PRAYERS.map(key => ({ key, adhan: 0, iqama: null })), settings.alerts).map(a => ({ key: a.key, offset: a.sec / 60, text: text(a, false), sound: sound(a) })) : [];
   const end = new Date(Date.UTC(today.y, today.m - 1, today.d + APP_DAYS)).toISOString().slice(0, 10);
   try {
-    window.IqamaApp.setAlarms(JSON.stringify({ v: 1, events, days, carry: { from: end, method: settings.method, hanafi: settings.asr === 'Hanafi', lat, lng, zone, tune: settings.tune, steps } }));
+    window.IqamaApp.setAlarms(JSON.stringify({ v: 1, events, days, ramadan: ramadanFor(), weather: { units: settings.units, words: WEATHER_WORDS, now: wxNow() }, carry: { from: end, method: settings.method, hanafi: settings.asr === 'Hanafi', lat, lng, zone, tune: settings.tune, steps } }));
     appTook = true;
   } catch (e) { appTook = false; } // the app did not take them: the page rings its alerts itself, as in a browser
 }
@@ -2086,7 +2101,7 @@ async function sync(fresh, newDay) {
   lastSync = Date.now();
   const wantIqama = fresh || newDay || lastSync - lastIqama > IQAMA_EVERY;
   // the Home screen's duas are entries of Hisn al-Muslim, read from the Adhkar tab's file; asked again until it has loaded once
-  if (!SETS.adhan.items[0].ar) loadHisnText().then(fillSets).then(() => { dkSig = ''; tick(); }).catch((e) => console.warn('IqamaHub: adhkar text failed', e));
+  if (!SETS.adhan.items[0].ar) loadHisnText().then(fillSets).then(() => { dkSig = ''; tick(); queueAlarms(); }).catch((e) => console.warn('IqamaHub: adhkar text failed', e));
   const [live] = await Promise.all([wantIqama ? loadIqama(fresh) : null, loadWeather()]);
   if (wantIqama && live) lastIqama = lastSync;
   if (wantIqama) { syncFailed = !live; if (live) syncedAt = lastSync; }

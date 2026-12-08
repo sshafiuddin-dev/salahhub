@@ -388,6 +388,9 @@ export function dayKind(code, snowfall, rain) {
   return snowfall / 10 >= rain ? base : weatherKind(63);
 }
 
+// The same labels by code, lower case, for the Android app's widget, which fetches the weather itself between visits
+export const WEATHER_WORDS = Object.fromEntries(WEATHER.flatMap(([codes, , label]) => codes.map(c => [c, label.toLowerCase()])));
+
 export function weatherKind(code) {
   const hit = WEATHER.find(([codes]) => codes.includes(code));
   return hit ? { kind: hit[1], label: hit[2] } : { kind: 'plain', label: '' };
