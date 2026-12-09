@@ -1,6 +1,6 @@
 import PrayTimes from './lib/PrayTimes.js';
 import { CalculationMethods } from './lib/CalculationMethods.js';
-import { parseAddress, addressOf, SETTINGS_SUBS, MASJIDS, NEAR_MILES, nearestMasjid, bellState, pastKeys, cleanKhutbahTimes, khutbahsBefore, wallMs, safeToReload, PRAYERS, NAMES, DIM_NAMES, isNight, dimLevel, hijri, hijriNow, hijriParts, ramadan, ramadanSeason, ramadanText, fastNext, shawwalDay, eidNext, cleanTune, parseHM, iqamaAt, fmt, nextEvent, fridayRows, km, alertsBetween, alertMoments, cleanStep, cardWindow, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, WEATHER_WORDS, progressOf, prevEventAt, countDay } from './logic.js';
+import { parseAddress, addressOf, SETTINGS_SUBS, MASJIDS, NEAR_MILES, nearestMasjid, bellState, pastKeys, cleanKhutbahTimes, khutbahsBefore, wallMs, safeToReload, cleanSilence, silenceWindows, PRAYERS, NAMES, DIM_NAMES, isNight, dimLevel, hijri, hijriNow, hijriParts, ramadan, ramadanSeason, ramadanText, fastNext, shawwalDay, eidNext, cleanTune, parseHM, iqamaAt, fmt, nextEvent, fridayRows, km, alertsBetween, alertMoments, cleanStep, cardWindow, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, WEATHER_WORDS, progressOf, prevEventAt, countDay } from './logic.js';
 import { updateSky, mountSky, redrawSky } from './sky.js';
 import { CLOCKS, renderClock, renderTimes, AR, AR_JUM } from './clocks.js';
 import { animate, swap, fade, rows, lift, turn } from './motion.js';
@@ -138,6 +138,7 @@ if (!['s', 'm', 'l'].includes(settings.arSize)) settings.arSize = DEFAULTS.arSiz
 settings.awake = settings.awake === true;
 if (!['rest', 'duas'].includes(settings.dxCard)) settings.dxCard = DEFAULTS.dxCard;
 if (!['auto', 'times', 'full'].includes(settings.dxLayout)) settings.dxLayout = DEFAULTS.dxLayout;
+settings.silence = cleanSilence(settings.silence); // Silence the phone for salah: off unless chosen
 
 // Alerts for each prayer and for Jumu'ah
 const blankAlert = (key) => key === 'suhoor' ? { on: false, before: { on: true, type: 'beep', min: 15 } }
@@ -1096,6 +1097,35 @@ function syncCard(k) {
   });
   $(`al-${k}-sum`).textContent = alertSummary(k, a);
 }
+// Silence the phone for salah (Settings, Adhan and alerts): the Android app quiets the phone (Silence.kt) at the times
+// pushAlarms() hands over. Only an app new enough to do it shows the controls.
+const silApp = () => typeof window.IqamaApp?.silenceAccess === 'function';
+function syncSilence() {
+  $('sil-group').hidden = !silApp();
+  if (!silApp()) return;
+  const s = settings.silence;
+  $('sil-on').checked = s.on;
+  $('sil-more').hidden = !s.on;
+  $('sil-mode').value = s.mode;
+  for (const k of ['before', 'after', 'jumuah']) $(`sil-${k}`).value = s[k];
+  document.querySelectorAll('[data-sil]').forEach(i => { i.checked = s.prayers[i.dataset.sil]; });
+  let ok = true;
+  try { ok = s.mode === 'vibrate' || window.IqamaApp.silenceAccess(); } catch (e) {}
+  $('sil-access').hidden = !s.on || ok; // Silent and Do Not Disturb need Android's Do Not Disturb access
+}
+$('sil-group').addEventListener('change', (e) => {
+  const s = { ...settings.silence, prayers: { ...settings.silence.prayers } }, t = e.target;
+  if (t.id === 'sil-on') s.on = t.checked;
+  else if (t.id === 'sil-mode') s.mode = t.value;
+  else if (t.dataset.sil) s.prayers[t.dataset.sil] = t.checked;
+  else if (t.id?.startsWith('sil-')) s[t.id.slice(4)] = t.value;
+  settings.silence = cleanSilence(s); // out-of-range minutes come back to the nearest allowed
+  save(); syncSilence();
+});
+$('sil-ask').addEventListener('click', () => { try { window.IqamaApp.askSilenceAccess(); } catch (e) {} });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncSilence(); }); // back from Android's access screen
+['sil-before', 'sil-after', 'sil-jumuah'].forEach(id => stepper($(id)));
+syncSilence();
 function buildAlerts() { $('alert-cards').innerHTML = ALERT_KEYS.map(alertCard).join(''); $('alert-cards').querySelectorAll('input[type="number"]').forEach(stepper); ALERT_KEYS.forEach(syncCard); jumuahNote(); }
 function jumuahNote() {
   const el = $('al-jumuah-note');
@@ -1208,6 +1238,7 @@ function pushAlarms() {
   const text = (a, fast) => a.kind === 'adhan' && a.key === 'maghrib' && fast ? 'Time for Maghrib and Iftar.' : MESSAGES[a.kind](alertName(a.key), a.min, a.key, a);
   const many = (key, mins) => mins.map((at, j) => ({ key, adhan: at, iqama: null, ...(mins.length > 1 ? { n: j + 1, of: mins.length } : {}) }));
   const days = []; // the home-screen widgets: each day's prayers as the page shows them (Jumu'ah on Fridays), muted or not
+  const quiet = []; // when the app quiets the phone for salah, whether alerts are on or not
   for (let i = 0; placeKnown() && i < APP_DAYS; i++) {
     const t = new Date(Date.UTC(today.y, today.m - 1, today.d + i)), y = t.getUTCFullYear(), m = t.getUTCMonth() + 1, d = t.getUTCDate();
     const rows = dayTimes(y, m, d).rows; // the same rows as alertRows(), for that date
@@ -1215,6 +1246,7 @@ function pushAlarms() {
     days.push({ label: t.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }),
       rows: fridayRows(rows, t.getUTCDay() === 5 ? 'Fri' : '', shownJumuah()).map(r => ({ name: r.jumuah ? 'Jumu’ah' : NAMES[r.key],
         adhan: ms(r.adhan), iqama: ms(r.iqama), a: fmt(r.adhan), i: r.iqama == null ? '' : fmt(r.iqama) })), cards: cardsFor(y, m, d), rm: rmFor(y, m, d) });
+    for (const [a, b] of silenceWindows(fridayRows(rows, t.getUTCDay() === 5 ? 'Fri' : '', shownJumuah()), settings.silence)) if (ms(b) > now) quiet.push([ms(a), ms(b)]);
     if (!on) continue;
     const fast = settings.ramadan && !!ramadan(y, m, d, settings.hijriShift)?.day;
     const list = t.getUTCDay() === 5 ? khutbahsBefore([...shownJumuah()].sort((a, b) => a - b), rows.find(r => r.key === 'asr')?.adhan) : [];
@@ -1229,7 +1261,7 @@ function pushAlarms() {
   const steps = on ? alertMoments(PRAYERS.map(key => ({ key, adhan: 0, iqama: null })), settings.alerts).map(a => ({ key: a.key, offset: a.sec / 60, text: text(a, false), sound: sound(a) })) : [];
   const end = new Date(Date.UTC(today.y, today.m - 1, today.d + APP_DAYS)).toISOString().slice(0, 10);
   try {
-    window.IqamaApp.setAlarms(JSON.stringify({ v: 1, events, days, ramadan: ramadanFor(), weather: { units: settings.units, words: WEATHER_WORDS, now: wxNow() }, carry: { from: end, method: settings.method, hanafi: settings.asr === 'Hanafi', lat, lng, zone, tune: settings.tune, steps } }));
+    window.IqamaApp.setAlarms(JSON.stringify({ v: 1, events, days, ramadan: ramadanFor(), silence: { mode: settings.silence.mode, windows: quiet }, weather: { units: settings.units, words: WEATHER_WORDS, now: wxNow() }, carry: { from: end, method: settings.method, hanafi: settings.asr === 'Hanafi', lat, lng, zone, tune: settings.tune, steps } }));
     appTook = true;
   } catch (e) { appTook = false; } // the app did not take them: the page rings its alerts itself, as in a browser
 }
