@@ -1197,6 +1197,9 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 :root[data-palette="eink"] .qp-ar, :root[data-palette="contrast"] .qp-ar { display: none; }
 .qp-info { display: grid; justify-items: center; gap: .2rem; text-align: center; }
 .qp-style, .qp-reciter, .qp-next { color: var(--muted); overflow-wrap: anywhere; }
+/* Now playing: the reciter's name with its own favorite heart right after it */
+.qp-by { display: flex; align-items: center; justify-content: center; gap: .1rem; }
+.qp-by .qp-heart:not([aria-pressed="true"]) { color: var(--muted); }
 .qp-next { font-size: .9rem; }
 .qp-next:empty { display: none; }
 .qp-style { font-size: .9rem; }

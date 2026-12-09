@@ -93,9 +93,9 @@ export function initQuran({ say, stopOthers }) {
     // buttons, a row of quieter ones, and the rest (10 seconds back and on, speed, volume) behind ⋯
     + `<div class="qp-card"><div class="qp-cover"><div class="qp-art qp-art-lg" aria-hidden="true"></div>`
     + `<div class="qp-cover-top">${btn('close', 'down', 'Close now playing', 'qp-on-art')}${btn('dismiss', 'close', 'Stop and close the player', 'qp-on-art')}</div>${timeline()}</div>`
-    + `<div class="qp-info"><p class="qp-style"></p><p class="qp-ar" lang="ar" dir="rtl"></p><h2 class="qp-label"></h2><p class="qp-reciter"></p><p class="qp-next"></p><button class="act-tile qp-reroll" type="button" data-q="reroll" hidden aria-label="Play this surah by a different reciter">${icon('swapReciter')}<span>Other reciter</span></button></div>`
+    + `<div class="qp-info"><p class="qp-style"></p><p class="qp-ar" lang="ar" dir="rtl"></p><h2 class="qp-label"></h2><p class="qp-by"><span class="qp-reciter"></span>${btn('fav-reciter', 'heart', 'Add this reciter to favorites', 'qp-heart')}</p><p class="qp-next"></p><button class="act-tile qp-reroll" type="button" data-q="reroll" hidden aria-label="Play this surah by a different reciter">${icon('swapReciter')}<span>Other reciter</span></button></div>`
     + `<div class="qp-btns qp-round">${btn('prev', 'prev', 'Previous surah')}<span class="qp-pring">${btn('toggle', 'play', 'Play', 'qp-play')}${PRING}</span>${btn('next', 'next', 'Next surah')}</div>`
-    + `<div class="qp-more">${btn('fav', 'heart', 'Add this surah to favorites', 'qp-heart', 'Favorite')}${btn('shuffle', 'shuffle', 'Shuffle', '', 'Shuffle')}${btn('repeat', 'repeat', 'Repeat', '', 'Repeat')}`
+    + `<div class="qp-more">${btn('fav', 'heart', 'Add this surah to favorites', 'qp-heart', 'Surah')}${btn('shuffle', 'shuffle', 'Shuffle', '', 'Shuffle')}${btn('repeat', 'repeat', 'Repeat', '', 'Repeat')}`
     + `${btn('add', 'add', 'Add this surah to a playlist', '', 'Add')}<button class="qp-ic" type="button" data-q="extras" aria-expanded="false" aria-controls="qp-extras" aria-label="More controls" title="More controls" data-short="More">${IC.more}</button></div>`
     + `<div class="qp-extras" id="qp-extras" hidden>${btn('back', 'back', 'Back 10 seconds', '', 'Back')}${btn('fwd', 'fwd', 'Forward 10 seconds', '', 'Forward')}`
     + `<button class="qp-ic qp-rate" type="button" data-q="rate" aria-label="Playback speed" title="Playback speed" data-short="Speed"><b class="qp-rate-v">1×</b></button>`
@@ -135,6 +135,7 @@ export function initQuran({ say, stopOthers }) {
       restoreQueue();
       save();
       loadArabic();
+      paint(); // Now playing's reciter heart needs the list
       return cat;
     }).catch((e) => { catP = null; failed = true; console.warn('IqamaHub: Quran list failed', e); throw e; });
   }
@@ -473,6 +474,9 @@ export function initQuran({ say, stopOthers }) {
     all('[data-q="shuffle"]').forEach(el => { el.setAttribute('aria-pressed', String(store.shuffle)); el.title = store.shuffle ? 'Shuffle is on' : 'Shuffle is off'; });
     const fav = !!cur && store.favT.includes(cur.id);
     all('[data-q="fav"]').forEach(el => { el.setAttribute('aria-pressed', String(fav)); el.setAttribute('aria-label', fav ? 'Remove this surah from favorites' : 'Add this surah to favorites'); });
+    const rid = cur ? reciterOf(cur.id) : null, favR = store.favR.includes(rid), rb = now.querySelector('[data-q="fav-reciter"]'), who = now.querySelector('.qp-reciter').textContent;
+    rb.hidden = rid == null; // known once the reciters' list has loaded
+    rb.setAttribute('aria-pressed', String(favR)); rb.setAttribute('aria-label', favR ? `Remove ${who} from favorite reciters` : `Add ${who} to favorite reciters`); rb.title = rb.getAttribute('aria-label');
     all('[data-q="rate"]').forEach(el => { el.firstElementChild.textContent = `${store.rate}×`; el.setAttribute('aria-label', `Playback speed ${store.rate}×`); });
     markRows();
     if ('mediaSession' in navigator) try { navigator.mediaSession.playbackState = playing ? 'playing' : 'paused'; } catch (e) {}
@@ -595,6 +599,7 @@ export function initQuran({ say, stopOthers }) {
     else if (a === 'repeat') { store.repeat = nextRepeat(store.repeat); nextLoop(); save(); paint(); say(`${REPEAT_TEXT[store.repeat]}.`); if (!now.hidden) renderQueue(); }
     else if (a === 'shuffle') { store.shuffle = !store.shuffle; if (q && !q.random) q = reshuffle(q, store.shuffle); save(); paint(); say(store.shuffle ? 'Shuffle is on.' : 'Shuffle is off.'); if (!now.hidden) renderQueue(); }
     else if (a === 'fav') { if (cur) { favTrack(cur.id); love(b); } }
+    else if (a === 'fav-reciter') { const rid = cur ? reciterOf(cur.id) : null; if (rid != null) { favReciter(rid); love(b); } }
     else if (a === 'add') { if (cur) openAdd(cur.id, cur.label); }
     else if (a === 'rate') { store.rate = audio.playbackRate = nextRate(store.rate); save(); paint(); mo.rise(b.firstElementChild, mo.T.dist.xs); } // the new value comes up into place
     else if (a === 'extras') { const x = $('qp-extras'), open = x.hidden; x.hidden = !open; b.setAttribute('aria-expanded', String(open)); if (open) mo.fade(x); }
@@ -740,7 +745,7 @@ export function initQuran({ say, stopOthers }) {
     if (view === 'favorites' && !query) renderList();
   }
   function favReciter(id) {
-    store.favR = toggle(store.favR, id); save();
+    store.favR = toggle(store.favR, id); save(); paint();
     say(store.favR.includes(id) ? 'Added to your favorite reciters.' : 'Removed from your favorite reciters.', null, store.favR.includes(id));
     tabEl.querySelectorAll(`[data-act="fav-r"][data-id="${id}"]`).forEach(b => b.setAttribute('aria-pressed', String(store.favR.includes(id))));
     if (view === 'favorites' && !query) renderList();
