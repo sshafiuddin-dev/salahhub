@@ -4,6 +4,7 @@
 // ref names the Quran verse or hadith where it is known; the chapter is always shown.
 import { HISN, hisnUrl } from './hisn.js';
 import { HADITH, QADR, EID } from './ramadan-texts.js';
+import { NAWAWI, nawawiOfDay } from './nawawi.js';
 
 const H = (ch, i, ref = '') => ({ ch, i, ref, ar: '', tr: '', en: '', n: 0, src: '' });
 const D = {
@@ -53,6 +54,15 @@ export function hadithDay(d) {
   const h = HADITH[d - 1];
   SETS.hadith.when = `Ramadan, day ${d}`;
   SETS.hadith.items = h ? [{ ch: 'hadith', i: d, ar: h.ar, tr: '', en: h.en, n: 0, src: h.ref }] : [];
+}
+
+// Home's daily card outside Ramadan: the dua for today, then an-Nawawi's hadith of the day; Next or a swipe goes from one
+// to the other. Each item carries its own title, as the card's heading follows the item shown. dailyDay(y, m, d) sets them.
+SETS.daily = { title: 'Dua for today', when: 'A new one each day', items: [] };
+export function dailyDay(y, m, d) {
+  const duas = SETS.general.items, h = nawawiOfDay(y, m, d);
+  SETS.daily.items = [duas[Math.floor(Date.UTC(y, m - 1, d) / 864e5) % duas.length],
+    { ch: 'nawawi', i: NAWAWI.indexOf(h) + 1, ar: h.ar, tr: '', en: h.en, n: 0, src: h.ref, title: 'Hadith of the day' }];
 }
 
 // Fills every item from the Hisn al-Muslim text, { [chapter]: { items: [{ ar, tr, en, n }] } }. An entry that is missing stays empty.

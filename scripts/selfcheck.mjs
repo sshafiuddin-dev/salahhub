@@ -546,6 +546,16 @@ assert.equal(pickSet(600, day.map(r => ({ ...r, iqama: null })), 399, 'Tue').key
 // (the workflow runs it again after fetching), so the card can never show the wrong dua.
 {
   const { fillSets } = await import('../adhkar.js');
+  { // Home's daily card: the dua for today, then an-Nawawi's hadith of the day, a new one of each every day
+    const { dailyDay } = await import('../adhkar.js');
+    dailyDay(2026, 12, 8);
+    assert.equal(SETS.daily.items.length, 2);
+    assert.equal(SETS.daily.items[1].title, 'Hadith of the day');
+    assert.match(SETS.daily.items[1].src, /^An-Nawawi’s Forty, no\. \d+ · /);
+    const a = SETS.daily.items[1].i;
+    dailyDay(2026, 12, 9);
+    assert.equal(SETS.daily.items[1].i, a % 42 + 1, 'the next hadith the next day');
+  }
   const { readFileSync } = await import('node:fs');
   fillSets(JSON.parse(readFileSync(new URL('../hisn-text.json', import.meta.url), 'utf8')).chapters);
   const bare = (s) => s.replace(/[ً-ٰٟۖ-ۭـؐ-ؚ]/g, '').replace(/[ٱأإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/\s+/g, ' ');
