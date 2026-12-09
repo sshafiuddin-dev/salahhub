@@ -52,7 +52,14 @@ const transport = () => `${btn('shuffle', 'shuffle', 'Shuffle', 'qp-extra')}${bt
 export function initQuran({ say, stopOthers }) {
   let store = cleanStore(null);
   try { store = cleanStore(JSON.parse(localStorage.getItem('iqama-quran') || '{}')); } catch (e) {}
-  const save = () => { try { localStorage.setItem('iqama-quran', JSON.stringify(store)); } catch (e) {} };
+  // The Android app plays the Quran in the car itself: it gets the favourites, playlists and riwayah whenever they change
+  const toApp = () => {
+    const app = window.IqamaApp;
+    if (!app || typeof app.quranStore !== 'function') return; // a browser, or an app from before this
+    try { app.quranStore(JSON.stringify({ favR: store.favR, favT: store.favT, lists: store.lists, riwaya: store.riwaya })); } catch (e) {}
+  };
+  const save = () => { try { localStorage.setItem('iqama-quran', JSON.stringify(store)); } catch (e) {} toApp(); };
+  toApp();
   // Reciters' names in Arabic, for the letter on their tile: { at, names: { id: name } }, refreshed once a week
   let ar = { at: 0, names: {} };
   try { const a = JSON.parse(localStorage.getItem('iqama-quran-ar') || '{}'); if (a && typeof a.names === 'object') ar = { at: +a.at || 0, names: a.names }; } catch (e) {}
