@@ -479,3 +479,24 @@ export function countDay(y, m, d, nowMin, fajrMin) {
   const t = Date.UTC(y, m - 1, d) - (nowMin < fajrMin ? 864e5 : 0);
   return new Date(t).toISOString().slice(0, 10);
 }
+
+// Silence the phone for salah (the Android app): which prayers, how, and for how long around the iqama.
+// Jumu'ah counts from its khutbah (the iqama the page shows on a Friday is the first khutbah), for longer.
+export const SILENCE_KEYS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha', 'jumuah'];
+export function cleanSilence(o) {
+  o = o && typeof o === 'object' ? o : {};
+  const n = (v, lo, hi, d) => (v != null && v !== '' && Number.isFinite(+v) ? Math.max(lo, Math.min(hi, Math.round(+v))) : d);
+  return { on: o.on === true, mode: ['silent', 'vibrate', 'dnd'].includes(o.mode) ? o.mode : 'silent', before: n(o.before, 0, 30, 5), after: n(o.after, 5, 60, 10),
+    jumuah: n(o.jumuah, 15, 90, 45), prayers: Object.fromEntries(SILENCE_KEYS.map(k => [k, o.prayers?.[k] !== false])) };
+}
+// One day's quiet stretches, [start, end] in minutes after midnight, from its rows (fridayRows() on a Friday)
+export function silenceWindows(rows, s) {
+  if (!s?.on) return [];
+  const out = [];
+  for (const r of rows) {
+    const key = r.jumuah ? 'jumuah' : r.key;
+    if (!SILENCE_KEYS.includes(key) || r.iqama == null || !s.prayers[key]) continue;
+    out.push([r.iqama - s.before, r.iqama + (r.jumuah ? s.jumuah : s.after)]);
+  }
+  return out;
+}

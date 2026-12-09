@@ -8,7 +8,7 @@ import { where as whereFrom, handle as whereHandle } from '../functions/api/wher
 import { nameFrom, handle as placeHandle, NOMINATIM } from '../functions/api/place.js';
 import { HISN, HISN_CATS } from '../hisn.js';
 import { normalizeItem, normalizeChapter, check, parseLoose, repairJson, parseChapterJson } from './fetch-hisn.mjs';
-import { parseAddress, addressOf, MASJIDS, NEAR_MILES, NEAR_KM, nearestMasjid, wallMs, safeToReload, PRAYERS, cardWindow, fridayRows, outlook, dayName, parseHM, iqamaAt, fmt, fmtSpan, nextEvent, km, alertsBetween, alertMoments, cleanStep, weatherKind, dayKind, uvLevel, aqiLevel, compass, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, cleanKhutbahTimes, pastKeys, prevEventAt, progressOf, bellState } from '../logic.js';
+import { cleanSilence, silenceWindows, parseAddress, addressOf, MASJIDS, NEAR_MILES, NEAR_KM, nearestMasjid, wallMs, safeToReload, PRAYERS, cardWindow, fridayRows, outlook, dayName, parseHM, iqamaAt, fmt, fmtSpan, nextEvent, km, alertsBetween, alertMoments, cleanStep, weatherKind, dayKind, uvLevel, aqiLevel, compass, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, cleanKhutbahTimes, pastKeys, prevEventAt, progressOf, bellState } from '../logic.js';
 
 // Page parser, against markup shaped like iscj.org's prayer times block
 const page = `<nav>Fajr Institute</nav><style>.x{}</style><div><span>Fajr</span><b>5:12 AM</b><i>Iqama</i> 5:45</div>
@@ -956,6 +956,15 @@ console.log('count day ok');
 // Addresses: each Settings section has its own, so Back steps through them; the old #alerts still opens Alerts
 assert.deepEqual(parseAddress('#settings/display'), { tab: 'settings', sub: 'look' }); // the old address
 assert.deepEqual(parseAddress('#settings/ramadan'), { tab: 'settings', sub: 'ramadan' });
+// Silence the phone for salah: around each iqama; Jumu'ah from its khutbah; off, a prayer left out, or no iqama: nothing
+{
+  const s = cleanSilence({ on: true, before: '3', after: 99, prayers: { asr: false } });
+  assert.deepEqual([s.mode, s.before, s.after, s.jumuah], ['silent', 3, 60, 45]); // after: at most 60
+  const rows = [{ key: 'fajr', iqama: 360 }, { key: 'sunrise', iqama: null }, { key: 'dhuhr', iqama: 780, jumuah: [780, 840] }, { key: 'asr', iqama: 900 }, { key: 'isha', iqama: null }];
+  assert.deepEqual(silenceWindows(rows, s), [[357, 420], [777, 825]]);
+  assert.deepEqual(silenceWindows(rows, cleanSilence({ on: false })), []);
+  assert.deepEqual(cleanSilence(null), cleanSilence({}));
+}
 assert.deepEqual(parseAddress('#settings'), { tab: 'settings', sub: null });
 assert.deepEqual(parseAddress('#settings/nope'), { tab: 'settings', sub: null }, 'an unknown section is ignored');
 assert.deepEqual(parseAddress('#alerts'), { tab: 'settings', sub: 'alerts' }, 'the old address');

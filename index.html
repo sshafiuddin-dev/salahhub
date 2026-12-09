@@ -318,6 +318,28 @@
                     <button class="act-tile" type="button" data-try="bismillah" aria-label="Hear a sample: Bismillah"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 4.5v15l12-7.5z"/></svg><span>Bismillah</span></button>
                 </div>
                 <div class="al-grid" id="alert-cards"></div>
+                <!-- Silence the phone for salah: only in the Android app (app.js syncSilence); a browser cannot change the phone's sound -->
+                <div class="sil" id="sil-group" hidden>
+                    <h3 class="set-h">Silence the phone</h3>
+                    <div class="iq-fields">
+                        <label class="check"><input class="d-toggle d-toggle-success" type="checkbox" role="switch" id="sil-on"> Silence the phone for salah</label>
+                    </div>
+                    <p class="iq-note">Afterwards it goes back to how it was. The adhan and alerts still sound.</p>
+                    <div id="sil-more">
+                        <div class="iq-fields">
+                            <label for="sil-mode">Switch to</label>
+                            <select class="d-select" id="sil-mode"><option value="silent">Silent</option><option value="vibrate">Vibrate</option><option value="dnd">Do Not Disturb</option></select>
+                        </div>
+                        <p class="iq-note sil-warn" id="sil-access" hidden>Android needs your leave first. <button class="link-btn" type="button" id="sil-ask">Allow Do Not Disturb access</button></p>
+                        <div class="iq-fields"><label for="sil-before">From</label><span class="al-min"><input class="d-input d-input-sm" type="number" id="sil-before" min="0" max="30" step="1" inputmode="numeric" aria-label="Start, minutes before the iqama"><span>min before iqama</span></span></div>
+                        <div class="iq-fields"><label for="sil-after">Until</label><span class="al-min"><input class="d-input d-input-sm" type="number" id="sil-after" min="5" max="60" step="1" inputmode="numeric" aria-label="End, minutes after the iqama"><span>min after iqama</span></span></div>
+                        <div class="iq-fields"><label for="sil-jumuah">Jumu’ah</label><span class="al-min"><input class="d-input d-input-sm" type="number" id="sil-jumuah" min="15" max="90" step="5" inputmode="numeric" aria-label="Jumuah, minutes from the khutbah"><span>min from the khutbah</span></span></div>
+                        <fieldset class="set-group">
+                            <legend class="iq-label">For</legend>
+                            <div class="sil-days"><label class="check"><input class="d-toggle d-toggle-success" type="checkbox" role="switch" data-sil="fajr"> Fajr</label><label class="check"><input class="d-toggle d-toggle-success" type="checkbox" role="switch" data-sil="dhuhr"> Dhuhr</label><label class="check"><input class="d-toggle d-toggle-success" type="checkbox" role="switch" data-sil="asr"> Asr</label><label class="check"><input class="d-toggle d-toggle-success" type="checkbox" role="switch" data-sil="maghrib"> Maghrib</label><label class="check"><input class="d-toggle d-toggle-success" type="checkbox" role="switch" data-sil="isha"> Isha</label><label class="check"><input class="d-toggle d-toggle-success" type="checkbox" role="switch" data-sil="jumuah"> Jumu’ah</label></div>
+                        </fieldset>
+                    </div>
+                </div>
                 <p class="iq-note" id="alert-log"></p>
                 </section>
 

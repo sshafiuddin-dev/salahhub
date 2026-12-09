@@ -331,6 +331,8 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 .hub-list .hub-tile { border: 0; border-radius: 0; }
 .hub-list .hub-tile:active { scale: 1; background: color-mix(in srgb, var(--ink) 8%, var(--surface)); }
 .hub-list .hub-tile:focus-visible { outline-offset: -3px; } /* inside the card, which clips anything outside */
+.sil-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .5rem 1rem; }
+.sil-warn { color: var(--clear); }
 .set-h { margin: 1.5rem 0 .25rem; font: 600 1.1rem/1.2 var(--display); color: var(--clear); }
 .set-hub[hidden] { display: none; }
 .hub-tile { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .1rem .75rem; min-height: 3.75rem; padding: .7rem 1rem;
