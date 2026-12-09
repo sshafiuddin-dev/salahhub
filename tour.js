@@ -19,7 +19,7 @@ const STEPS = [
   { at: ['#clock [data-swap]'], title: 'Bigger clock or countdown',
     text: 'Swap which number is large. Phones and small tablets start with the countdown.' },
   { at: ['#dim-btn'], title: 'Brightness',
-    text: 'Tap to step through Bright, Soft, Dim and Darkest. At night the screen dims by itself; choose how dark under Settings, Display.' },
+    text: 'Tap to step through Bright, Soft, Dim and Darkest. At night the screen dims by itself; choose how dark under Settings, Brightness and night.' },
   { at: ['#fullscreen'], title: 'Full screen and Keep screen on',
     text: 'Full screen shows only the times. Keep screen on stops this device going to sleep, for a screen on the wall.' },
   { at: ['.tabbar [data-slot="help"]:not([hidden]) a', '.tabbar [data-slot="settings"]:not([hidden]) a', '.tabbar .more:not([hidden]) summary', '.dockbar .more:not([hidden]) summary'], title: 'Help and Settings',

@@ -208,22 +208,28 @@
             <main class="tab" id="tab-settings" aria-labelledby="tab-title" hidden>
                 <!-- Phones: Settings opens on this list; each row opens its section, with Back and "Settings / …" above (app.js route) -->
                 <nav class="set-hub" id="set-hub" aria-label="Settings sections" hidden>
-                    <a class="hub-tile" href="#settings/location"><span class="hub-name">Location</span><span class="hub-val" id="hub-location"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
-                    <a class="hub-tile" href="#settings/iqama"><span class="hub-name">Iqama times</span><span class="hub-val" id="hub-iqama"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
-                    <a class="hub-tile" href="#settings/alerts"><span class="hub-name">Adhan and alerts</span><span class="hub-val" id="hub-alerts"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
-                    <a class="hub-tile" href="#settings/display"><span class="hub-name">Display</span><span class="hub-val" id="hub-display"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
-                    <a class="hub-tile" href="#settings/about"><span class="hub-name">About</span><span class="hub-val" id="hub-about"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+                    <h2 class="hub-group">Prayer times</h2>
+                    <div class="hub-list"><a class="hub-tile" href="#settings/location"><span class="hub-name">Location</span><span class="hub-val" id="hub-location"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><a class="hub-tile" href="#settings/iqama"><span class="hub-name">Iqama times</span><span class="hub-val" id="hub-iqama"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><a class="hub-tile" href="#settings/alerts"><span class="hub-name">Adhan and alerts</span><span class="hub-val" id="hub-alerts"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></div>
+                    <h2 class="hub-group">Ramadan</h2>
+                    <div class="hub-list"><a class="hub-tile" href="#settings/ramadan"><span class="hub-name">Ramadan and Hijri</span><span class="hub-val" id="hub-ramadan"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></div>
+                    <h2 class="hub-group">Display</h2>
+                    <div class="hub-list"><a class="hub-tile" href="#settings/look"><span class="hub-name">Look and clock</span><span class="hub-val" id="hub-look"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><a class="hub-tile" href="#settings/night"><span class="hub-name">Brightness and night</span><span class="hub-val" id="hub-night"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><a class="hub-tile" href="#settings/weather"><span class="hub-name">Weather background</span><span class="hub-val" id="hub-weather"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></div>
+                    <h2 class="hub-group">App</h2>
+                    <div class="hub-list"><a class="hub-tile" href="#settings/about"><span class="hub-name">About</span><span class="hub-val" id="hub-about"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></div>
                 </nav>
                 <div class="seg d-tabs d-tabs-box" role="tablist" aria-label="Settings">
                     <button type="button" role="tab" class="d-tab" data-sub="location" id="st-location" aria-controls="sub-location">Location</button>
                     <button type="button" role="tab" class="d-tab" data-sub="iqama" id="st-iqama" aria-controls="sub-iqama">Iqama times</button>
                     <button type="button" role="tab" class="d-tab" data-sub="alerts" id="st-alerts" aria-controls="sub-alerts">Adhan and alerts</button>
-                    <button type="button" role="tab" class="d-tab" data-sub="display" id="st-display" aria-controls="sub-display">Display</button>
+                    <button type="button" role="tab" class="d-tab" data-sub="ramadan" id="st-ramadan" aria-controls="sub-ramadan">Ramadan and Hijri</button>
+                    <button type="button" role="tab" class="d-tab" data-sub="look" id="st-look" aria-controls="sub-look">Look and clock</button>
+                    <button type="button" role="tab" class="d-tab" data-sub="night" id="st-night" aria-controls="sub-night">Brightness and night</button>
+                    <button type="button" role="tab" class="d-tab" data-sub="weather" id="st-weather" aria-controls="sub-weather">Weather background</button>
                     <button type="button" role="tab" class="d-tab" data-sub="about" id="st-about" aria-controls="sub-about">About</button>
                 </div>
 
                 <section class="sub-pane" id="sub-location" role="tabpanel" aria-labelledby="st-location">
-                    <p class="iq-note">Adhan times are calculated for <strong id="place-name"></strong>. Within 10 miles (16 km) of a masjid the app knows, its iqama times are used; anywhere else you set your own.</p>
+                    <p class="iq-note">Times are worked out for <strong id="place-name"></strong>.</p>
                     <form class="iq-fields" id="search-form" role="search">
                         <label for="search">City or town</label>
                         <input class="d-input" id="search" enterkeyhint="search" type="search" placeholder="For example, Edison" autocomplete="off">
@@ -240,34 +246,38 @@
                         <label for="asr">Asr</label>
                         <select class="d-select" id="asr"><option value="Standard">Standard</option><option value="Hanafi">Hanafi (later Asr)</option></select>
                     </div>
-                    <p class="iq-note">Method is how the adhan times are worked out: pick the one your masjid uses (ISNA is the usual choice in North America). For Asr, most masjids use Standard; pick Hanafi if yours prays Asr later.</p>
+                    <p class="iq-note">Pick the method your masjid uses. Most masjids use Standard Asr.</p>
                     <div class="set-group tune-group">
                         <span class="iq-label" id="lbl-tune">Adjust adhan times</span>
-                        <p class="iq-note">Add or take away minutes if your masjid's adhan times differ from the calculation. Tap − for earlier or + for later (hold to go faster), up to 30 minutes either way.</p>
+                        <p class="iq-note">Move a prayer earlier or later to match your masjid.</p>
                         <form class="tune-form" id="tune-form" aria-labelledby="lbl-tune"></form>
                         <button class="act-tile" type="button" id="tune-reset" aria-label="Reset every prayer to 0 minutes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.3-5.4M4.5 4v4h4"/></svg><span>Reset all to 0</span></button>
                     </div>
+                </section>
+
+                <section class="sub-pane" id="sub-ramadan" role="tabpanel" aria-labelledby="st-ramadan" hidden>
                     <div class="iq-fields">
                         <label for="hijri-shift">Hijri date</label>
                         <select class="d-select" id="hijri-shift">
                             <option value="-2">2 days earlier</option><option value="-1">1 day earlier</option><option value="0">Umm al-Qura calendar</option><option value="1">1 day later</option><option value="2">2 days later</option>
                         </select>
                     </div>
-                    <p class="iq-note">Move the Hijri date a day if the local moon sighting differs from the Umm al-Qura calendar.</p>
+                    <p class="iq-note">Move a day to match your local moon sighting.</p>
                     <div class="iq-fields">
                         <label class="check"><input class="d-toggle d-toggle-success" type="checkbox" role="switch" id="set-hijri-maghrib"> Start the Hijri day at Maghrib</label>
                     </div>
-                    <p class="iq-note">The Islamic day begins at sunset, so after the Maghrib adhan the Hijri date moves to the next day. Off, it changes at midnight.</p>
+                    <p class="iq-note">Off: the Hijri date changes at midnight.</p>
+                    <h3 class="set-h">Ramadan</h3>
                     <div class="iq-fields">
                         <label class="check"><input class="d-toggle d-toggle-success" type="checkbox" role="switch" id="set-ramadan"> Show Ramadan on Home</label>
                     </div>
-                    <p class="iq-note">Before Ramadan, Home shows how many days are left, with the dua to reach it. During Ramadan it shows the day, when Suhoor ends and when Iftar is, and counts down to them. It follows the Hijri date setting above.</p>
+                    <p class="iq-note">A countdown before Ramadan; Suhoor and Iftar during it.</p>
                     <div class="iq-fields">
                         <label for="set-suhoor">Suhoor ends at</label>
                         <select class="d-select" id="set-suhoor"><option value="imsak">Imsak, before Fajr</option><option value="fajr">The Fajr adhan</option></select>
                         <span class="al-min" id="set-imsak-box"><input class="d-input d-input-sm" type="number" id="set-imsak" min="1" max="30" step="1" inputmode="numeric" aria-label="Imsak, minutes before the Fajr adhan"><span>min before Fajr</span></span>
                     </div>
-                    <p class="iq-note">The fast begins at Fajr. Imsak stops eating a few minutes earlier, as a margin; many timetables use 10 minutes. Iftar is at the Maghrib adhan.</p>
+                    <p class="iq-note">Iftar is always at the Maghrib adhan.</p>
                     <div class="iq-fields">
                         <label for="set-taraweeh">Taraweeh</label>
                         <span class="al-min"><input class="d-input d-input-sm" type="number" id="set-taraweeh" min="0" max="120" step="5" inputmode="numeric" aria-label="Taraweeh, minutes after the Isha iqama"><span>min after the Isha iqama</span></span>
@@ -276,11 +286,12 @@
                         <label for="set-khatm">Finish the Quran on</label>
                         <select class="d-select" id="set-khatm"><option value="20">Night 20</option><option value="21">Night 21</option><option value="23">Night 23</option><option value="25">Night 25</option><option value="27">Night 27</option><option value="29">Night 29</option><option value="30">Night 30</option></select>
                     </div>
-                    <p class="iq-note">The Ramadan tab shows tonight’s Taraweeh time and reading. The Quran is shared evenly over the nights up to the one you pick; tap any night’s reading there to match your masjid’s schedule.</p>
+                    <p class="iq-note">Tonight’s reading is on the Ramadan tab.</p>
+                    <h3 class="set-h">After Eid</h3>
                     <div class="iq-fields">
                         <label class="check"><input class="d-toggle d-toggle-success" type="checkbox" role="switch" id="set-shawwal"> Remind me to fast six days of Shawwāl</label>
                     </div>
-                    <p class="iq-note">From the day after Eid to the end of Shawwāl, Home shows a line about the six fasts. Eid salah times are set under Adhan and alerts, Eid salah.</p>
+                    <p class="iq-note">Shown on Home from the day after Eid. Eid salah times are under Adhan and alerts.</p>
                 </section>
 
                 <section class="sub-pane" id="sub-iqama" role="tabpanel" aria-labelledby="st-iqama" hidden>
@@ -288,7 +299,7 @@
                     <form id="iqama-form"></form>
                 </section>
 
-                                <section class="sub-pane" id="sub-alerts" role="tabpanel" aria-labelledby="st-alerts" hidden>
+                <section class="sub-pane" id="sub-alerts" role="tabpanel" aria-labelledby="st-alerts" hidden>
                 <div class="iq-fields al-top">
                     <label class="al-switch"><input class="d-toggle d-toggle-success" type="checkbox" role="switch" id="alerts-toggle" checked><span id="alerts-label">Alerts: on</span></label>
                     <p class="iq-note">Alerts work while this app is open. Browsers need one tap on the page before they play sound.</p>
@@ -310,11 +321,43 @@
                 <p class="iq-note" id="alert-log"></p>
                 </section>
 
-                <section class="sub-pane" id="sub-display" role="tabpanel" aria-labelledby="st-display" hidden>
+                <section class="sub-pane" id="sub-look" role="tabpanel" aria-labelledby="st-look" hidden>
                     <div class="set-group" role="radiogroup" aria-labelledby="lbl-theme">
                         <span class="iq-label" id="lbl-theme">Look <output id="look-name"></output></span>
                         <div class="sw-picker" id="palette"></div>
                     </div>
+                    <div class="set-group" role="radiogroup" aria-labelledby="lbl-clock">
+                        <span class="iq-label" id="lbl-clock">Clock style</span>
+                        <div class="ck-picker" id="clock-style"></div>
+                    </div>
+                    <div class="set-group">
+                        <label class="iq-label" for="set-big">Larger number on the clock</label>
+                        <select class="d-select" id="set-big" aria-describedby="big-note"><option value="auto">Automatic: countdown on small screens</option><option value="time">The time now</option><option value="count">The countdown to the next prayer</option></select>
+                        <p class="iq-note" id="big-note">For the Masjid board clock style.</p>
+                    </div>
+                    <div class="iq-fields">
+                        <label class="check"><input class="d-toggle d-toggle-success" type="checkbox" role="switch" id="set-seconds"> Show seconds</label>
+                        <label class="check"><input class="d-toggle d-toggle-success" type="checkbox" role="switch" id="set-adhkar"> Show duas and adhkar</label>
+                        <label class="check"><input class="d-toggle d-toggle-success" type="checkbox" role="switch" id="set-translit"> Show transliteration</label>
+                    </div>
+                    <div class="set-group">
+                        <label class="iq-label" for="set-arsize">Arabic text size</label>
+                        <input class="d-range d-range-success d-range-sm" id="set-arsize" type="range" min="0" max="2" step="1" aria-valuetext="Medium">
+                        <div class="range-ends" aria-hidden="true"><span>Small</span><span>Medium</span><span>Large</span></div>
+                    </div>
+                    <details class="set-more"><summary>Full screen options</summary>
+                    <div class="set-group">
+                        <label class="iq-label" for="set-dxlayout">Full screen layout</label>
+                        <select class="d-select" id="set-dxlayout"><option value="auto">Automatic: times only on small screens</option><option value="times">Times only</option><option value="full">Clock, prayers and dua</option></select>
+                    </div>
+                    <div class="set-group">
+                        <label class="iq-label" for="set-dxcard">Small-screen full screen, between prayers</label>
+                        <select class="d-select" id="set-dxcard"><option value="rest">Rest of today (after sunrise)</option><option value="duas">Duas: morning after sunrise, evening after Maghrib</option></select>
+                    </div>
+                    </details>
+                </section>
+
+                <section class="sub-pane" id="sub-night" role="tabpanel" aria-labelledby="st-night" hidden>
                     <div class="set-group">
                         <label class="iq-label" for="set-dim">Brightness by day <output id="set-dim-out" for="set-dim"></output></label>
                         <input class="d-range d-range-sm dim-range" type="range" id="set-dim" min="0" max="3" step="1" list="dim-stops">
@@ -333,8 +376,15 @@
                         </div>
                     </fieldset>
                     <p class="iq-note" id="dim-note"></p>
+                    <h3 class="set-h">Screen</h3>
+                    <div class="iq-fields">
+                        <label class="check"><input class="d-toggle d-toggle-success" type="checkbox" role="switch" id="awake-switch"> Keep screen on while the app is open</label>
+                    </div>
+                </section>
+
+                <section class="sub-pane" id="sub-weather" role="tabpanel" aria-labelledby="st-weather" hidden>
                     <fieldset class="set-group" id="bg-group">
-                        <legend class="iq-label">Weather background</legend>
+                        <legend class="iq-label">Picture</legend>
                         <select class="d-select" id="set-wxsky" aria-label="Weather picture" aria-describedby="wxback-note"><option value="real">Realistic sky</option><option value="print">Printed</option><option value="off">Off</option></select>
                         <div class="iq-fields">
                             <label class="check"><input class="d-toggle d-toggle-success" type="checkbox" role="switch" id="set-wxmove" aria-describedby="wxback-note"> Movement</label>
@@ -343,45 +393,14 @@
                         <label class="iq-label" for="set-wxamount">Amount of rain, snow and hail</label>
                         <input class="d-range d-range-success d-range-sm" id="set-wxamount" type="range" min="0" max="4" step="1" aria-valuetext="As it is" aria-describedby="wxback-note">
                         <div class="range-ends rng-amt-ends" aria-hidden="true"><span>Less</span><span>Some</span><span>As it is</span><span>More</span><span>Lots</span></div>
-                        <p class="iq-note" id="wxback-note">Realistic sky shows today’s real weather behind the Home screen: the sun by day, and the moon and stars once the screen turns dark for the night. Through a window, you see it past a pane of glass: rain runs down it, snow sticks and melts, hail bounces off, and fog mists it over; on a dry day the glass is clean. Amount shows less or more of what falls than there really is.</p>
+                        <p class="iq-note" id="wxback-note">Today’s real weather, behind the Home screen.</p>
                     </fieldset>
+                    <h3 class="set-h">Sound</h3>
                     <div class="set-group" id="wxsnd-group">
                         <label class="check"><input class="d-toggle d-toggle-success" type="checkbox" role="switch" id="set-wxsound" aria-describedby="wxsnd-note"> Weather sound</label>
                         <label class="iq-label" for="set-wxvol">Weather sound volume</label>
                         <input class="d-range d-range-success d-range-sm" id="set-wxvol" type="range" min="0" max="100" step="5" aria-valuetext="50%">
-                        <p class="iq-note" id="wxsnd-note">The sound of today’s rain, wind, hail and thunder, made on this device. Pause it with the Sound button at the top. It goes quiet while the adhan, an alert or the Quran plays.</p>
-                    </div>
-                    <div class="set-group" role="radiogroup" aria-labelledby="lbl-clock">
-                        <span class="iq-label" id="lbl-clock">Clock style</span>
-                        <div class="ck-picker" id="clock-style"></div>
-                    </div>
-                    <div class="set-group">
-                        <label class="iq-label" for="set-big">Larger number on the clock</label>
-                        <select class="d-select" id="set-big" aria-describedby="big-note"><option value="auto">Automatic: countdown on small screens</option><option value="time">The time now</option><option value="count">The countdown to the next prayer</option></select>
-                        <p class="iq-note" id="big-note">For the Board clock style. You can also swap it with Bigger clock or Bigger countdown under the timetable.</p>
-                    </div>
-                    <div class="iq-fields">
-                        <label class="check"><input class="d-toggle d-toggle-success" type="checkbox" role="switch" id="set-seconds"> Show seconds</label>
-                        <label class="check"><input class="d-toggle d-toggle-success" type="checkbox" role="switch" id="set-adhkar"> Show duas and adhkar</label>
-                        <label class="check"><input class="d-toggle d-toggle-success" type="checkbox" role="switch" id="set-translit"> Show transliteration</label>
-                    </div>
-                    <details class="set-more"><summary>More display options</summary>
-                    <div class="set-group">
-                        <label class="iq-label" for="set-dxlayout">Full screen layout</label>
-                        <select class="d-select" id="set-dxlayout"><option value="auto">Automatic: times only on small screens</option><option value="times">Times only</option><option value="full">Clock, prayers and dua</option></select>
-                    </div>
-                    <div class="set-group">
-                        <label class="iq-label" for="set-dxcard">Small-screen full screen, between prayers</label>
-                        <select class="d-select" id="set-dxcard"><option value="rest">Rest of today (after sunrise)</option><option value="duas">Duas: morning after sunrise, evening after Maghrib</option></select>
-                    </div>
-                    </details>
-                    <div class="set-group">
-                        <label class="iq-label" for="set-arsize">Arabic text size</label>
-                        <input class="d-range d-range-success d-range-sm" id="set-arsize" type="range" min="0" max="2" step="1" aria-valuetext="Medium">
-                        <div class="range-ends" aria-hidden="true"><span>Small</span><span>Medium</span><span>Large</span></div>
-                    </div>
-                    <div class="iq-fields">
-                        <label class="check"><input class="d-toggle d-toggle-success" type="checkbox" role="switch" id="awake-switch"> Keep screen on while the app is open</label>
+                        <p class="iq-note" id="wxsnd-note">Goes quiet during the adhan, alerts and the Quran.</p>
                     </div>
                 </section>
 

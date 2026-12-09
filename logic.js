@@ -44,10 +44,11 @@ export const esc = (t) => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<
 
 // The address after # names the screen: a tab, and for Settings its section (#settings/display), so the browser's Back,
 // a phone's back gesture and a TV remote's Back step through sections as they do through tabs. Old #alerts still works.
-export const SETTINGS_SUBS = ['location', 'iqama', 'alerts', 'display', 'about'];
+export const SETTINGS_SUBS = ['location', 'iqama', 'alerts', 'ramadan', 'look', 'night', 'weather', 'about'];
 export function parseAddress(hash) {
   const [t = '', s = ''] = String(hash || '').replace(/^#/, '').split('/');
   if (t === 'alerts') return { tab: 'settings', sub: 'alerts' };
+  if (t === 'settings' && s === 'display') return { tab: 'settings', sub: 'look' }; // Display was split in three; old links open its first part
   return { tab: t, sub: t === 'settings' && SETTINGS_SUBS.includes(s) ? s : null };
 }
 export const addressOf = (tab, sub) => (tab === 'settings' && sub ? `settings/${sub}` : tab);

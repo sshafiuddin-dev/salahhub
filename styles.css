@@ -323,7 +323,15 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 .seg .d-tab { font-weight: 600; color: var(--muted); background-color: transparent; border: 0; } /* these are <button>s, which daisyUI does not reset */
 
 /* Phones: Settings opens on a list of its sections (app.js route, fillHub) in place of the row of section tabs */
-.set-hub { display: grid; gap: .5rem; }
+.set-hub { display: grid; }
+/* The sections in groups: a small heading, then its rows joined into one card */
+.hub-group { margin: 1.1rem .25rem .45rem; color: var(--muted); font: 600 .8rem/1 var(--body); letter-spacing: .08em; text-transform: uppercase; }
+.hub-group:first-child { margin-top: .25rem; }
+.hub-list { display: grid; gap: 1px; border: 1px solid var(--line); border-radius: .9rem; overflow: hidden; background: var(--line); }
+.hub-list .hub-tile { border: 0; border-radius: 0; }
+.hub-list .hub-tile:active { scale: 1; background: color-mix(in srgb, var(--ink) 8%, var(--surface)); }
+.hub-list .hub-tile:focus-visible { outline-offset: -3px; } /* inside the card, which clips anything outside */
+.set-h { margin: 1.5rem 0 .25rem; font: 600 1.1rem/1.2 var(--display); color: var(--clear); }
 .set-hub[hidden] { display: none; }
 .hub-tile { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .1rem .75rem; min-height: 3.75rem; padding: .7rem 1rem;
   border: 1px solid var(--line); border-radius: .9rem; background: var(--surface); color: var(--ink); text-decoration: none;
@@ -549,6 +557,11 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
   .topbar-meta { grid-column: 1 / -1; gap: .05rem .7rem; font-size: .9rem; line-height: 1.45; }
   .topbar .crumbs { grid-column: 1 / -1; grid-row: 1; }
   [data-way="on"] .topbar h1, [data-way="on"] .topbar-actions { grid-row: 2; }
+  /* a Settings section: a short header, Back and the section's name on one row */
+  [data-setsub="on"] .topbar { grid-template-columns: auto minmax(0, 1fr); }
+  [data-setsub="on"] .topbar-meta, [data-setsub="on"] .topbar-actions, [data-setsub="on"] .topbar .crumbs ol { display: none; }
+  [data-setsub="on"] .topbar .crumbs { grid-column: 1; grid-row: 1; margin: 0; }
+  [data-setsub="on"] .topbar h1 { grid-column: 2; grid-row: 1; }
   .topbar h1.is-long { font-size: 1.45rem; line-height: 1.1; }
   .sh .sh-tt thead th .sh-tmrw { font-size: .62rem; letter-spacing: 0; } /* fits the corner beside Fajr */
 }

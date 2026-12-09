@@ -954,7 +954,8 @@ console.log('count day ok');
 }
 
 // Addresses: each Settings section has its own, so Back steps through them; the old #alerts still opens Alerts
-assert.deepEqual(parseAddress('#settings/display'), { tab: 'settings', sub: 'display' });
+assert.deepEqual(parseAddress('#settings/display'), { tab: 'settings', sub: 'look' }); // the old address
+assert.deepEqual(parseAddress('#settings/ramadan'), { tab: 'settings', sub: 'ramadan' });
 assert.deepEqual(parseAddress('#settings'), { tab: 'settings', sub: null });
 assert.deepEqual(parseAddress('#settings/nope'), { tab: 'settings', sub: null }, 'an unknown section is ignored');
 assert.deepEqual(parseAddress('#alerts'), { tab: 'settings', sub: 'alerts' }, 'the old address');
