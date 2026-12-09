@@ -11,7 +11,7 @@ import { initCounter, counterHtml, setGroup, isDone as isDoneKey, paint as paint
 import { fetchWeather, fetchAlerts, weatherHtml } from './weather.js';
 import { showQibla, hideQibla, initQibla } from './qibla.js';
 import { showRamadan, initRamadan } from './ramadan.js';
-import { SETS, AUDIO, pickSet, fillSets, hadithDay } from './adhkar.js';
+import { SETS, AUDIO, pickSet, fillSets, hadithDay, dailyDay } from './adhkar.js';
 import { EID, HADITH } from './ramadan-texts.js';
 import { nawawiOfDay } from './nawawi.js';
 import { HISN, HISN_CATS, hisnUrl } from './hisn.js';
@@ -349,6 +349,7 @@ function setHijri(nowMin) {
   today.rday = r0?.day || 0;
   today.rlen = today.rday && hijriParts(today.y, today.m, today.d, settings.hijriShift + 30 - today.rday)?.[1] === 9 ? 30 : 29;
   if (today.rday) hadithDay(today.rday);
+  dailyDay(today.y, today.m, today.d); // Home's daily card: the dua for today and the hadith of the day
   // Eid al-Fitr: the day of Shawwal by the date, and whether tomorrow is Eid (the last day of Ramadan)
   today.shawwal = settings.ramadan ? shawwalDay(today.y, today.m, today.d, settings.hijriShift) : 0;
   today.eidEve = today.fast && shawwalDay(today.y, today.m, today.d, settings.hijriShift + 1) === 1;
@@ -1883,7 +1884,8 @@ document.querySelectorAll('[data-unit]').forEach(b => b.addEventListener('click'
 let dk = { key: null, i: 0, until: null }, dkSig = '';
 const dkItem = () => SETS[dk.key].items[dk.i];
 function renderAdhkar(nowMin) {
-  const pick = takbirNow(nowMin) ? { key: 'takbir', until: today.shawwal === 1 ? takbirUntil() : null } : pickSet(nowMin, day.rows, day.sunrise, today.weekday, today.fast, today.rday, today.rlen), set = SETS[pick.key];
+  const picked = takbirNow(nowMin) ? { key: 'takbir', until: today.shawwal === 1 ? takbirUntil() : null } : pickSet(nowMin, day.rows, day.sunrise, today.weekday, today.fast, today.rday, today.rlen);
+  const pick = picked.key === 'general' ? { ...picked, key: 'daily' } : picked, set = SETS[pick.key]; // the dua for today, with the hadith beside it
   if (pick.key !== dk.key) dk = { key: pick.key, i: pick.key === 'general' ? Math.floor(Date.UTC(today.y, today.m - 1, today.d) / 864e5) % set.items.length : 0 };
   dk.until = pick.until;
   const it = dkItem(), ctKey = `${it.ch}:${it.i}`;
@@ -1893,7 +1895,7 @@ function renderAdhkar(nowMin) {
   dkSig = sig;
   $('adhkar').hidden = !show;
   $('adhkar').dataset.size = settings.arSize;
-  $('dk-title').textContent = set.title;
+  $('dk-title').textContent = it.title || set.title; // "Hadith of the day" on the daily card's second item
   $('dk-when').textContent = dk.until != null ? `${set.when}, until ${fmt(dk.until)}` : set.when;
   $('dk-pos').textContent = `${dk.i + 1} of ${set.items.length}`;
   $('dk-ar').textContent = it.ar;
@@ -1930,7 +1932,7 @@ $('dk-prev').addEventListener('click', () => stepAdhkar(-1));
 $('dk-next').addEventListener('click', () => stepAdhkar(1));
 $('dx-next').addEventListener('click', () => { dxPeek = Date.now() + 60e3; stepAdhkar(1); });
 $('dk-tr-toggle').addEventListener('click', () => { settings.translit = !settings.translit; $('set-translit').checked = settings.translit; save(); tick(); });
-function shareDua() { const it = dkItem(); share(SETS[dk.key].title, [it.ar, it.tr, it.en, it.src].filter(Boolean).join('\n')); } // from the Share menu at the top
+function shareDua() { const it = dkItem(); share(it.title || SETS[dk.key].title, [it.ar, it.tr, it.en, it.src].filter(Boolean).join('\n')); } // from the Share menu at the top
 $('set-adhkar').checked = settings.adhkar;
 $('set-wxsky').value = settings.wxSky; $('set-wxmove').checked = settings.wxMove; $('set-wxmove').disabled = settings.wxSky === 'off';
 $('set-wxglass').checked = settings.wxGlass; $('set-wxglass').disabled = settings.wxSky !== 'real'; // the window is part of the realistic sky
