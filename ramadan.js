@@ -41,7 +41,7 @@ function tonightHtml() {
       + `<div class="rt-btns"><button class="act-tile" type="button" data-play="${s}" aria-label="Listen to tonight’s reading">${icon('play')}<span>Listen</span></button><button class="act-tile" type="button" data-edit="${n}" aria-label="Edit tonight’s reading">${icon('pencil')}<span>Edit</span></button></div>`
       + `<div class="rt-prog" role="img" aria-label="Night ${n} of ${c.finish}"><i style="width:${Math.round(n / c.finish * 100)}%"></i></div>`
       + `<p class="rt-n">Night ${n} of ${c.finish} · the Quran is finished on night ${c.finish}, ${c.nights[c.finish - 1]?.label || ''}</p></div>`
-      : `<div class="rt-read"><span class="rt-l">Tonight’s reading</span><p class="rt-n">The Quran was finished on night ${c.finish}. Change the finishing night in Settings, Location.</p></div>`;
+      : `<div class="rt-read"><span class="rt-l">Tonight’s reading</span><p class="rt-n">The Quran was finished on night ${c.finish}. Change the finishing night in Settings, Ramadan and Hijri.</p></div>`;
   } else if (c.season.days) {
     tar = `<div class="rt-tar"><span class="rt-l">Ramadan ${c.year}</span><span class="rt-v">${c.season.days === 1 ? 'Tomorrow' : `In ${c.season.days} days`}</span>`
       + `<span class="rt-n">The first Taraweeh is ${c.nights[0].label}, at ${ap(c.nights[0].taraweeh)}.</span></div>`;

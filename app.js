@@ -610,20 +610,23 @@ function go(t, s) {
 // The Help button opens the guide's chapter for the screen in view (guide/, built by scripts/guide/build.mjs)
 const HELP_TAB = { today: 'today', ramadan: 'ramadan', weather: 'weather', qibla: 'qibla', adhkar: 'adhkar', quran: 'quran', month: 'adhkar' };
 const PHONE_Q = '(max-width: 48rem)';
-const SUB_NAMES = { location: 'Location', iqama: 'Iqama times', alerts: 'Adhan and alerts', display: 'Display', about: 'About' };
+const SUB_NAMES = { location: 'Location', iqama: 'Iqama times', alerts: 'Adhan and alerts', ramadan: 'Ramadan and Hijri', look: 'Look and clock', night: 'Brightness and night', weather: 'Weather background', about: 'About' };
 // The list of sections (phones): each row with what is set there now
 function fillHub() {
   const on = PRAYERS.filter(k => settings.alerts[k].on).length;
   const vals = {
-    location: placeKnown() ? place().name : 'Not set yet',
+    location: placeKnown() ? `${place().name} · ${settings.method} · ${settings.asr} Asr` : 'Not set yet',
     iqama: masjidTimes() && !masjid.failed ? `From ${masjidName()}` : 'Your own times',
     alerts: settings.muted ? 'Off' : on === PRAYERS.length ? 'On for all five prayers' : on ? `On for ${on} of 5 prayers` : 'Off for every prayer',
-    display: `${CLOCKS[settings.clock] || ''} · ${LOOKS[settings.look] || ''}`,
-    about: 'What the app does, privacy and feedback',
+    ramadan: `${settings.hijriShift ? `Hijri date ${settings.hijriShift > 0 ? '+' : '−'}${Math.abs(settings.hijriShift)} day` : 'Umm al-Qura'}${settings.ramadan ? ' · Ramadan on Home' : ''}`,
+    look: `${LOOKS[settings.look] || ''} · ${CLOCKS[settings.clock] || ''}`,
+    night: `${DIM_NAMES[settings.level]} · ${settings.autoDim === 'off' ? 'same at night' : `${DIM_NAMES[settings.nightLevel]} after ${settings.nightStart === 'maghrib' ? 'Maghrib' : 'Isha'}`}`,
+    weather: `${{ real: 'Realistic sky', print: 'Printed', off: 'Off' }[settings.wxSky] || 'Realistic sky'}${settings.wxSound ? ' · Sound on' : ''}`,
+    about: 'Back up, privacy, guide and feedback',
   };
   for (const [k, v] of Object.entries(vals)) $(`hub-${k}`).textContent = v;
 }
-const HELP_SUB = { location: 'location', iqama: 'iqama', alerts: 'alerts', display: 'display', about: '' };
+const HELP_SUB = { location: 'location', iqama: 'iqama', alerts: 'alerts', ramadan: 'ramadan', look: 'display', night: 'display', weather: 'display', about: '' };
 // The tab bars (the bottom bar on phones, the bottom line on tablets and TVs) hold Home, Adhkar, Quran, Weather, Settings,
 // Month, Feedback and Help in that order: as many as fit, and the rest under More, which only shows when something is in it.
 // Measured, so it follows the screen, a turn, the font and the width of the buttons beside the line (tablets and TVs)
@@ -703,6 +706,7 @@ function route() {
   const way = $('crumbs'), up = tab === 'month' ? [{ label: 'Home', href: '#today' }] : inSub ? [{ label: 'Settings', href: '#settings' }] : null;
   way.hidden = !up;
   root.dataset.way = up ? 'on' : 'off'; // a phone gives the way here a row of its own, above the title
+  root.dataset.setsub = inSub ? 'on' : 'off'; // a phone's Settings section: a short header, Back and its name
   way.innerHTML = up ? crumbs(up, tab === 'month' ? monthName() : SUB_NAMES[sub]) : '';
   const was = lastAddr, addr = hub ? 'settings' : addressOf(tab, tab === 'settings' ? sub : null);
   if (addr !== lastAddr) { if (!sideStep) cameFrom = lastAddr; lastAddr = addr; } // route() also runs to redraw the same screen
@@ -1061,7 +1065,7 @@ function alertCard(k) {
     + (part === 'adhan' ? '' : `<span class="al-min"><input class="d-input d-input-sm" type="number" id="${id(`${part}-min`)}" data-k="${k}" min="1" max="60" step="1" inputmode="numeric" value="${a[part].min}" aria-label="${name}, ${label.toLowerCase()}, minutes"><span>min</span></span>`)
     + '</div>';
   const body = k === 'suhoor'
-    ? `${step('before', 'Before Suhoor ends')}<p class="al-note">Ramadan only. Suhoor ends at Imsak or the Fajr adhan, as set in Settings, Location.</p>`
+    ? `${step('before', 'Before Suhoor ends')}<p class="al-note">Ramadan only. Suhoor ends at Imsak or the Fajr adhan, as set in Settings, Ramadan and Hijri.</p>`
     : k === 'jumuah'
     ? `${step('before', 'Before khutbah')}<div class="al-row al-times"><label for="al-jumuah-time-0">Khutbah times</label><span class="al-time-list" id="al-jumuah-times">${khutbahRows(a.times)}</span></div>`
       + `<div class="al-row"><button class="act-tile" type="button" data-add-khutbah aria-label="Add another khutbah">${icon('plus')}<span>Add khutbah</span></button></div><p class="al-note" id="al-jumuah-note"></p>`
