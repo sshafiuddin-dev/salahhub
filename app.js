@@ -364,19 +364,25 @@ const eidSeason = () => today.rday >= 20 || today.shawwal === 1;
 // The takbir runs from Maghrib on the last day of Ramadan until the last Eid salah, or the Dhuhr adhan when no time is set
 const takbirUntil = () => { const t = eidTimes(); return t.length ? t[t.length - 1] : day.rows[1].adhan; };
 const takbirNow = (nowMin) => (today.eidEve && nowMin >= day.rows[3].adhan) || (today.shawwal === 1 && nowMin < takbirUntil());
+// The Ramadan lines for a date (eve: from Maghrib), for the header and the Android app's Ramadan widget alike.
+// The big line: Ramadan's countdown or day, then "Eid al-Fitr tomorrow" from Maghrib on the last day, then "Eid Mubarak".
+// The line under it: the dua to reach Ramadan, Zakat al-Fitr in the last five days, the Eid greeting, the six days of Shawwal.
+function ramadanLines(y, m, d, eve) {
+  const sh = settings.hijriShift, r = settings.ramadan ? ramadan(y, m, d, sh) : null, sd = settings.ramadan ? shawwalDay(y, m, d, sh) : 0;
+  const rlen = r?.day && hijriParts(y, m, d, sh + 30 - r.day)?.[1] === 9 ? 30 : 29;
+  const eveNow = eve && !!r?.day && shawwalDay(y, m, d, sh + 1) === 1; // the last day of Ramadan, from Maghrib
+  const [text, ar] = sd === 1 ? ['Eid Mubarak', 'عيد مبارك'] : eveNow ? ['Eid al-Fitr tomorrow', 'عيد الفطر'] : [ramadanText(r), 'رمضان'];
+  const line = sd === 1 ? EID.greet : sd > 1 && settings.shawwal ? { ...EID.shawwal, ref: `${EID.shawwal.ref} · Shawwāl ends in ${30 - sd} day${30 - sd === 1 ? '' : 's'}` } : (r?.day && r.day > rlen - 5) || eveNow ? EID.zakat : r?.days ? REACH : null;
+  return { text, ar, line };
+}
 function showHijri() {
   $('dx-date').textContent = today.full;
   $('hijri').textContent = today.hijri;
   $('hijri').hidden = !today.hijri;
-  const r = today.ramadan;
-  // the big line: Ramadan's countdown or day, then "Eid al-Fitr tomorrow" from Maghrib on the last day, then "Eid Mubarak"
-  const sd = today.shawwal, eveNow = today.eidEve && today.eve;
-  const [text, ar] = sd === 1 ? ['Eid Mubarak', 'عيد مبارك'] : eveNow ? ['Eid al-Fitr tomorrow', 'عيد الفطر'] : [ramadanText(r), 'رمضان'];
+  const { text, ar, line } = ramadanLines(today.y, today.m, today.d, today.eve);
   $('ramadan-text').textContent = text;
   $('ramadan').querySelector('.rm-ar').textContent = ar;
   $('ramadan').hidden = !text;
-  // the line under it: the dua to reach Ramadan, Zakat al-Fitr in the last five days, the Eid greeting, the six days of Shawwal
-  const line = sd === 1 ? EID.greet : sd > 1 && settings.shawwal ? { ...EID.shawwal, ref: `${EID.shawwal.ref} · Shawwāl ends in ${30 - sd} day${30 - sd === 1 ? '' : 's'}` } : (r?.day && r.day > today.rlen - 5) || eveNow ? EID.zakat : r?.days ? REACH : null;
   const dua = $('ramadan-dua');
   dua.hidden = !line;
   if (line) {
@@ -1177,6 +1183,13 @@ function cardsFor(y, m, d) {
   const rd = settings.ramadan ? ramadan(y, m, d, settings.hijriShift)?.day : 0, h = (rd && HADITH[rd - 1]) || nawawiOfDay(y, m, d);
   return [...(dua?.ar ? [{ kind: 'Dua for today', ar: dua.ar, en: dua.en, src: dua.src }] : []), { kind: 'Hadith of the day', ar: h.ar, en: h.en, src: h.ref }];
 }
+// The Ramadan widget's lines for a date, as the header shows them; eve: the ones from Maghrib, on the last day of Ramadan
+function rmFor(y, m, d) {
+  const pack = ({ text, line }) => ({ text, ...(line ? { ar: line.ar, tr: line.tr, en: line.en, src: line.ref } : {}) });
+  const day = ramadanLines(y, m, d, false), eve = ramadanLines(y, m, d, true);
+  if (!day.text && !day.line) return null;
+  return { ...pack(day), ...(eve.text !== day.text ? { eve: pack(eve) } : {}) };
+}
 // The Ramadan widget: the date Ramadan starts (or started), so it counts by itself, and the dua to reach it
 function ramadanFor() {
   const r = today.ramadan;
@@ -1197,7 +1210,7 @@ function pushAlarms() {
     const ms = (min) => (min == null ? null : wallMs(y, m, d, min, zone));
     days.push({ label: t.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }),
       rows: fridayRows(rows, t.getUTCDay() === 5 ? 'Fri' : '', shownJumuah()).map(r => ({ name: r.jumuah ? 'Jumu’ah' : NAMES[r.key],
-        adhan: ms(r.adhan), iqama: ms(r.iqama), a: fmt(r.adhan), i: r.iqama == null ? '' : fmt(r.iqama) })), cards: cardsFor(y, m, d) });
+        adhan: ms(r.adhan), iqama: ms(r.iqama), a: fmt(r.adhan), i: r.iqama == null ? '' : fmt(r.iqama) })), cards: cardsFor(y, m, d), rm: rmFor(y, m, d) });
     if (!on) continue;
     const fast = settings.ramadan && !!ramadan(y, m, d, settings.hijriShift)?.day;
     const list = t.getUTCDay() === 5 ? khutbahsBefore([...shownJumuah()].sort((a, b) => a - b), rows.find(r => r.key === 'asr')?.adhan) : [];
