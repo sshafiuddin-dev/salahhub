@@ -40,7 +40,7 @@ const ALERT_KEYS = [...PRAYERS, 'jumuah', 'suhoor', 'eid'];
 const LOOKS = { paper: 'Printed timetable', eink: 'E-ink', hand: 'Handwritten', contrast: 'High contrast' };
 const AUTO_DIM = ['isha', 'maghrib', 'off'];
 const DEFAULTS = {
-  method: 'ISNA', asr: 'Standard', place: null, asked: false, iqama: {}, adhan: 'makkah', fajrAdhan: 'fajr-zahrani', carRide: true, muted: false, alerts: null,
+  method: 'ISNA', asr: 'Standard', place: null, asked: false, iqama: {}, adhan: 'makkah', fajrAdhan: 'fajr-zahrani', carRide: true, carAdhan: 'full', muted: false, alerts: null,
   tune: {}, hijriShift: 0, hijriMaghrib: false, ramadan: true, shawwal: true, suhoor: 'imsak', imsak: 10, taraweeh: 20, khatm: 27, readEdits: null, clock: 'board', look: 'paper', autoDim: 'isha', nightStart: 'isha', nightLevel: 3, level: 0, seconds: true, wxSky: 'real', wxMove: true, units: /-US$/i.test(navigator.language || '') ? 'F' : 'C',
   defIqama: null, tableOpen: false, big: 'auto', adhkar: true, adhkarCat: 'all', translit: true, arSize: 'm', awake: false, dxLayout: 'auto', dxCard: 'rest', wxSound: false, wxVol: .5, wxPause: false,
 };
@@ -406,6 +406,19 @@ function showHijri() {
 }
 
 let today = null, day = null, tomorrow = null, lastSec = null, weather = null;
+let sayLeft = 0; // seconds to the next event, for sayNext
+// Read aloud: the app's own voice (IqamaApp.speak; Android's WebView has none), else the browser's
+const canSay = () => typeof window.IqamaApp?.speak === 'function' || 'speechSynthesis' in window;
+function sayNext() {
+  const q = (s) => $('clock').querySelector(s)?.textContent.trim() || '';
+  const m = Math.max(1, Math.round(sayLeft / 60)), h = Math.floor(m / 60), mm = m % 60;
+  const span = [h && `${h} hour${h > 1 ? 's' : ''}`, mm && `${mm} minute${mm > 1 ? 's' : ''}`].filter(Boolean).join(' ');
+  const text = `${q('.sh-nm')} ${q('.sh-kind').replace(/ in$/, '').replace(' · ', ', ')} in ${span}. ${q('.sh-at').replace(/\s*·\s*/g, ', ')}`.replace(/\s+/g, ' ').trim();
+  try {
+    if (typeof window.IqamaApp?.speak === 'function') return window.IqamaApp.speak(text);
+    speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+  } catch (e) {}
+}
 let rmLine = ''; // "Ramadan in 60 days" under the clock, before Sha'ban (showHijri)
 // Phones and 7-inch tablets show no timetable (styles.css, the same query); a tap on the countdown shows today's times for 30 seconds
 const SMALL = matchMedia('(max-width: 48rem), (orientation: landscape) and (max-height: 42rem)');
@@ -416,7 +429,7 @@ function showTimes(on) {
   if (on) timesTimer = setTimeout(() => showTimes(false), 30e3);
   tick();
 }
-const timesTap = (e) => { if (SMALL.matches && e.target.closest('[data-times]') && !e.target.closest('a, button, [data-go]')) showTimes(!timesUntil); };
+const timesTap = (e) => { const c = e.target.closest('a, button, [data-go]'); if (SMALL.matches && e.target.closest('[data-times]') && (!c || c.matches('button[data-times]'))) showTimes(!timesUntil); }; // the times line is the button; the block around it is a bigger target
 let peekUntil = 0, peekTimer = 0; // Today's table showing tomorrow, until this time (a swipe, see peek)
 let wxLoading = true; // the first weather has not come in yet: the Weather tab shows grey placeholders, not "not available"
 // After the Isha iqama (or an hour after the Isha adhan when no iqama is set) the timetables show tomorrow's day
@@ -545,13 +558,14 @@ function tick() {
   if (isAhead(nowMin) !== ahead) { ahead = !ahead; renderDay(); return; } // renderDay ticks again with the new sheet
   const aheadDay = ahead ? { rows: fridayRows(tomorrow.rows, tomorrow.weekday, shownJumuah()), sunrise: tomorrow.sunrise } : null;
   const left = (wallMs(today.y, today.m, today.d, ev.at, place().zone) - nowMs) / 1e3; // real seconds to it, the same clock as the time shown
+  sayLeft = left;
   $('now').textContent = fmt(Math.floor(nowMin));
   const at = wxAt(ev0, rows);
   const big = bigNow();
   for (const id of BIG_HOSTS) $(id).dataset.big = big;
   const peekDay = !ahead && peekUntil > Date.now() ? { rows: fridayRows(tomorrow.rows, tomorrow.weekday, shownJumuah()) } : null;
   const fast = eid ? null : fastTimes(ahead ? aheadDay.rows : rows, ahead), shown = timesUntil > Date.now();
-  const html = renderClock(settings.clock, { showTimes: shown, peek: peekDay, noSec: !settings.seconds, bells: bellsNow(), big, fold: !!settings.tableOpen, sec: c.sec, left, ahead: aheadDay, month: monthName(), now: nowMin, rows, sunrise: day.sunrise, next: ev, jumuah: shownJumuah(), date: today.full, tomorrowFajr: tomorrow.rows[0], wxAt: at, wxNow: wxNow(), wxLink: true, warn: warnLine(), fresh: freshNote(), rm: rmLine, fast, eid }); // after Isha the sheet shows tomorrow, and so does the band
+  const html = renderClock(settings.clock, { showTimes: shown, peek: peekDay, noSec: !settings.seconds, bells: bellsNow(), big, fold: !!settings.tableOpen, sec: c.sec, left, ahead: aheadDay, month: monthName(), now: nowMin, rows, sunrise: day.sunrise, next: ev, jumuah: shownJumuah(), date: today.full, tomorrowFajr: tomorrow.rows[0], wxAt: at, wxNow: wxNow(), wxLink: true, warn: warnLine(), fresh: freshNote(), rm: rmLine, say: canSay(), fast, eid }); // after Isha the sheet shows tomorrow, and so does the band
   redraw($('clock'), html);
   paintMark(progressOf(nowMin, prevEventAt(rows, ev, day.sunrise), ev.at), ev, left, rows);
   nowMinute = nowMin;
@@ -1066,6 +1080,8 @@ $('fajr-adhan').addEventListener('change', () => { settings.fajrAdhan = $('fajr-
 // In the car (the Android app): the dua for riding on connecting, on unless turned off
 $('car-group').hidden = typeof window.IqamaApp?.setAlarms !== 'function';
 $('car-ride').checked = settings.carRide !== false;
+$('car-adhan').value = settings.carAdhan === 'say' ? 'say' : 'full';
+$('car-adhan').addEventListener('change', () => { settings.carAdhan = $('car-adhan').value; save(); });
 $('car-ride').addEventListener('change', () => { settings.carRide = $('car-ride').checked; save(); }); // save() hands the alerts over again, car settings with them
 document.querySelectorAll('[data-try]').forEach(b => b.addEventListener('click', () => {
   if (playing()) return audio.pause();
@@ -1319,7 +1335,7 @@ function pushAlarms() {
   const steps = on ? alertMoments(PRAYERS.map(key => ({ key, adhan: 0, iqama: null })), settings.alerts).map(a => ({ key: a.key, kind: a.kind, offset: a.sec / 60, text: text(a, false), sound: sound(a) })) : [];
   const end = new Date(Date.UTC(today.y, today.m - 1, today.d + APP_DAYS)).toISOString().slice(0, 10);
   try {
-    window.IqamaApp.setAlarms(JSON.stringify({ v: 1, events, days, ramadan: ramadanFor(), silence: { mode: settings.silence.mode, windows: quiet }, car: { adhan: settings.adhan, fajr: settings.fajrAdhan, ride: settings.carRide !== false }, weather: { units: settings.units, words: WEATHER_WORDS, now: wxNow() }, carry: { from: end, method: settings.method, hanafi: settings.asr === 'Hanafi', lat, lng, zone, tune: settings.tune, steps } }));
+    window.IqamaApp.setAlarms(JSON.stringify({ v: 1, events, days, ramadan: ramadanFor(), silence: { mode: settings.silence.mode, windows: quiet }, car: { adhan: settings.adhan, fajr: settings.fajrAdhan, ride: settings.carRide !== false, mode: settings.carAdhan === 'say' ? 'say' : 'full' }, weather: { units: settings.units, words: WEATHER_WORDS, now: wxNow() }, carry: { from: end, method: settings.method, hanafi: settings.asr === 'Hanafi', lat, lng, zone, tune: settings.tune, steps } }));
     appTook = true;
   } catch (e) { appTook = false; } // the app did not take them: the page rings its alerts itself, as in a browser
 }
@@ -1754,7 +1770,7 @@ function dxCardFor(nowMin) {
 $('dx-small').addEventListener('click', (e) => { if (e.target.closest('[data-dua]')) { duaTap++; tick(); } });
 for (const id of ['clock', 'dx-small', 'dx-clock']) {
   $(id).addEventListener('click', timesTap);
-  $(id).addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-times]')) { e.preventDefault(); timesTap(e); } });
+  $(id).addEventListener('click', (e) => { if (e.target.closest('[data-say]')) sayNext(); });
 }
 // the same card also swipes: left for the next dua, right for the one before (round and round)
 onSwipe($('dx-small'), (dir) => { duaTap += dir; tick(); const c = $('dx-small').querySelector('[data-dua]'); if (c) slideIn(c, dir); }, (t) => !!t.closest('[data-dua]'));
@@ -1783,10 +1799,10 @@ let wxArmed = false;
 $('clock').addEventListener('pointerdown', (e) => { wxArmed = e.target.closest('[data-go]')?.dataset.go || false; }); // the weather line, warnings and the month link
 // The board is redrawn every second; a keyboard user on one of its buttons keeps focus on the new copy
 function redraw(el, html) {
-  const f = document.activeElement, key = f && el.contains(f) ? ['data-fold', 'data-swap', 'data-bell', 'data-times'].find(k => f.hasAttribute(k)) : null;
+  const f = document.activeElement, key = f && el.contains(f) ? ['data-fold', 'data-swap', 'data-bell', 'data-times', 'data-say'].find(k => f.hasAttribute(k)) : null;
   el.innerHTML = html;
   fitBoard(el);
-  if (key) el.querySelector(key === 'data-bell' ? `[data-bell="${f.dataset.bell}"]` : `[${key}]`)?.focus({ preventScroll: true });
+  if (key) el.querySelector(key === 'data-bell' ? `[data-bell="${f.dataset.bell}"]` : `button[${key}]`)?.focus({ preventScroll: true });
 }
 // On a short screen (a phone on its side, a small window, a warning line taking room) the clock and the next prayer can
 // be taller than their share of the board and run into the timetable. Then the two scale down together (zoom, as the
