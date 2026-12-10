@@ -1031,7 +1031,7 @@ export function initQuran({ say, stopOthers }) {
     return `<div class="qp-carry"><span class="qp-art qp-art-sm" aria-hidden="true">${tileFor(who, reciterOf(p.id))}</span>`
       + `<div class="qp-carry-tx"><small>${p.car ? 'Carry on from the car' : 'Carry on'} · ${left}</small><b>${esc(p.title || '')}</b><span>${esc(p.sub || '')}</span>`
       + (p.d ? `<i class="qp-carry-bar" aria-hidden="true"><i style="width:${Math.round(100 * p.t / p.d)}%"></i></i>` : '') + `</div>`
-      + `<button class="qp-carry-go" type="button" data-act="carry" aria-label="Carry on: ${esc(p.title || '')}, ${left}">${icon('play')}</button></div>`;
+      + `<button class="d-btn d-btn-sm d-btn-outline iq-pill qp-carry-go" type="button" data-act="carry" aria-label="Play: ${esc(p.title || '')}, ${left}">${icon('play')}<span>Play</span></button></div>`;
   }
   function paintCarry() { const el = listEl.querySelector('.qp-carry'); if (el) el.outerHTML = carryHtml() || '<span hidden></span>'; }
   function carryOn() {

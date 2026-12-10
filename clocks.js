@@ -183,7 +183,7 @@ const IC_CLOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 
 const IC_COUNT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12M6 21h12M7 3v2a5 5 0 0 0 10 0V3M7 21v-2a5 5 0 0 1 10 0v2"/></svg>';
 const IC_MONTH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM4 10h16M8 3v4M16 3v4"/></svg>';
 // Read the next prayer aloud (app.js sayNext); the block around it is a tap target for pointers, the times line is its button
-const SAY = '<button class="sh-say" type="button" data-say aria-label="Read the next prayer aloud"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg></button>';
+const SAY = '<button class="d-btn d-btn-sm d-btn-outline iq-pill sh-say" type="button" data-say><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Read aloud</span></button>';
 const swapBtn = (big) => `<button class="sh-swap act-tile" type="button" data-swap>${big === 'count' ? IC_CLOCK : IC_COUNT}<span>${big === 'count' ? 'Bigger clock' : 'Bigger countdown'}</span></button>`;
 const foldBtn = (open) => `<button class="sh-fold act-tile" type="button" data-fold aria-expanded="${open ? 'true' : 'false'}">${FOLD_ICON}<span>${open ? 'Hide prayer times' : 'All prayer times'}</span></button>`;
 function board(real) {
@@ -201,7 +201,7 @@ function board(real) {
     + `<div class="sh-clk"><p class="sh-time"><span class="sh-hm">${hm(m)}</span><span class="sh-side">${leftOf(d) < 900 && !d.noSec ? `<span>:${String(Math.floor(d.sec % 60)).padStart(2, '0')}</span>` : ''}<span>${ampm(m)}</span></span></p>${wxNow(d)}</div>`
     + `<div class="sh-next" data-times>${d.say ? SAY : ''}${nextHead(d)}<p class="sh-n${soon(d)}">${units(untilNext(d))}</p>${progress(real)}${nextLine(d)}${wxAt(d.wxAt)}`
     + (d.rm ? `<p class="sh-rm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 3.5a8.5 8.5 0 1 0 5 15.4A7 7 0 0 1 15.5 3.5z"/></svg>${esc(d.rm)} <span lang="ar">رمضان</span></p>` : '')
-    + `<button class="sh-tap" type="button" data-times aria-expanded="${d.showTimes ? 'true' : 'false'}">${d.showTimes ? 'Tap to hide today’s times' : 'Tap for today’s prayer times'}</button>`
+    + `<button class="d-btn d-btn-sm d-btn-outline iq-pill sh-tap" type="button" data-times aria-expanded="${d.showTimes ? 'true' : 'false'}">${d.showTimes ? 'Hide today’s times' : 'Today’s prayer times'}</button>`
     + `</div>${d.eid ? eidBand(d.eid) : fastBand(d.fast)}</div>`
     + body
     + `<p class="sh-foot"><span>Sunrise ${fmt(d.sunrise)}${jum}</span>${d.fresh ? `<span class="sh-fresh${d.fresh.late ? ' late' : ''}">${esc(d.fresh.text)}</span>` : ''}${d.big || d.month || fold ? `<span class="sh-acts">${d.big ? swapBtn(d.big) : ''}${fold ? foldBtn(d.fold) : ''}${d.month ?`<a class="sh-month act-tile" href="#month" data-go="month" aria-label="${esc(d.month)} timetable">${IC_MONTH}<span>${esc(d.month)}</span></a>` : ''}</span>` : ''}</p></div>`;

@@ -1821,10 +1821,7 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 /* A row of pills that scrolls shows a fade where more of it is hidden (app.js marks it) */
 .qp-tabs[data-more] { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
 #tab-quran[data-lib="favorites"] .qp-riwaya, #tab-quran[data-lib="playlists"] .qp-riwaya, #tab-quran[data-lib="downloads"] .qp-riwaya { display: none; }
-.ak-two { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin: .25rem 0 .9rem; }
-.ak-big { display: flex; flex-direction: column; align-items: flex-start; gap: .2rem; padding: .85rem; border: 1px solid var(--line); border-radius: 1rem; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
-.ak-big b { font: 600 1.15rem/1.2 var(--display); } .ak-big small { color: var(--muted); font-size: .85rem; } .ak-big [lang="ar"] { font-size: 1.2rem; }
-.ak-big.is-now { background: var(--ink); color: var(--paper); border-color: var(--ink); } .ak-big.is-now small { color: color-mix(in srgb, var(--paper) 75%, transparent); }
+.ak-two { display: flex; flex-wrap: wrap; gap: .6rem; margin: .25rem 0 .4rem; }
 
 /* Quran: Carry on, at the top of the library while nothing plays */
 .qp-carry { display: flex; align-items: center; gap: .85rem; padding: .75rem; margin: .25rem 0 1rem; border: 1px solid var(--line); border-radius: 1rem; background: color-mix(in srgb, var(--ink) 4%, transparent); }
@@ -1836,8 +1833,6 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 .qp-carry-tx span { color: var(--muted); font-size: .88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .qp-carry-bar { display: block; height: 4px; margin-top: .4rem; border-radius: 2px; background: var(--line); }
 .qp-carry-bar i { display: block; height: 100%; border-radius: 2px; background: var(--clear); }
-.qp-carry-go { flex: none; width: 3rem; height: 3rem; border: 0; border-radius: 50%; background: var(--ink); color: var(--paper); display: grid; place-items: center; cursor: pointer; }
-.qp-carry-go svg { width: 1.35rem; height: 1.35rem; fill: currentColor; }
 
 /* Settings › Get ready */
 .rd-list { list-style: none; margin: .75rem 0 0; padding: 0; border: 1px solid var(--line); border-radius: 1rem; overflow: hidden; }
@@ -1848,8 +1843,12 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 .rd-ok { width: 1.4rem; height: 1.4rem; flex: none; fill: none; stroke: #2E8B57; stroke-width: 2.4; /* green in every theme: some themes' accent is red */ stroke-linecap: round; stroke-linejoin: round; }
 
 /* Home: the times line is a button (phones), and the speaker reads the next prayer aloud */
-button.sh-tap { background: none; border: 0; padding: 0; text-align: start; cursor: pointer; }
 .sh-next { position: relative; }
-.sh-say { position: absolute; top: 0; inset-inline-end: 0; width: 2.75rem; height: 2.75rem; border: 1px solid var(--line); border-radius: 50%; background: color-mix(in srgb, var(--paper) 70%, transparent); color: var(--ink); display: grid; place-items: center; cursor: pointer; z-index: 1; }
-.sh-say svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
-.sh-say svg path:first-child { fill: currentColor; }
+
+/* The app's outlined pill (like Install and Feedback), with its label always showing */
+.iq-pill { height: 2.6rem; padding-inline: 1rem; border-radius: 99px; gap: .45rem; text-decoration: none; }
+.iq-pill svg { width: 1.15rem; height: 1.15rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.sh-say { position: absolute; top: 0; inset-inline-end: 0; z-index: 1; }
+.sh-say svg path:first-child, .qp-carry-go svg { fill: currentColor; }
+.qp-carry-go { flex: none; }
+@media (max-width: 48rem), (orientation: landscape) and (max-height: 42rem) { .sh-tap.iq-pill { display: inline-flex; align-self: flex-start; justify-self: start; width: auto; margin-top: .6rem; color: var(--ink); font: 500 .875rem/1 var(--body); } }
