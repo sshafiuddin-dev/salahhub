@@ -1849,3 +1849,6 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 .sh-tt tr.sh-wxrow > td.nx-col { color: var(--paper); }
 .sh-wx1 { display: inline-flex; align-items: center; gap: .35em; white-space: nowrap; }
 .sh-wx1 svg { width: 1.2em; height: 1.2em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* Before Sha'ban the Ramadan countdown is a line under the next prayer; full screen's top line doesn't repeat it
+   (the times-only layout has no such line, so it keeps it) */
+.display:not([data-layout="times"]) .dx-rm.is-quiet { display: none; }

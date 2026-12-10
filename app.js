@@ -383,6 +383,7 @@ function showHijri() {
   }
   $('ramadan').parentElement.classList.toggle('has-rm', top && (!!text || !!line));
   $('dx-rm').textContent = text; $('dx-rm').hidden = !text;
+  $('dx-rm').classList.toggle('is-quiet', !!rmLine); // already under the countdown (styles.css hides it there)
   if ($('al-eid-card')) $('al-eid-card').hidden = !eidSeason();
   // the Ramadan tab, in season only: 15 days before to the day after Eid
   document.querySelectorAll('[data-slot="ramadan"]').forEach(el => el.toggleAttribute('data-off', !today.season));
