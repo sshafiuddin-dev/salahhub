@@ -75,6 +75,7 @@ export function initQuran({ say, stopOthers }) {
 
   let cat = null, catP = null, failed = false;
   const dlAllOn = new Set(); // recitations whose Download all is under way
+  let carGone = false; // the car's surahs, removed but still undoable
   let view = store.favR.length || store.favT.length ? 'favorites' : 'reciters', query = '', detail = null; // start on Favorites once there are any // detail: { type: 'reciter', id, m } | { type: 'surah', n } | { type: 'list', id }
   let q = null, cur = store.last ? { id: store.last.id, label: store.last.title, sub: store.last.sub, url: store.last.url } : null;
   let startAt = 0, scrubbing = false, interrupted = false, lastSaved = 0, wasPlaying = false;
@@ -82,6 +83,9 @@ export function initQuran({ say, stopOthers }) {
   // rec: set while getting over a dropped connection: { t: where to pick up, attempt, timer }.
   let wanted = false, rec = null, stallTimer = 0;
   const off = initOffline(); // recitations kept on this device
+  // In the Android app a download asked for here is kept for the car too (it cannot read this page's files): CarFiles
+  const keepDl = (url, e) => { off.keep(url, e, 'download'); try { window.IqamaApp?.carDownload?.(JSON.stringify([{ id: e.id, url, title: e.title, sub: e.sub }])); } catch (err) {} };
+  const carFiles = () => { try { return JSON.parse(window.IqamaApp?.carFiles?.() || 'null'); } catch (e) { return null; } };
   const audio = new Audio();
   audio.preload = 'metadata';
   audio.volume = store.vol;
@@ -941,11 +945,11 @@ export function initQuran({ say, stopOthers }) {
     if (d === 'unsave') { closeDlg(); removeSaved([b.dataset.u], 'Removed from this device.'); }
     else if (d === 'row-dl') { const i = info(dlg.dataset.track); closeDlg(); dlTap(i, (x) => removeSaved([x.url], `${x.title} removed from this device.`)); }
     else if (d === 'row-save') { const i = info(dlg.dataset.track); closeDlg(); saveToPhone(i); }
-    else if (d === 'pin') { const en = off.entry(b.dataset.u); if (en) off.keep(b.dataset.u, en, 'download'); say('It stays on this device until you remove it.'); closeDlg(); }
+    else if (d === 'pin') { const en = off.entry(b.dataset.u); if (en) keepDl(b.dataset.u, en); say('It stays on this device until you remove it.'); closeDlg(); }
     else if (d === 'dl-go') {
       const m = cat.moshaf.get(+b.dataset.m);
       dlAllOn.add(m.id);
-      for (const s of m.surahs) { const i = info(trackId(m.id, s)); if (i) off.keep(i.url, { id: i.id, title: label(i), sub: sub(i) }, 'download'); }
+      for (const s of m.surahs) { const i = info(trackId(m.id, s)); if (i) keepDl(i.url, { id: i.id, title: label(i), sub: sub(i) }); }
       say('Downloading. You can keep using the app.');
       closeDlg();
       renderDetail();
@@ -1051,6 +1055,8 @@ export function initQuran({ say, stopOthers }) {
     const total = entries.reduce((n, [, e]) => n + e.bytes, 0);
     let html = `<p class="qp-count" id="qp-space">${count(entries.length, 'surah')} saved · ${MB(total)}</p>`;
     if (waiting) html += `<div class="qp-chips"><span class="qp-busy">Downloading ${count(waiting, 'surah')}…</span>${tile('data-act="dl-stop"', icon('stop'), 'Stop', 'Stop the downloads')}</div>`;
+    const car = carFiles(); // the Android app: what is kept separately for Android Auto
+    if (car && car.count && !carGone) html += `<div class="qp-chips"><span class="qp-count">For the car: ${count(car.count, 'surah')} · ${MB(car.bytes)}</span>${tile('data-act="car-clear"', icon('bin'), 'Remove all', 'Remove the surahs kept for the car')}</div>`;
     if (!entries.length) return html + empty('Surahs you play are saved here on their own, so they play again with no connection. To keep more offline, tap “Keep offline” on a reciter, or the arrow beside a surah (on a phone, under ⋯).');
     const groups = new Map();
     for (const [url, e] of entries.sort((a, b) => a[1].sub.localeCompare(b[1].sub) || +a[1].id.split(':')[1] - +b[1].id.split(':')[1])) {
@@ -1187,7 +1193,7 @@ export function initQuran({ say, stopOthers }) {
     if (st === 'busy') { off.cancel(i.url); say('Download cancelled.'); }
     else if (st === 'kept') whenKept(i);
     else if (offline()) say('Connect to the internet to download this surah.');
-    else { off.keep(i.url, { id: i.id, title: label(i), sub: sub(i) }, 'download'); say(`Downloading ${i.title}.`); }
+    else { keepDl(i.url, { id: i.id, title: label(i), sub: sub(i) }); say(`Downloading ${i.title}.`); }
   }
   tabEl.addEventListener('click', (e) => {
     const v = e.target.closest('[data-view]');
@@ -1202,6 +1208,11 @@ export function initQuran({ say, stopOthers }) {
     else if (a === 'zip-stop') { const j = zipJobs.get(+b.dataset.m); if (j) j.stop = true; }
     else if (a === 'dl-all') openDlAll(cat.moshaf.get(+b.dataset.m));
     else if (a === 'dl-stop') { off.cancelAll(); say('Downloads cancelled. What came in is kept.'); }
+    else if (a === 'car-clear') { // gone at once, with Undo; deleted once the Undo has passed
+      carGone = true; renderList();
+      const t = setTimeout(() => { try { window.IqamaApp?.carClear?.(); } catch (err) {} carGone = false; }, 8500);
+      say('The surahs kept for the car were removed.', { label: 'Undo', fn: () => { clearTimeout(t); carGone = false; renderList(); } });
+    }
     else if (li && a === 'unsave') { const i = info(li.dataset.track); if (i) removeSaved([i.url], `${i.title} removed from this device.`); }
     else if (a === 'clear-saved') { const urls = Object.keys(off.list()); removeSaved(urls, `${count(urls.length, 'surah')} removed from this device.`); }
     else if (li && a === 'row-more') openRowMore(li.dataset.track);
