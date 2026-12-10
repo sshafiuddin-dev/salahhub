@@ -184,7 +184,7 @@ export function initQuran({ say, stopOthers }) {
     return { id, n: +id.split(':')[1], title: e.title.replace(/^\d+\.\s*/, ''), reciter: cut < 0 ? e.sub : e.sub.slice(0, cut), style: cut < 0 ? '' : e.sub.slice(cut + 3), url };
   }
   const info = (id) => (cat && trackInfo(cat, id)) || savedInfo(id);
-  const label = (i) => `${i.n}. ${i.title}`, sub = (i) => `${i.reciter} · ${i.style}`;
+  const label = (i) => `${i.n}. ${i.title}`, sub = (i) => [i.reciter, i.style.replace(/^Hafs A.n Assem(?: · )?/, '')].filter(Boolean).join(' · '); // Hafs is most recitations, so a row names only the others
   function setCurrent(i, at) {
     cur = { id: i.id, label: label(i), sub: sub(i), url: i.url };
     store.last = { id: i.id, t: at, title: cur.label, sub: cur.sub, url: i.url, queue: (q ? q.ids : [i.id]).slice(0, 400) };
@@ -1014,6 +1014,7 @@ export function initQuran({ say, stopOthers }) {
 
   function renderList(animateIn) {
     tabEl.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-selected', String(!query && b.dataset.view === view)));
+    tabEl.dataset.view = view; // styles.css: the riwayah picker shows on Reciters and Surahs only
     { const row = tabEl.querySelector('.qp-tabs'), on = row?.querySelector('[aria-selected="true"]'); if (row && on) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2; } // keep the open tab in view on a phone
     tabEl.toggleAttribute('data-offline', offline());
     const note = offline() ? `<p class="qp-offline">You are offline. Surahs saved on this device still play; the others are greyed out.</p>` : '';
