@@ -40,7 +40,7 @@ const ALERT_KEYS = [...PRAYERS, 'jumuah', 'suhoor', 'eid'];
 const LOOKS = { paper: 'Printed timetable', eink: 'E-ink', hand: 'Handwritten', contrast: 'High contrast' };
 const AUTO_DIM = ['isha', 'maghrib', 'off'];
 const DEFAULTS = {
-  method: 'ISNA', asr: 'Standard', place: null, asked: false, iqama: {}, adhan: 'makkah', fajrAdhan: 'fajr-zahrani', carRide: true, carAdhan: 'full', muted: false, alerts: null,
+  method: 'ISNA', asr: 'Standard', place: null, asked: false, iqama: {}, adhan: 'makkah', fajrAdhan: 'fajr-zahrani', carRide: true, carAdhan: 'full', wall: null, muted: false, alerts: null,
   tune: {}, hijriShift: 0, hijriMaghrib: false, ramadan: true, shawwal: true, suhoor: 'imsak', imsak: 10, taraweeh: 20, khatm: 27, readEdits: null, clock: 'board', look: 'paper', autoDim: 'isha', nightStart: 'isha', nightLevel: 3, level: 0, seconds: true, wxSky: 'real', wxMove: true, units: /-US$/i.test(navigator.language || '') ? 'F' : 'C',
   defIqama: null, tableOpen: false, big: 'auto', adhkar: true, adhkarCat: 'all', translit: true, arSize: 'm', awake: false, dxLayout: 'auto', dxCard: 'rest', wxSound: false, wxVol: .5, wxPause: false,
 };
@@ -90,6 +90,8 @@ settings.hijriMaghrib = settings.hijriMaghrib === true;
 settings.ramadan = settings.ramadan !== false;
 if (!(Number.isInteger(settings.qiblaFace) && settings.qiblaFace >= 0 && settings.qiblaFace < 360)) settings.qiblaFace = null; // Qibla tab: the way this screen faces
 settings.shawwal = settings.shawwal !== false;
+// Wall display: on, the name at the top (empty: the masjid's when its times are used) and an optional 4-8 digit PIN to leave
+settings.wall = { on: settings.wall?.on === true, name: typeof settings.wall?.name === 'string' ? settings.wall.name.slice(0, 40) : '', pin: /^\d{4,8}$/.test(settings.wall?.pin || '') ? settings.wall.pin : '' };
 if (!['imsak', 'fajr'].includes(settings.suhoor)) settings.suhoor = 'imsak';
 if (!(Number.isInteger(settings.imsak) && settings.imsak >= 1 && settings.imsak <= 30)) settings.imsak = 10;
 if (!(Number.isInteger(settings.taraweeh) && settings.taraweeh >= 0 && settings.taraweeh <= 120)) settings.taraweeh = 20;
@@ -474,7 +476,7 @@ function renderDay() {
 
   jumuahNote();
   showHijri();
-  $('dx-place').textContent = placeKnown() ? place().name : 'Location not set';
+  $('dx-place').textContent = placeKnown() ? [settings.wall.on && wallName(), place().name].filter(Boolean).join(' · ') : 'Location not set';
   if (tab === 'month') { renderMonth(); $('tab-title').textContent = monthTitle(); }
   tick();
 }
@@ -1304,6 +1306,7 @@ function ramadanFor() {
 }
 function pushAlarms() {
   calLink(); // the calendar link follows the same settings
+  wallApply(); // the masjid name for the wall display may have just arrived
   if (!window.IqamaApp || !today) return;
   const on = placeKnown() && !settings.muted, { lat, lng, zone } = place(), now = Date.now(), events = [];
   const sound = (a) => a.type === 'adhan' ? (a.key === 'fajr' ? settings.fajrAdhan : settings.adhan) : a.type === 'message' ? null : a.type;
@@ -2213,9 +2216,39 @@ function closeDisplay() {
   $('fullscreen').focus();
 }
 $('fullscreen').addEventListener('click', openDisplay);
-$('dx-exit').addEventListener('click', closeDisplay);
-document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) requestAnimationFrame(fitDisplay); else closeDisplay(); });
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && displayOpen) closeDisplay(); });
+$('dx-exit').addEventListener('click', () => wallExit());
+document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) requestAnimationFrame(fitDisplay); else if (!settings.wall.on) closeDisplay(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && displayOpen && !settings.wall.on && !$('pin-dlg').open) closeDisplay(); });
+
+// ---- Wall display (Settings, Look): full screen at start and kept, a name at the top, an optional PIN to leave ----
+const wallName = () => settings.wall.name.trim() || (masjidTimes() ? nearMasjid().name : '');
+function wallApply() {
+  root.dataset.wall = settings.wall.on ? 'on' : 'off'; // styles.css: the display without its buttons
+  $('wall-on').checked = settings.wall.on; $('wall-more').hidden = !settings.wall.on;
+  $('wall-name').value = settings.wall.name; $('wall-name').placeholder = masjidTimes() ? nearMasjid().name : 'Your masjid';
+  $('wall-lock').checked = !!settings.wall.pin || !$('wall-pin-row').hidden; $('wall-pin-row').hidden = !$('wall-lock').checked;
+}
+$('wall-on').addEventListener('change', () => { settings.wall.on = $('wall-on').checked; save(); wallApply(); dkSig = ''; tick(); if (settings.wall.on) openDisplay(); });
+$('wall-name').addEventListener('change', () => { settings.wall.name = $('wall-name').value.slice(0, 40); save(); tick(); });
+$('wall-lock').addEventListener('change', () => { $('wall-pin-row').hidden = !$('wall-lock').checked; if (!$('wall-lock').checked) { settings.wall.pin = ''; $('wall-pin').value = ''; save(); } else $('wall-pin').focus(); });
+$('wall-pin').addEventListener('change', () => {
+  const v = $('wall-pin').value;
+  if (!/^\d{4,8}$/.test(v)) return say('Use 4 to 8 digits for the PIN.');
+  settings.wall.pin = v; $('wall-pin').value = ''; save(); say('PIN set. It is asked for before leaving the wall display.');
+});
+// Exit: with a PIN, only after it is entered; the PIN is compared on this device, it is a deterrent, not security
+function wallExit() {
+  if (!settings.wall.on || !settings.wall.pin) return closeDisplay();
+  $('pin-in').value = ''; $('pin-err').hidden = true;
+  $('pin-dlg').showModal(); $('pin-in').focus();
+}
+$('pin-form').addEventListener('submit', (e) => { // Leave, or Enter in the box
+  e.preventDefault();
+  if ($('pin-in').value === settings.wall.pin) { $('pin-dlg').close(); closeDisplay(); }
+  else { $('pin-err').hidden = false; $('pin-in').select(); }
+});
+$('pin-cancel').addEventListener('click', () => $('pin-dlg').close());
+wallApply();
 addEventListener('resize', () => { if (displayOpen) { applyLayout(); fitDisplay(); } });
 $('display').addEventListener('pointermove', wakeCursor);
 
@@ -2389,7 +2422,7 @@ checkUpdate();
 setInterval(checkUpdate, 30 * 60e3);
 addEventListener('online', checkUpdate);
 setInterval(updateIfQuiet, 30e3);
-try { if (localStorage.getItem(DISPLAY_KEY) === '1') openDisplay(); } catch (e) {} // after a reload or restart, the full screen view comes back
+try { if (settings.wall.on || localStorage.getItem(DISPLAY_KEY) === '1') openDisplay(); } catch (e) {} // after a reload or restart, the full screen view comes back; a wall display always opens there
 $('sync').addEventListener('click', async () => {
   $('sync').disabled = true;
   say('Syncing iqama times, prayer times and weather…');

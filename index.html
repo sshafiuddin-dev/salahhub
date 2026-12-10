@@ -393,6 +393,24 @@
                         <input class="d-range d-range-success d-range-sm" id="set-arsize" type="range" min="0" max="2" step="1" aria-valuetext="Medium">
                         <div class="range-ends" aria-hidden="true"><span>Small</span><span>Medium</span><span>Large</span></div>
                     </div>
+                    <div class="set-group" id="wall-group">
+                        <h3 class="set-h">Wall display</h3>
+                        <div class="iq-fields">
+                            <label class="check"><input class="d-toggle d-toggle-success" type="checkbox" role="switch" id="wall-on"> Use this screen as a wall display</label>
+                        </div>
+                        <p class="iq-note">For a screen on a wall or in a masjid: it opens straight to full screen and stays there, with the times, the countdown, today’s weather and each prayer’s, and nothing to tap but a small Exit.</p>
+                        <div class="wall-more" id="wall-more" hidden>
+                            <label class="iq-label" for="wall-name">Name at the top</label>
+                            <input class="d-input" id="wall-name" type="text" maxlength="40" autocomplete="off" placeholder="Your masjid">
+                            <p class="iq-note" id="wall-name-note">Left empty, it shows your masjid’s name when its iqama times are used.</p>
+                            <div class="iq-fields"><label class="check"><input class="d-toggle d-toggle-success" type="checkbox" role="switch" id="wall-lock"> Ask for a PIN to leave</label></div>
+                            <div id="wall-pin-row" hidden>
+                                <label class="iq-label" for="wall-pin">PIN (4 to 8 digits)</label>
+                                <input class="d-input" id="wall-pin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="new-password" aria-describedby="wall-pin-note">
+                                <p class="iq-note" id="wall-pin-note">Stops a visitor leaving the display or changing settings. It is kept only on this device; if it is forgotten, clearing this site’s data in the browser removes it.</p>
+                            </div>
+                        </div>
+                    </div>
                     <details class="set-more"><summary>Full screen options</summary>
                     <div class="set-group">
                         <label class="iq-label" for="set-dxlayout">Full screen layout</label>
@@ -538,6 +556,14 @@
     <p class="toast" id="status" role="status"></p>
     <div class="blackout" id="blackout" aria-hidden="true"></div>
 
+    <dialog class="pin-dlg" id="pin-dlg" aria-labelledby="pin-h">
+        <form method="dialog" id="pin-form">
+            <h2 class="pin-h" id="pin-h">Enter the PIN to leave</h2>
+            <input class="d-input" id="pin-in" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="PIN" aria-describedby="pin-err">
+            <p class="iq-note" id="pin-err" role="alert" hidden>That PIN is not right.</p>
+            <div class="pin-acts"><button class="d-btn d-btn-outline" type="button" id="pin-cancel">Cancel</button><button class="d-btn d-btn-primary" type="submit" id="pin-ok">Leave</button></div>
+        </form>
+    </dialog>
     <div class="display" id="display" hidden>
         <div class="sky-tint" aria-hidden="true"></div><div class="sky-print" aria-hidden="true"></div>
         <div class="dx-top">
