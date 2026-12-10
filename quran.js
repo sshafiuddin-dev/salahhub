@@ -59,7 +59,16 @@ export function initQuran({ say, stopOthers }) {
     try { app.quranStore(JSON.stringify({ favR: store.favR, favT: store.favT, lists: store.lists, riwaya: store.riwaya })); } catch (e) {}
   };
   const save = () => { try { localStorage.setItem('iqama-quran', JSON.stringify(store)); } catch (e) {} toApp(); };
-  toApp();
+  // Hearts tapped in the car (Android Auto) since the page last looked: [[track id, on], ...], taken in before the app gets the store back
+  const fromCar = () => {
+    let ops = [];
+    try { ops = JSON.parse(window.IqamaApp?.carFavs?.() || '[]'); } catch (e) {}
+    if (!Array.isArray(ops)) ops = [];
+    for (const [id, on] of ops) if (typeof id === 'string' && /^\d+:\d+$/.test(id)) store.favT = on ? [...new Set([...store.favT, id])] : store.favT.filter(t => t !== id);
+    if (ops.length) save(); else toApp();
+  };
+  fromCar();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) fromCar(); }); // back to the app after a drive
   // Reciters' names in Arabic, for the letter on their tile: { at, names: { id: name } }, refreshed once a week
   let ar = { at: 0, names: {} };
   try { const a = JSON.parse(localStorage.getItem('iqama-quran-ar') || '{}'); if (a && typeof a.names === 'object') ar = { at: +a.at || 0, names: a.names }; } catch (e) {}
