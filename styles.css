@@ -717,7 +717,7 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 .dx-meta { display: flex; flex-wrap: wrap; gap: .1rem 1rem; min-width: 0; color: var(--muted); font-size: 1.05rem; }
 .dx-meta span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: .8em; margin: -.8em; } /* room for the text's halo, which the clip would cut into a square */
 .dx-actions { display: flex; align-items: center; gap: .75rem; }
-.dx-main { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; min-height: 0; overflow: hidden; }
+.dx-main { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; min-height: 0; overflow: hidden; padding: 6px; } /* room for the burn-in shift (up to 6 px), so nothing at the edge is cut */
 .dx-clock { width: 26rem; margin: 0; }
 #dx-clock { max-width: 100%; } /* beats the board and timeline's own max-width: none */
 :root[data-clock="board"] .dx-clock { width: 44rem; }
@@ -1843,4 +1843,12 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 
 .sh-say { position: absolute; top: 0; inset-inline-end: 0; z-index: 1; }
 .qp-carry-go { flex: none; }
-@media (max-width: 48rem), (orientation: landscape) and (max-height: 42rem) { .sh-tap.d-btn { display: inline-flex; align-self: flex-start; justify-self: start; margin-top: .6rem; } }
+/* The timetable's weather row: each prayer's weather at its adhan (big screens; phones have no table) */
+.sh-tt tr.sh-wxrow > th, .sh-tt tr.sh-wxrow > td { padding-block: calc(var(--u) * 1) calc(var(--u) * .5); vertical-align: middle; }
+.sh-tt tr.sh-wxrow > td { font: 500 max(1rem, calc(var(--u) * 3))/1 var(--body); color: var(--muted); }
+.sh-tt tr.sh-wxrow > td.nx-col { color: var(--paper); }
+.sh-wx1 { display: inline-flex; align-items: center; gap: .35em; white-space: nowrap; }
+.sh-wx1 svg { width: 1.2em; height: 1.2em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* Before Sha'ban the Ramadan countdown is a line under the next prayer; full screen's top line doesn't repeat it
+   (the times-only layout has no such line, so it keeps it) */
+.display:not([data-layout="times"]) .dx-rm.is-quiet { display: none; }

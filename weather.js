@@ -72,6 +72,7 @@ const ICONS = {
   snow: `<path d="${CLOUD}"/><path d="M8 19h.01M12 19h.01M16 19h.01M10 22h.01M14 22h.01"/>`,
   storm: `<path d="${CLOUD}"/><path d="M13 16l-3 4h3l-2 3"/>`,
 };
+export const wxIcon = (kind, night) => icon(kind, night);
 const icon = (kind, night) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[kind === 'clear' ? (night ? 'moon' : 'sun') : kind] || ICONS.cloud}</svg>`;
 const hourLabel = (min) => { const h = Math.floor(min / 60); return `${(h + 11) % 12 + 1} ${h < 12 ? 'AM' : 'PM'}`; };
 const AQI_STEPS = [50, 100, 150, 200, 300];

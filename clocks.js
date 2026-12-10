@@ -2,6 +2,7 @@
 // d = { sec, now (minutes, fractional), rows: [{ key, adhan, iqama, jumuah? }], sunrise, next: { key, kind, at }, jumuah: [minutes], date }
 // A row with jumuah (a list of khutbah minutes) is Friday's Dhuhr, shown as Jumu'ah; its iqama is the first khutbah.
 import { NAMES, fmt, fmtSpan, fmtMins, esc, pastKeys, prevEventAt, progressOf } from './logic.js';
+import { wxIcon } from './weather.js';
 
 // The bell beside each prayer on the board (Today only): one outline drawing, filled when an alert sounds, struck
 // through when off. A tap on it, or on any cell of that prayer's column, opens the prayer's sheet (app.js prayerSheet).
@@ -131,8 +132,11 @@ function sheetTable(d) {
   }).join('');
   const low = jumRow(d) ? 'Iqama, khutbah' : 'Iqama';
   const corner = d.isAhead ? '<span class="sh-tmrw">Tomorrow</span>' : '<span class="sh-vh">Prayer</span>';
+  // the weather at each adhan (d.wxRows, app.js), on screens big enough for the table
+  const wx = d.wxRows && d.rows.some(r => d.wxRows[r.key]) ? `<tr class="sh-wxrow"><th scope="row">Weather</th>${d.rows.map(r => { const w = d.wxRows[r.key];
+    return `<td${cls(r, '')}>${w ? `<span class="sh-wx1">${wxIcon(w.kind, w.night)}${w.temp}°<span class="sh-vh"> ${esc(w.label)}</span></span>` : ''}</td>`; }).join('')}</tr>` : '';
   return `<table class="sh-tt"><thead><tr><th scope="col">${corner}</th>${th}</tr></thead>`
-    + `<tbody><tr><th scope="row">Adhan</th>${adhan}</tr><tr class="sh-iq"><th scope="row">${low}</th>${iqama}</tr></tbody></table>`;
+    + `<tbody><tr><th scope="row">Adhan</th>${adhan}</tr><tr class="sh-iq"><th scope="row">${low}</th>${iqama}</tr>${wx}</tbody></table>`;
 }
 // After the Isha iqama the sheet shows tomorrow: d.ahead = { rows, sunrise } is tomorrow's day. The big clock and the
 // countdown stay on real time; the table, top line and foot read as the early hours before tomorrow's Fajr.
