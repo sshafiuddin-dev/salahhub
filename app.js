@@ -1,4 +1,4 @@
-import PrayTimes from './lib/PrayTimes.js';
+import { dayRows } from './daytimes.js';
 import { CalculationMethods } from './lib/CalculationMethods.js';
 import { parseAddress, addressOf, SETTINGS_SUBS, MASJIDS, NEAR_MILES, nearestMasjid, bellState, pastKeys, cleanKhutbahTimes, khutbahsBefore, wallMs, safeToReload, cleanSilence, silenceWindows, PRAYERS, NAMES, DIM_NAMES, isNight, dimLevel, hijri, hijriNow, hijriParts, ramadan, ramadanSeason, ramadanText, fastNext, shawwalDay, eidNext, cleanTune, parseHM, iqamaAt, fmt, nextEvent, fridayRows, km, alertsBetween, alertMoments, cleanStep, cardWindow, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, WEATHER_WORDS, progressOf, prevEventAt, countDay } from './logic.js';
 import { updateSky, mountSky, redrawSky } from './sky.js';
@@ -312,23 +312,8 @@ try {
 } catch (e) {}
 
 function dayTimes(y, m, d) {
-  const { lat, lng, zone } = place(), useMasjid = masjidTimes();
-  const pt = PrayTimes(settings.method);
-  pt.setMethod(settings.method);
-  pt.adjust({ asr: settings.asr === 'Hanafi' ? 'Hanafi' : 'Standard' });
-  // shortcut: one UTC offset per day (taken at midday), so times before 2 AM on a clock-change day are an hour off
-  const t = pt.getTimes([y, m, d], [lat, lng], clock(new Date(Date.UTC(y, m - 1, d, 17)), zone).offset, 0, 'Float');
-  const min = (k) => Math.round(t[k] * 60) + (settings.tune[k] || 0); // the visitor's own adjustment, Settings, Location
-  const sunday = new Date(Date.UTC(y, m - 1, d)).getUTCDay() === 0; // the masjid's Sunday times (at ISCJ, Dhuhr is later) replace its weekday ones
-  return {
-    sunrise: min('sunrise'),
-    rows: PRAYERS.map(key => {
-      const adhan = min(key), own = settings.iqama[key] != null;
-      const iqama = iqamaAt(own ? settings.iqama[key] : useMasjid ? (sunday && masjid.sunday[key]) || masjid.iqama[key] : null, adhan);
-      // no time known: the visitor's default offset, if they turned one on, marked so every view labels it "default"
-      return iqama == null && settings.defIqama != null ? { key, adhan, own, iqama: adhan + settings.defIqama, def: true } : { key, adhan, own, iqama };
-    }),
-  };
+  const { lat, lng, zone } = place();
+  return dayRows({ lat, lng, zone, method: settings.method, asr: settings.asr, tune: settings.tune, iqama: settings.iqama, defIqama: settings.defIqama, useMasjid: masjidTimes() }, y, m, d, masjid);
 }
 
 // Hijri date for the top bar, the clock and full screen; with the Maghrib setting on it turns over at the Maghrib adhan.
@@ -1077,6 +1062,16 @@ fillSelect('adhan', ADHANS, settings.adhan);
 fillSelect('fajr-adhan', FAJR_ADHANS, settings.fajrAdhan);
 $('adhan').addEventListener('change', () => { settings.adhan = $('adhan').value; save(); });
 $('fajr-adhan').addEventListener('change', () => { settings.fajrAdhan = $('fajr-adhan').value; save(); });
+// iPhone calendar: the settings ride in the link (no account, nothing stored); the feed works the same days out as dayTimes
+function calLink() {
+  $('cal-group').hidden = !placeKnown() || typeof window.IqamaApp?.setAlarms === 'function'; // the Android app has its own alerts
+  if (!placeKnown()) return;
+  const { lat, lng, zone } = place(), r3 = (v) => Math.round(v * 1e3) / 1e3; // about 100 m: enough for the times to the minute
+  const c = { lat: r3(lat), lng: r3(lng), zone, method: settings.method, asr: settings.asr, tune: settings.tune, iq: settings.iqama, def: settings.defIqama,
+    mq: masjidTimes(), jm: settings.alerts.jumuah.times, rm: settings.ramadan, hs: settings.hijriShift, sk: imsakMin() };
+  const b64 = btoa(JSON.stringify(c)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  $('cal-sub').href = `webcal://${location.host}/api/calendar?c=${b64}`;
+}
 // In the car (the Android app): the dua for riding on connecting, on unless turned off
 $('car-group').hidden = typeof window.IqamaApp?.setAlarms !== 'function';
 $('car-ride').checked = settings.carRide !== false;
@@ -1306,6 +1301,7 @@ function ramadanFor() {
   return { start, dua: { ar: REACH.ar, tr: REACH.tr, en: REACH.en } };
 }
 function pushAlarms() {
+  calLink(); // the calendar link follows the same settings
   if (!window.IqamaApp || !today) return;
   const on = placeKnown() && !settings.muted, { lat, lng, zone } = place(), now = Date.now(), events = [];
   const sound = (a) => a.type === 'adhan' ? (a.key === 'fajr' ? settings.fajrAdhan : settings.adhan) : a.type === 'message' ? null : a.type;

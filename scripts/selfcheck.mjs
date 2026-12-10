@@ -972,3 +972,28 @@ assert.deepEqual(parseAddress('#month/x'), { tab: 'month', sub: null }, 'only Se
 assert.deepEqual(parseAddress(''), { tab: '', sub: null });
 assert.equal(addressOf('settings', 'iqama'), 'settings/iqama');
 assert.equal(addressOf('month', 'iqama'), 'month');
+
+// The calendar feed: settings from the link are checked, and each prayer runs from its adhan to its iqama as the app says
+{
+  const { readConfig, calendar, DAYS } = await import('../functions/_lib/ics.js');
+  const { dayRows } = await import('../daytimes.js');
+  const enc = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  assert.equal(readConfig('not base64!'), null);
+  assert.equal(readConfig(enc({ lat: 99, lng: 0, zone: 'UTC' })), null);
+  assert.equal(readConfig(enc({ lat: 40, lng: -74, zone: 'Not/AZone' })), null);
+  const c = readConfig(enc({ lat: 40.4, lng: -74.5, zone: 'America/New_York', method: 'Bogus', iq: { asr: '+10', isha: '20:15', fajr: 'x<y' }, jm: ['13:15', '14:15'], rm: true, sk: 10 }));
+  assert.equal(c.method, 'ISNA'); assert.deepEqual(c.iqama, { asr: '+10', isha: '20:15' });
+  const now = Date.UTC(2026, 11, 10, 15); // Thu 10 Dec 2026, New York
+  const ics = calendar(c, null, now);
+  assert.match(ics, /^BEGIN:VCALENDAR\r\n/); assert.match(ics, /END:VCALENDAR\r\n$/);
+  assert.equal((ics.match(/BEGIN:VEVENT/g) || []).length, DAYS * 5); // no Ramadan in this month: five a day
+  assert.ok(ics.split('\r\n').every(l => Buffer.byteLength(l) <= 75), 'lines folded at 75 bytes');
+  const asr = dayRows(c, 2026, 12, 10, null).rows[2];
+  const at = (min) => new Date(wallMs(2026, 12, 10, min, 'America/New_York')).toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+  const unfolded = ics.replace(/\r\n /g, '');
+  assert.ok(unfolded.includes(`UID:20261210-asr@iqamahub.app`) && unfolded.includes(`DTSTART:${at(asr.adhan)}`) && unfolded.includes(`DTEND:${at(asr.adhan + 10)}`), 'Asr from adhan to iqama');
+  assert.ok(unfolded.includes('UID:20261211-dhuhr@iqamahub.app') && unfolded.includes('SUMMARY:Jumu’ah · الجمعة'), 'Friday is Jumu’ah');
+  assert.ok(unfolded.includes('Khutbah 1:15 PM\\, 2:15 PM'), 'khutbah times, commas escaped');
+  const rmz = calendar(c, null, Date.UTC(2027, 1, 15, 15)); // mid-Ramadan 1448: Suhoor and Iftar
+  assert.ok(rmz.includes('Suhoor ends · السحور') && rmz.replace(/\r\n /g, '').includes('SUMMARY:Maghrib and Iftar'), 'Ramadan days');
+}

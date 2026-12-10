@@ -326,6 +326,12 @@
                     <button class="act-tile" type="button" data-try="bismillah" aria-label="Hear a sample: Bismillah"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 4.5v15l12-7.5z"/></svg><span>Bismillah</span></button>
                 </div>
                 <div class="al-grid" id="alert-cards"></div>
+                <!-- iPhone calendar: a link the phone's Calendar subscribes to (functions/api/calendar.js) -->
+                <div class="sil" id="cal-group" hidden>
+                    <h3 class="set-h">iPhone calendar</h3>
+                    <p class="iq-note">Adds each prayer to your calendar, from its adhan to its iqama, with an alert at the adhan. Jumu’ah shows on Fridays and Suhoor in Ramadan. It updates by itself about twice a day. After you change your location, iqama or Jumu’ah times, add it again. The link carries your approximate location; nothing is kept.</p>
+                    <div class="iq-fields"><a class="d-btn d-btn-outline" id="cal-sub" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>Add to iPhone calendar</a></div>
+                </div>
                 <!-- In the car: only in the Android app, which plays it through Android Auto (CarService) -->
                 <div class="sil" id="car-group" hidden>
                     <h3 class="set-h">In the car</h3>
