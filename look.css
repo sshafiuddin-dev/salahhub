@@ -596,3 +596,6 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 /* icon-only: a 44px circle; the name in aria-label and title (the player's extras too: five words don't fit a phone) */
 .qp-ic, .sx-btn { width: var(--btn-h); height: var(--btn-h); min-width: var(--btn-h); padding: 0; border-radius: 50%; }
 :root[data-skymode="real"] .act-tile:not(.act-main, .act-danger, [aria-pressed="true"]) { color: var(--ink); }
+/* Buttons a screen shows only at some sizes keep their own rule: the button display above must not unhide them */
+.d-btn.sh-tap, .act-tile.sh-fold { display: none; }
+@media (max-width: 48rem), (orientation: landscape) and (max-height: 42rem) { .d-btn.sh-tap { display: inline-flex; align-self: flex-start; justify-self: start; margin-top: .6rem; } }
