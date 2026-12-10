@@ -1158,7 +1158,7 @@ function readyRows() {
     { k: 'notify', name: 'Notifications', ok: r.notify, val: r.notify ? 'Allowed' : 'Off. Adhan and iqama alerts can’t show.', fix: !r.notify, count: true },
     { k: 'exact', name: 'Alarms on time', ok: r.exact, val: r.exact ? 'Allowed' : 'Off. Alerts may come minutes late.', fix: !r.exact, count: true },
     { k: 'silence', name: 'Do Not Disturb access', ok: r.silence, val: r.silence ? 'Allowed' : silence ? 'Needed for Silence the phone' : 'Only needed for Silence the phone', fix: !r.silence, count: silence },
-    { k: 'battery', name: 'Battery', ok: r.battery, val: r.battery ? 'Alarms can run in the background' : `${r.maker || 'This phone'} may stop alarms after a few days. Let IqamaHub run.`, fix: !r.battery, count: true },
+    { k: 'battery', name: 'Battery', ok: r.battery, val: r.battery ? 'Alarms can run in the background' : 'Some phones stop alarms after a few days. Let IqamaHub run in the background.', fix: !r.battery, count: true },
     ...(r.auto ? [{ k: 'auto', name: 'Android Auto', ok: null, val: 'To see IqamaHub in the car, turn on Unknown sources once in Android Auto’s developer settings.', fix: true, label: 'Open', count: false }] : []),
   ];
 }
