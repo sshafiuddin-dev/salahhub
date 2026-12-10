@@ -35,7 +35,7 @@ const IC = {
 const MB = (b) => (b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${Math.max(.1, b / 1e6).toFixed(b < 1e7 ? 1 : 0)} MB`);
 const REPEAT_TEXT = { off: 'Repeat is off', all: 'Repeating the whole list', one: 'Repeating this surah' };
 const btn = (q, ic, label, cls = '', word = '') => `<button class="qp-ic ${cls}" type="button" data-q="${q}" aria-label="${label}" title="${label}"${word ? ` data-short="${word}"` : ''}>${IC[ic]}</button>`;
-// An action tile (DESIGN.md, Which button): an icon over a short word; the full name is for screen readers
+// An action button (DESIGN.md, Buttons): an icon and a short word in the standard pill; the full name is for screen readers
 const tile = (attrs, ic, word, label, cls = '') => `<button class="act-tile${cls}" type="button" ${attrs} aria-label="${esc(label)}">${ic}<span>${esc(word)}</span></button>`;
 // What is playing: a ring that fills as the surah plays (the current surah only), red while it plays and grey when paused.
 // pathLength 100, so the dash offset is 100 minus the percentage played. The timeline carries the same news for screen readers.
@@ -806,7 +806,7 @@ export function initQuran({ say, stopOthers }) {
       + `<form class="qp-form" data-d="${l ? 'rename' : 'create'}" data-id="${l ? esc(l.id) : ''}"><input class="d-input" name="name" maxlength="40" value="${l ? esc(l.name) : ''}" placeholder="Playlist name" aria-label="Playlist name" autocomplete="off"><button class="act-tile act-main" type="submit" aria-label="Save the playlist name">${icon('check')}<span>Save</span></button></form>`
       + `<div class="qp-dlg-foot">${cancelTile()}</div>`, 'input');
   }
-  // Delete a playlist at once; Undo puts it back where it was (DESIGN.md, Which button)
+  // Delete a playlist at once; Undo puts it back where it was (DESIGN.md, Buttons)
   function deleteList(id) {
     const at = store.lists.findIndex(l => l.id === id), gone = store.lists[at];
     if (!gone) return;
@@ -1031,7 +1031,7 @@ export function initQuran({ say, stopOthers }) {
     return `<div class="qp-carry"><span class="qp-art qp-art-sm" aria-hidden="true">${tileFor(who, reciterOf(p.id))}</span>`
       + `<div class="qp-carry-tx"><small>${p.car ? 'Carry on from the car' : 'Carry on'} · ${left}</small><b>${esc(p.title || '')}</b><span>${esc(p.sub || '')}</span>`
       + (p.d ? `<i class="qp-carry-bar" aria-hidden="true"><i style="width:${Math.round(100 * p.t / p.d)}%"></i></i>` : '') + `</div>`
-      + `<button class="d-btn d-btn-sm d-btn-outline iq-pill qp-carry-go" type="button" data-act="carry" aria-label="Play: ${esc(p.title || '')}, ${left}">${icon('play')}<span>Play</span></button></div>`;
+      + `<button class="d-btn d-btn-outline qp-carry-go" type="button" data-act="carry" aria-label="Play: ${esc(p.title || '')}, ${left}">${icon('play')}<span>Play</span></button></div>`;
   }
   function paintCarry() { const el = listEl.querySelector('.qp-carry'); if (el) el.outerHTML = carryHtml() || '<span hidden></span>'; }
   function carryOn() {

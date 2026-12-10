@@ -569,3 +569,30 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 :root[data-skymode="real"] .act-tile { color: var(--ink); }
 :root[data-skymode="real"] .sh-ic { stroke: var(--ink); }
 :root[data-skymode="real"] .topbar-actions .tb-btn[aria-pressed="true"], :root[data-skymode="real"] .display .dx-actions .tb-btn[aria-pressed="true"] { color: var(--clear); }
+
+/* ---- Buttons: one system (DESIGN.md, Buttons). Every text button is a 44px pill, every icon-only button a 44px circle.
+   This block comes last so a new screen gets it by using .d-btn (or .act-tile) and nothing else. ---- */
+:root { --btn-h: 2.75rem; --btn-px: 1.1rem; --btn-gap: .45rem; --btn-fs: .875rem; --btn-ic: 1.15rem;
+  --btn-line: color-mix(in srgb, var(--ink) 35%, var(--surface)); }
+.d-btn:not(.d-join-item, .d-btn-error, [data-short]), .act-tile {
+  display: inline-flex; flex-direction: row; align-items: center; justify-content: center; gap: var(--btn-gap);
+  width: auto; height: var(--btn-h); min-height: var(--btn-h); min-width: 0; padding: 0 var(--btn-px);
+  border: 1px solid var(--btn-line); border-radius: 99px; background: transparent; box-shadow: none; color: var(--ink);
+  font: 600 var(--btn-fs)/1 var(--body); letter-spacing: 0; white-space: nowrap; text-decoration: none; }
+.d-btn:not(.d-join-item, .d-btn-error, [data-short]) svg, .act-tile svg { width: var(--btn-ic); height: var(--btn-ic); flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.d-btn.sh-say svg path:first-child, .d-btn.qp-carry-go svg { fill: currentColor; } /* solid speaker and play shapes */
+/* the main action of a view or window: filled with ink (one per view) */
+.d-btn.d-btn-primary:not([data-short]), .act-tile.act-main { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+/* removes or deletes (and offers Undo) */
+.act-tile.act-danger, :root[data-skymode="real"] .act-tile.act-danger { color: var(--risk); border-color: color-mix(in srgb, var(--risk) 55%, var(--surface)); }
+/* on: a toggle that is pressed */
+:is(.d-btn, .act-tile)[aria-pressed="true"]:not(.d-join-item, [data-short]), :root[data-skymode="real"] .act-tile[aria-pressed="true"] { background: var(--clear); border-color: var(--clear); color: var(--paper); }
+.d-btn-ghost:not(.d-join-item) { border-color: transparent; }
+.d-btn:disabled, .act-tile:disabled { opacity: .45; cursor: default; }
+@media (hover: hover) {
+  .d-btn:not(.d-join-item, .d-btn-error, .d-btn-primary, [aria-pressed="true"], [data-short]):not(:disabled):hover, .act-tile:not(.act-main):not(:disabled):hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent); border-color: var(--ink); color: var(--ink); }
+}
+/* icon-only: a 44px circle; the name in aria-label and title (the player's extras too: five words don't fit a phone) */
+.qp-ic, .sx-btn { width: var(--btn-h); height: var(--btn-h); min-width: var(--btn-h); padding: 0; border-radius: 50%; }
+:root[data-skymode="real"] .act-tile:not(.act-main, .act-danger, [aria-pressed="true"]) { color: var(--ink); }

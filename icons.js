@@ -1,6 +1,6 @@
 // Icons for buttons, drawn on the 24-unit grid in the line style of the tab bar and the action tiles (.act-tile):
 // no fill, round ends, the stroke set by the button's CSS. Only icons the app did not already have live here;
-// see DESIGN.md, "Which button". icon('bin') returns the <svg>, hidden from screen readers (the button carries the name).
+// see DESIGN.md, "Buttons". icon('bin') returns the <svg>, hidden from screen readers (the button carries the name).
 const PATHS = {
   bell: 'M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0',
   bin: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',

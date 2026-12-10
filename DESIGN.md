@@ -58,8 +58,8 @@ At Darkest nothing may be bright: use the tokens and the level's colours follow.
 
 | Thing | Radius |
 |---|---|
-| Buttons, text fields, dropdowns | `.625rem` (daisyUI `--radius-field`) |
-| Top-bar buttons | `.75rem` |
+| Buttons | fully round pill, icon-only buttons a circle (see Buttons) |
+| Text fields, dropdowns | `.625rem` (daisyUI `--radius-field`) |
 | Cards, dialogs, the tour card, the feedback window | `1rem` (`--radius-box`) |
 | Pills: segmented tabs, chips, menu entries, steppers, the Listen button, toasts, search | fully round (`99px`) |
 | Switch knobs, radio dots, round icon buttons, play button | circles |
@@ -105,7 +105,7 @@ Use these; do not build a second version of any of them.
 | Segmented choice | `.seg` with `.d-tab` buttons (`aria-selected`), or `.wx-units` / `.qp-tabs` buttons | look.css | chosen pill fills with ink; a phone scrolls the row, keeping the chosen one in view |
 | Stepper (any whole number) | `<input type="number" min max>` then `stepper(input)` | controls.js | − / + in a pill; hold repeats; number slides; shakes at its limit; follows the box's `hidden` and `disabled` |
 | Slider | `<input type="range">` then `bubble(input, cls, text?)` | controls.js | track fills `--on`, thumb grows, value label above it |
-| Button | `.d-btn` (`-primary` ink, `-outline`, `-ghost`, `-error`) | daisyUI + look.css | dips when pressed |
+| Button | `.d-btn` (`-primary` ink, `-outline`, `-ghost`); see Buttons | look.css (Buttons: one system) | 44px pill; dips when pressed |
 | Brightness | `.dn-pill` inside `.dim-btn` | look.css | day/night switch, steps across the four levels |
 | More menu | `.more` › `.mm-btn` › `.mm-ic` and `.more-menu` | styles.css, app.js | lines turn into × in a round ink button; pill entries rise in, Quran nearest; the page behind dims and a tap there closes it. The bars sit on their own layer (`z-index: 30`) so a menu is never under the page |
 | Message | `say(text, action?, ok?)` | app.js | rises; `ok` draws a tick; a replacement settles in |
@@ -126,27 +126,35 @@ Use these; do not build a second version of any of them.
 | Share on phones | `#shs` | app.js, index.html | on a phone the share icon (a tray with an arrow) opens a sheet with the four share choices as rows; wider screens keep the pills |
 | Settings list (phones) | `#set-hub`, `fillHub()` | app.js (`route`), index.html, styles.css (`.set-hub`, `.hub-tile`) | on a phone plain `#settings` is a list of the five sections, each with its current value; a section (`#settings/<sub>`) gets its name as the title with Back and *Settings / …* above. Tablets and TVs keep the row of section tabs, and plain `#settings` goes to the last section. Crossing the phone width redraws the screen |
 | Swipe | `onSwipe(el, fn, ok)`, `slideIn(el, dir)` | controls.js | a clear sideways one-finger swipe (60px or more, mostly sideways, under 0.8 s). Never from a control, a sideways-scrolling row, an open window or the outer 24px (the system's back gesture); it also listens where the touch began, as a redraw can remove it. Phones: Settings sections (in place, so Back still goes to the list), Adhkar categories and the Quran library tabs, with the new view sliding in from that side. Any touch screen: Today's table to tomorrow's ("Tomorrow" in its corner) for 30 s, or until a swipe back. A remote and a mouse use the tabs and Month as before |
-| Action tiles | `.tb-btn[data-short]`, `.act-tile` | index.html, clocks.js (`swapBtn`, the month tile), look.css (Action tiles), styles.css | every screen's own buttons look like the tabs on every screen size: an icon over a short word in muted ink, no border or box, 3.3rem tall. Home: Sound, Brightness, Screen on, Full screen (in full ink); full screen: Screen on, Brightness, Exit (full ink). Screen on is red while the screen is kept on. Under the timetable, Bigger clock/Bigger countdown and the month look the same. Share is the tray-and-arrow icon alone, no box, at the right end of the date and place line; the arrow lifts out of the tray and back when tapped (none in E-ink, a fade with Reduce motion). The full name stays for screen readers |
+| Bar actions | `.tb-btn[data-short]` | index.html, look.css (Action tiles) | the top bar's own actions (Brightness, Screen on, Full screen, Exit) look like the tabs beside them: an icon over a short word, no box. Only these; everything else is a Button |
 | Through a window and Amount | `#set-wxglass` switch (`settings.wxGlass`), `#set-wxamount` (`settings.wxAmount` 0–4 → `WX_AMOUNTS` .4/.7/1/1.5/2.2) | app.js, sky.js (`amount`, `pAmt`), skyfx.js (glass section, `AMT()`), index.html | the window has its own glass per weather: rain drops that run down, snow crystals that stick then melt into drops, hail that bounces and leaves drops, fog that mists it, clean dry glass otherwise. Amount scales only what falls (rain, snow, hail), in the sky and on the glass, in the realistic and printed skies; clouds and fog stay real. Five named stops under the slider; greyed out while the weather background is off |
 | Qibla ring | `#tab-qibla`, `showQibla(place, units)` / `hideQibla()` | qibla.js, styles.css (`.qb`) | the sheet's ring with a green (`--on`) arc from north to a small mihrab at the Qibla; with a live compass the ring turns with the device (painted once a frame, no transitions) and closes in green, the mihrab at the top, when facing within 3°. The button shows only on an iPhone or a device that has sent a compass reading; the compass stops when the tab is left |
 | Tab bars | `fitBar(nav)`, `markMore()` | app.js, index.html (`[data-slot]`), look.css (Tab bars) | phones (bottom bar) and tablets and TVs (the bottom line) hold Home, Adhkar, Quran, Weather, Qibla, Settings, Month, Feedback and Help in that order, each an icon over its name. As many as fit stay (a phone tab is at least 4.5rem wide; on the bottom line they stop 16px before the screen's buttons); the rest go under More, which shows only when it holds something and lights up while its screen is open. Refitted on any resize, a turn, the fonts loading or the buttons changing width. The More menu lists its entries top to bottom in the same order |
 | Dialog | `.qp-dlg` › `.qp-dlg-in`, `.fb`, `.ctf`, each opened and closed through `sheet()` | styles.css | rounded card, ink primary button on the right |
 
-## Which button
+## Buttons
 
-Every button is one of three kinds, and every one has an icon (`icon(name)` from icons.js for the newer ones). None has a border or box,
-except the round Search and Back buttons and the pill filters and choices above.
+One system, so every button has the same size and shape. It lives at the end of look.css (Buttons: one system) and its
+sizes are tokens: `--btn-h` 2.75rem (44px), `--btn-px`, `--btn-fs` .875rem, `--btn-ic` 1.15rem.
 
-| Kind | Looks like | Use for |
-|---|---|---|
-| Action | `.act-tile`: icon over a short word, muted ink | something you do to the screen or what is on it: keep offline, save files, new playlist, speed |
-| Row icon | `.qp-ic`: icon alone, 44px, name in `aria-label` and `title` | an action repeated on every row of a list: heart, add to playlist, download |
-| Decision | `.act-tile`, the main choice `.act-main` (full ink) | choices in windows, forms, the first-run prompt and the tour: Create and add, Send, Cancel |
+| Kind | Markup | Looks like | Use for |
+|---|---|---|---|
+| Button | `<button class="d-btn d-btn-outline">` + optional icon `<svg>` + words | 44px pill, 1px ink-35% border, words in ink, 600 weight | every action with words: Read aloud, Play, Fix, Search, Save, Try again |
+| Main button | add `d-btn-primary` | the same pill filled with ink | the one main action of a view or window (Send, Create and add); at most one per view |
+| On | `aria-pressed="true"` | the same pill filled with `--clear` | a button that toggles (on while it is pressed) |
+| Remove | `.act-tile.act-danger` | the same pill in `--risk` | deletes or removes; acts at once and offers Undo |
+| Icon button | `.qp-ic` (icon only, name in `aria-label` and `title`) | 44px circle, no border | an action repeated on every row of a list: heart, add to playlist, download, more |
+| Bar action | `.tb-btn[data-short]` | icon over a short word, like the tabs | only the top bar's own actions (Brightness, Screen on, Full screen) |
 
-- A word under the icon is short (one or two words); the full name stays in `aria-label` for screen readers.
-- Something that removes or deletes (`.act-danger`, `--risk`) acts at once and offers Undo through `say(text, { label: 'Undo', fn })`
-  for 8 seconds; it is deleted for good only once the message has gone. It never asks "Are you sure?" first.
-- A tile that is busy or not available is `disabled`: faded, and it does not dip when pressed.
+- `.act-tile` (the older name) draws the same pill as `.d-btn`, so either class gives the standard button. New code uses `.d-btn`.
+- Do not set a height, padding, radius or font size on a button in a screen's own CSS. Position it (margin, `align-self`,
+  `position`) and nothing else. If a screen needs a different size, it is a new kind: add it here and to the tokens first.
+- Not buttons, and keeping their own shape: segmented tabs and filter pills (`.d-tab`, `.qp-tabs`, `.d-join`), list rows,
+  choice cards (`.ck-opt`, swatches), steppers, links in text (`.link-btn`), the big red Stop for a sounding adhan
+  (`.d-btn-error`), the player's round Play, and the tab bars.
+- A button that is busy or not available is `disabled`: faded, and it does not dip when pressed.
+- Something that removes or deletes acts at once and offers Undo through `say(text, { label: 'Undo', fn })` for
+  8 seconds; it is deleted for good only once the message has gone. It never asks "Are you sure?" first.
 - An icon that changes with its state (play and pause, Keep offline and Stop) turns into place with `mo.turn`.
 
 ## TV remote and keyboard
@@ -172,6 +180,7 @@ Settings and its page in the guide (`scripts/guide/chapters`, then `node scripts
 ## Before you open a PR
 
 - [ ] Uses the components and tokens above; no new hex colours, radii or durations
+- [ ] Every new button is a `.d-btn` pill (or a `.qp-ic` circle in a list row), with no size or shape of its own
 - [ ] Controls are rounded, the sheet stays printed
 - [ ] 44px targets, visible focus, labelled for screen readers
 - [ ] Every new control reachable with the arrow keys alone (TV remote), and a new window opens with the focus inside it

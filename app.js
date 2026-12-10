@@ -1189,7 +1189,7 @@ function renderReady() {
   fillHub();
   const tick = '<svg class="rd-ok" viewBox="0 0 24 24" role="img" aria-label="Done"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   $('rd-list').innerHTML = readyRows().map(r => `<li class="rd-row"><div class="rd-tx"><b>${r.name}</b><span>${esc(r.val)}</span></div>`
-    + (r.fix ? `<button class="d-btn d-btn-sm d-btn-outline iq-pill" type="button" data-fix="${r.k}" aria-label="${r.label || 'Fix'}: ${r.name}">${r.label || 'Fix'}</button>` : r.ok ? tick : '') + '</li>').join('');
+    + (r.fix ? `<button class="d-btn d-btn-outline" type="button" data-fix="${r.k}" aria-label="${r.label || 'Fix'}: ${r.name}">${r.label || 'Fix'}</button>` : r.ok ? tick : '') + '</li>').join('');
 }
 $('rd-list').addEventListener('click', (e) => {
   const b = e.target.closest('[data-fix]');
