@@ -56,7 +56,7 @@ export function initQuran({ say, stopOthers }) {
   const toApp = () => {
     const app = window.IqamaApp;
     if (!app || typeof app.quranStore !== 'function') return; // a browser, or an app from before this
-    try { app.quranStore(JSON.stringify({ favR: store.favR, favT: store.favT, lists: store.lists, riwaya: store.riwaya })); } catch (e) {}
+    try { app.quranStore(JSON.stringify({ favR: store.favR, favT: store.favT, lists: store.lists, riwaya: store.riwaya, last: store.last })); } catch (e) {} // last: the car carries on from it when it is newer (CarQuran.newerLast)
   };
   const save = () => { try { localStorage.setItem('iqama-quran', JSON.stringify(store)); } catch (e) {} toApp(); };
   // Hearts tapped in the car (Android Auto) since the page last looked: [[track id, on], ...], taken in before the app gets the store back
@@ -421,9 +421,10 @@ export function initQuran({ say, stopOthers }) {
   for (const ev of ['timeupdate', 'durationchange', 'progress', 'seeked']) audio.addEventListener(ev, paintTime);
   audio.addEventListener('timeupdate', () => {
     if (rec || startAt) return; // reloading after a drop sends the clock to 0 for a moment: that is not the place to keep
-    if (store.last && Math.abs(audio.currentTime - lastSaved) >= 5) { lastSaved = store.last.t = audio.currentTime; save(); }
+    if (store.last && Math.abs(audio.currentTime - lastSaved) >= 5) { lastSaved = store.last.t = audio.currentTime; keepWhen(); save(); }
   });
-  const keepPlace = () => { if (store.last && audio.getAttribute('src') && !audio.ended && audio.currentTime > 0) { store.last.t = audio.currentTime; save(); } };
+  const keepWhen = () => { store.last.w = Date.now(); if (Number.isFinite(audio.duration)) store.last.d = audio.duration; };
+  const keepPlace = () => { if (store.last && audio.getAttribute('src') && !audio.ended && audio.currentTime > 0) { store.last.t = audio.currentTime; keepWhen(); save(); } paintCarry(); };
   audio.addEventListener('pause', keepPlace);
   addEventListener('pagehide', keepPlace);
 
@@ -468,6 +469,7 @@ export function initQuran({ say, stopOthers }) {
   function paint() {
     const playing = active(), busy = !!rec || (playing && audio.readyState < 3);
     for (const el of [player, now]) el.dataset.state = busy ? 'loading' : playing ? 'playing' : 'paused';
+    tabEl.toggleAttribute('data-playing', playing); // styles.css: the Carry on card stands aside while something plays
     all('.qp-label').forEach(el => { el.textContent = cur ? cur.label : ''; });
     all('.qp-sub').forEach(el => { el.textContent = cur ? cur.sub : ''; });
     const cut = cur ? cur.sub.indexOf(' · ') : -1; // "Reciter · Riwayah · Style"
@@ -1012,6 +1014,37 @@ export function initQuran({ say, stopOthers }) {
     + `<button class="qp-ic qp-rowmore" type="button" data-act="row-more" aria-label="${esc(`More for ${title}: keep offline, save as a file`)}" title="More">${IC.more}</button></li>`;
   const empty = (text) => `<p class="qp-empty">${text}</p>`;
 
+  // ---- Carry on: where you stopped, here or in the car (the app's carLast), whichever was later ----
+  function carryPlace() {
+    let car = null;
+    try { const l = JSON.parse(window.IqamaApp?.carLast?.() || 'null'), ids = l?.ids?.filter(id => /^\d+:\d{1,3}$/.test(id)) || [];
+      if (ids[l.at]) car = { car: true, id: ids[l.at], ids, t: (l.pos || 0) / 1000, d: (l.dur || 0) / 1000, title: l.title, sub: l.sub, w: l.when || 0 }; } catch (e) {}
+    const web = store.last?.id && { id: store.last.id, t: store.last.t || 0, d: store.last.d || 0, title: store.last.title, sub: store.last.sub, w: store.last.w || 0 };
+    const p = car && (!web || car.w > web.w) ? car : web;
+    return p && p.t >= 5 && !(p.d && p.d - p.t < 5) ? p : null; // not a surah barely started or already finished
+  }
+  function carryHtml() {
+    const p = carryPlace();
+    if (!p) return '';
+    const cut = (p.sub || '').indexOf(' · '), who = cut < 0 ? p.sub || '' : p.sub.slice(0, cut);
+    const left = p.d ? `${Math.max(1, Math.round((p.d - p.t) / 60))} min left` : `From ${fmtTime(p.t)}`;
+    return `<div class="qp-carry"><span class="qp-art qp-art-sm" aria-hidden="true">${tileFor(who, reciterOf(p.id))}</span>`
+      + `<div class="qp-carry-tx"><small>${p.car ? 'Carry on from the car' : 'Carry on'} · ${left}</small><b>${esc(p.title || '')}</b><span>${esc(p.sub || '')}</span>`
+      + (p.d ? `<i class="qp-carry-bar" aria-hidden="true"><i style="width:${Math.round(100 * p.t / p.d)}%"></i></i>` : '') + `</div>`
+      + `<button class="qp-carry-go" type="button" data-act="carry" aria-label="Carry on: ${esc(p.title || '')}, ${left}">${icon('play')}</button></div>`;
+  }
+  function paintCarry() { const el = listEl.querySelector('.qp-carry'); if (el) el.outerHTML = carryHtml() || '<span hidden></span>'; }
+  function carryOn() {
+    const p = carryPlace();
+    if (!p) return;
+    if (!p.car) { if (cur?.id === p.id) return togglePlay(); return ensureCat().then(() => { restoreQueue(); load(p.id, p.t, true); }).catch(() => say('Could not load the reciters. Check the connection.')); }
+    ensureCat().then(() => {
+      let ids = p.ids.filter(id => info(id));
+      if (!ids.includes(p.id)) ids = [p.id];
+      q = makeQueue(ids, ids.indexOf(p.id));
+      load(p.id, p.t, true);
+    }).catch(() => say('Could not load the reciters. Check the connection.'));
+  }
   function renderList(animateIn) {
     tabEl.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-selected', String(!query && b.dataset.view === view)));
     tabEl.dataset.lib = view; // styles.css: the riwayah picker shows on Reciters and Surahs only (not data-view: taps look for that, line ~1200)
@@ -1023,7 +1056,7 @@ export function initQuran({ say, stopOthers }) {
       listEl.innerHTML = failed ? `${empty('Could not load the reciters. Check the connection.')}${tile('data-act="retry"', icon('restart'), 'Try again', 'Try loading the reciters again')}` : empty('Loading reciters and surahs…');
       return;
     }
-    let html = '';
+    let html = query ? '' : carryHtml();
     if (query) {
       const r = search(cat, query, store.riwaya);
       html = ((r.reciters.length ? `<h3 class="qp-h">Reciters (${r.reciters.length})</h3><ul class="qp-rows">${r.reciters.map(recRow).join('')}</ul>` : '')
@@ -1032,15 +1065,15 @@ export function initQuran({ say, stopOthers }) {
     } else if (view === 'reciters') {
       const groups = new Map();
       for (const r of recitersFor(cat, store.riwaya)) { if (!groups.has(r.letter)) groups.set(r.letter, []); groups.get(r.letter).push(r); }
-      html = [...groups].sort((a, b) => a[0].localeCompare(b[0])).map(([letter, rs]) => `<h3 class="qp-h qp-letter">${esc(letter)}</h3><ul class="qp-rows">${rs.map(recRow).join('')}</ul>`).join('');
+      html += [...groups].sort((a, b) => a[0].localeCompare(b[0])).map(([letter, rs]) => `<h3 class="qp-h qp-letter">${esc(letter)}</h3><ul class="qp-rows">${rs.map(recRow).join('')}</ul>`).join('');
     } else if (view === 'surahs') {
-      html = `<ul class="qp-rows">${[...cat.surahs.values()].map(surahRow).join('')}</ul>`;
+      html += `<ul class="qp-rows">${[...cat.surahs.values()].map(surahRow).join('')}</ul>`;
     } else if (view === 'favorites') {
       const rs = cat.reciters.filter(r => store.favR.includes(r.id)), ts = store.favT.map(info).filter(Boolean);
-      html = `<h3 class="qp-h">Reciters</h3>${rs.length ? `<ul class="qp-rows">${rs.map(recRow).join('')}</ul>` : empty('Tap the heart beside a reciter to keep them here.')}`
+      html += `<h3 class="qp-h">Reciters</h3>${rs.length ? `<ul class="qp-rows">${rs.map(recRow).join('')}</ul>` : empty('Tap the heart beside a reciter to keep them here.')}`
         + `<h3 class="qp-h">Surahs</h3>${ts.length ? `<ul class="qp-rows">${ts.map(i => trackRow(i.id, i.n, i.title, sub(i))).join('')}</ul>` : empty('Tap the heart beside a surah, or in the player, to keep it here.')}`;
     } else {
-      html = `<div class="qp-chips">${tile('data-act="new-list"', icon('plus'), 'New playlist', 'New playlist')}</div>`
+      html += `<div class="qp-chips">${tile('data-act="new-list"', icon('plus'), 'New playlist', 'New playlist')}</div>`
         + (store.lists.length ? `<ul class="qp-rows">${store.lists.map(l => `<li class="qp-row${detail?.type === 'list' && detail.id === l.id ? ' is-open' : ''}">${main('open-list', `data-id="${esc(l.id)}"`, null, l.name, listSmall(l))}</li>`).join('')}</ul>`
           : empty('A playlist is your own list of surahs, from any reciters, in the order you choose.'));
     }
@@ -1203,6 +1236,7 @@ export function initQuran({ say, stopOthers }) {
     if (!b) return;
     const a = b.dataset.act, li = b.closest('li[data-track]');
     if (a === 'retry') { failed = false; open(); }
+    else if (a === 'carry') carryOn();
     else if (li && a === 'dl') dlTap(info(li.dataset.track), openSaved);
     else if (li && a === 'save') saveToPhone(info(li.dataset.track));
     else if (a === 'zip-all') zipAll(cat.moshaf.get(+b.dataset.m));

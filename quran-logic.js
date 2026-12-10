@@ -143,6 +143,7 @@ export function cleanStore(raw) {
     id: o.last.id, t: Number.isFinite(o.last.t) && o.last.t > 0 ? o.last.t : 0,
     title: String(o.last.title || '').slice(0, 80), sub: String(o.last.sub || '').slice(0, 160), queue: tracks(o.last.queue).slice(0, 400),
     url: typeof o.last.url === 'string' && /^https:\/\/[^\s"'<>]+\.mp3$/.test(o.last.url) ? o.last.url : '',
+    d: Number.isFinite(o.last.d) && o.last.d > 0 ? o.last.d : 0, w: Number.isFinite(o.last.w) && o.last.w > 0 ? o.last.w : 0, // its length and when, for Carry on
   } : null;
   // Playing with random reciters: the surahs and riwayah, so a reload carries on picking reciters
   const rand = last && o.last.random, rs = surahList(rand?.surahs);

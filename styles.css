@@ -1825,3 +1825,16 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 .ak-big { display: flex; flex-direction: column; align-items: flex-start; gap: .2rem; padding: .85rem; border: 1px solid var(--line); border-radius: 1rem; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
 .ak-big b { font: 600 1.15rem/1.2 var(--display); } .ak-big small { color: var(--muted); font-size: .85rem; } .ak-big [lang="ar"] { font-size: 1.2rem; }
 .ak-big.is-now { background: var(--ink); color: var(--paper); border-color: var(--ink); } .ak-big.is-now small { color: color-mix(in srgb, var(--paper) 75%, transparent); }
+
+/* Quran: Carry on, at the top of the library while nothing plays */
+.qp-carry { display: flex; align-items: center; gap: .85rem; padding: .75rem; margin: .25rem 0 1rem; border: 1px solid var(--line); border-radius: 1rem; background: color-mix(in srgb, var(--ink) 4%, transparent); }
+#tab-quran[data-playing] .qp-carry { display: none; }
+.qp-carry .qp-art { flex: none; }
+.qp-carry-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .1rem; }
+.qp-carry-tx small { color: var(--muted); font-size: .85rem; }
+.qp-carry-tx b { font: 600 1.05rem/1.25 var(--display); }
+.qp-carry-tx span { color: var(--muted); font-size: .88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qp-carry-bar { display: block; height: 4px; margin-top: .4rem; border-radius: 2px; background: var(--line); }
+.qp-carry-bar i { display: block; height: 100%; border-radius: 2px; background: var(--clear); }
+.qp-carry-go { flex: none; width: 3rem; height: 3rem; border: 0; border-radius: 50%; background: var(--ink); color: var(--paper); display: grid; place-items: center; cursor: pointer; }
+.qp-carry-go svg { width: 1.35rem; height: 1.35rem; fill: currentColor; }
