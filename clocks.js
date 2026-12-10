@@ -198,6 +198,7 @@ function board(real) {
   return `<div class="sh${k?.kind === 'dua' ? ' sh-has-dua' : ''}${w ? ' sh-w' : ''}${d.showTimes ? ' sh-show' : ''}">${warn}<div class="sh-mid${d.fast || d.eid ? ' has-fast' : ''}">`
     + `<div class="sh-clk"><p class="sh-time"><span class="sh-hm">${hm(m)}</span><span class="sh-side">${leftOf(d) < 900 && !d.noSec ? `<span>:${String(Math.floor(d.sec % 60)).padStart(2, '0')}</span>` : ''}<span>${ampm(m)}</span></span></p>${wxNow(d)}</div>`
     + `<div class="sh-next" data-times role="button" tabindex="0" aria-expanded="${d.showTimes ? 'true' : 'false'}" aria-label="${d.showTimes ? 'Hide' : 'Show'} today’s prayer times">${nextHead(d)}<p class="sh-n${soon(d)}">${units(untilNext(d))}</p>${progress(real)}${nextLine(d)}${wxAt(d.wxAt)}`
+    + (d.rm ? `<p class="sh-rm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 3.5a8.5 8.5 0 1 0 5 15.4A7 7 0 0 1 15.5 3.5z"/></svg>${esc(d.rm)} <span lang="ar">رمضان</span></p>` : '')
     + `<p class="sh-tap">${d.showTimes ? 'Tap to hide today’s times' : 'Tap for today’s prayer times'}</p>`
     + `</div>${d.eid ? eidBand(d.eid) : fastBand(d.fast)}</div>`
     + body

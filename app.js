@@ -375,24 +375,28 @@ function ramadanLines(y, m, d, eve) {
   const eveNow = eve && !!r?.day && shawwalDay(y, m, d, sh + 1) === 1; // the last day of Ramadan, from Maghrib
   const [text, ar] = sd === 1 ? ['Eid Mubarak', 'عيد مبارك'] : eveNow ? ['Eid al-Fitr tomorrow', 'عيد الفطر'] : [ramadanText(r), 'رمضان'];
   const line = sd === 1 ? EID.greet : sd > 1 && settings.shawwal ? { ...EID.shawwal, ref: `${EID.shawwal.ref} · Shawwāl ends in ${30 - sd} day${30 - sd === 1 ? '' : 's'}` } : (r?.day && r.day > rlen - 5) || eveNow ? EID.zakat : r?.days ? REACH : null;
-  return { text, ar, line };
+  // before Sha'ban (Hijri month 8) the countdown is one line under the clock, not the top band with its dua
+  const quiet = line === REACH && (hijriParts(y, m, d, sh)?.[1] ?? 8) < 8;
+  return { text, ar, line, quiet };
 }
 function showHijri() {
   $('dx-date').textContent = today.full;
   $('hijri').textContent = today.hijri;
   $('hijri').hidden = !today.hijri;
-  const { text, ar, line } = ramadanLines(today.y, today.m, today.d, today.eve);
+  const { text, ar, line, quiet } = ramadanLines(today.y, today.m, today.d, today.eve);
+  const top = placeKnown() && !quiet; // a new phone sets its place first; before Sha'ban the countdown goes under the clock
+  rmLine = placeKnown() && quiet ? text : '';
   $('ramadan-text').textContent = text;
   $('ramadan').querySelector('.rm-ar').textContent = ar;
-  $('ramadan').hidden = !text;
+  $('ramadan').hidden = !text || !top;
   const dua = $('ramadan-dua');
-  dua.hidden = !line;
+  dua.hidden = !line || !top;
   if (line) {
     const set = (c, v) => { const el = dua.querySelector(c); el.textContent = v; el.hidden = !v; };
     set('.rm-dua-ar', line.ar); set('.rm-dua-tr', line.tr); set('.rm-dua-en', line.en); set('.rm-dua-src', line.ref);
     dua.querySelector('.rm-dua-sep').hidden = !line.tr;
   }
-  $('ramadan').parentElement.classList.toggle('has-rm', !!text || !!line);
+  $('ramadan').parentElement.classList.toggle('has-rm', top && (!!text || !!line));
   $('dx-rm').textContent = text; $('dx-rm').hidden = !text;
   if ($('al-eid-card')) $('al-eid-card').hidden = !eidSeason();
   // the Ramadan tab, in season only: 15 days before to the day after Eid
@@ -402,6 +406,7 @@ function showHijri() {
 }
 
 let today = null, day = null, tomorrow = null, lastSec = null, weather = null;
+let rmLine = ''; // "Ramadan in 60 days" under the clock, before Sha'ban (showHijri)
 // Phones and 7-inch tablets show no timetable (styles.css, the same query); a tap on the countdown shows today's times for 30 seconds
 const SMALL = matchMedia('(max-width: 48rem), (orientation: landscape) and (max-height: 42rem)');
 let timesUntil = 0, timesTimer = 0;
@@ -546,7 +551,7 @@ function tick() {
   for (const id of BIG_HOSTS) $(id).dataset.big = big;
   const peekDay = !ahead && peekUntil > Date.now() ? { rows: fridayRows(tomorrow.rows, tomorrow.weekday, shownJumuah()) } : null;
   const fast = eid ? null : fastTimes(ahead ? aheadDay.rows : rows, ahead), shown = timesUntil > Date.now();
-  const html = renderClock(settings.clock, { showTimes: shown, peek: peekDay, noSec: !settings.seconds, bells: bellsNow(), big, fold: !!settings.tableOpen, sec: c.sec, left, ahead: aheadDay, month: monthName(), now: nowMin, rows, sunrise: day.sunrise, next: ev, jumuah: shownJumuah(), date: today.full, tomorrowFajr: tomorrow.rows[0], wxAt: at, wxNow: wxNow(), wxLink: true, warn: warnLine(), fresh: freshNote(), fast, eid }); // after Isha the sheet shows tomorrow, and so does the band
+  const html = renderClock(settings.clock, { showTimes: shown, peek: peekDay, noSec: !settings.seconds, bells: bellsNow(), big, fold: !!settings.tableOpen, sec: c.sec, left, ahead: aheadDay, month: monthName(), now: nowMin, rows, sunrise: day.sunrise, next: ev, jumuah: shownJumuah(), date: today.full, tomorrowFajr: tomorrow.rows[0], wxAt: at, wxNow: wxNow(), wxLink: true, warn: warnLine(), fresh: freshNote(), rm: rmLine, fast, eid }); // after Isha the sheet shows tomorrow, and so does the band
   redraw($('clock'), html);
   paintMark(progressOf(nowMin, prevEventAt(rows, ev, day.sunrise), ev.at), ev, left, rows);
   nowMinute = nowMin;
@@ -600,7 +605,7 @@ const monthTitle = () => (today ? new Intl.DateTimeFormat('en-US', { month: 'lon
 
 // Tabs: one screen each, chosen by the address (#weather), so the back button moves between them
 const TAB_IDS = ['today', 'ramadan', 'weather', 'qibla', 'adhkar', 'quran', 'month', 'settings'];
-const TITLES = { today: 'Home', weather: 'Weather', qibla: 'Qibla', ramadan: 'Ramadan', adhkar: 'Adhkar audio', quran: 'Quran', settings: 'Settings' };
+const TITLES = { today: 'Home', weather: 'Weather', qibla: 'Qibla', ramadan: 'Ramadan', adhkar: 'Adhkar', quran: 'Quran', settings: 'Settings' };
 let sideStep = false;
 let tab = 'today', sub = 'location', shownSub = sub, shownHub = false, lastAddr = '', cameFrom = ''; // cameFrom: the screen before this one (its address)
 let feedback = null; // the feedback form, once set up
@@ -629,7 +634,7 @@ function fillHub() {
   for (const [k, v] of Object.entries(vals)) $(`hub-${k}`).textContent = v;
 }
 const HELP_SUB = { location: 'location', iqama: 'iqama', alerts: 'alerts', ramadan: 'ramadan', look: 'display', night: 'display', weather: 'display', about: '' };
-// The tab bars (the bottom bar on phones, the bottom line on tablets and TVs) hold Home, Adhkar, Quran, Weather, Settings,
+// The tab bars (the bottom bar on phones, the bottom line on tablets and TVs) hold Home, Adhkar, Quran, Weather, Qibla (Qibla, Weather on a phone), Settings,
 // Month, Feedback and Help in that order: as many as fit, and the rest under More, which only shows when something is in it.
 // Measured, so it follows the screen, a turn, the font and the width of the buttons beside the line (tablets and TVs)
 function fitBar(nav) {
@@ -669,6 +674,10 @@ const fitBars = () => document.querySelectorAll('.tabbar, .dockbar').forEach(fit
   document.fonts?.ready.then(later);
   later();
 }
+// A row of pills wider than the screen fades at its end while more of it is hidden (styles.css)
+const pillFade = (row) => row.toggleAttribute('data-more', row.scrollLeft + row.clientWidth < row.scrollWidth - 4);
+document.addEventListener('scroll', (e) => { if (e.target.classList?.contains('qp-tabs')) pillFade(e.target); }, true);
+addEventListener('resize', () => document.querySelectorAll('.qp-tabs').forEach(pillFade));
 function route() {
   const a = parseAddress(location.hash);
   let h = a.tab;
@@ -709,6 +718,7 @@ function route() {
   way.hidden = !up;
   root.dataset.way = up ? 'on' : 'off'; // a phone gives the way here a row of its own, above the title
   root.dataset.setsub = inSub ? 'on' : 'off'; // a phone's Settings section: a short header, Back and its name
+  root.dataset.short = !['today', 'month'].includes(tab) && !(tab === 'settings' && hub) && !inSub ? 'on' : 'off'; // a phone's other tabs: the title alone, the content starts higher
   way.innerHTML = up ? crumbs(up, tab === 'month' ? monthName() : SUB_NAMES[sub]) : '';
   const was = lastAddr, addr = hub ? 'settings' : addressOf(tab, tab === 'settings' ? sub : null);
   if (addr !== lastAddr) { if (!sideStep) cameFrom = lastAddr; lastAddr = addr; } // route() also runs to redraw the same screen
@@ -725,6 +735,7 @@ function route() {
     $('set-hub').querySelector(`[href="#${was}"]`)?.focus({ preventScroll: true }); // back from a section: on its row again
   }
   if (tab === 'month' && today) { renderMonth(); requestAnimationFrame(() => document.querySelector('#month tr.today')?.scrollIntoView({ block: 'center' })); } // open at today, not the 1st
+  requestAnimationFrame(() => document.querySelectorAll('.qp-tabs').forEach(pillFade));
 }
 addEventListener('hashchange', route);
 matchMedia(PHONE_Q).addEventListener('change', route); // turning a tablet or resizing a window across the phone width
@@ -925,6 +936,13 @@ $('dk-listen').addEventListener('click', () => {
   if (AUDIO[dk.key]) play(AUDIO[dk.key]);
 });
 
+// Adhkar tab: Morning and Evening open their set in the full view, with its counter (counter.js)
+for (const b of document.querySelectorAll('[data-ak]')) b.addEventListener('click', () => {
+  const set = SETS[b.dataset.ak];
+  if (!set.items[0].ar) return say('The adhkar are still loading. Try again in a moment.');
+  setGroup(b.dataset.ak, set.title, set.items.map(x => ({ key: `${x.ch}:${x.i}`, n: x.n, ar: x.ar, tr: x.tr, en: x.en })));
+  b.dataset.ctOpen = `${set.items[0].ch}:${set.items[0].i}`; Object.assign(b.dataset, { group: b.dataset.ak, index: '0' }); // counter.js opens it on this same click
+});
 // Adhkar tab: every Hisn al-Muslim chapter with its recording, under its category (HISN_CATS, hisn.js). A pill shows
 // one category; what is typed in the search box looks through every one. The words count duas, not the book's chapters.
 let hisnText = null; // the Hisn al-Muslim text, once loadHisnText has read it
@@ -1101,6 +1119,7 @@ function syncCard(k) {
 // Silence the phone for salah (Settings, Adhan and alerts): the Android app quiets the phone (Silence.kt) at the times
 // pushAlarms() hands over. Only an app new enough to do it shows the controls.
 const silApp = () => typeof window.IqamaApp?.silenceAccess === 'function';
+if (silApp()) $('st-alerts').textContent = 'Adhan, alerts and silence'; // so Silence the phone is easy to find in the app
 function syncSilence() {
   $('sil-group').hidden = !silApp();
   if (!silApp()) return;
@@ -1940,6 +1959,7 @@ function renderAdhkar(nowMin) {
   dk.until = pick.until;
   const it = dkItem(), ctKey = `${it.ch}:${it.i}`;
   const show = settings.adhkar && !!(it.ar || it.en); // hidden until the Hisn al-Muslim text has loaded
+  for (const k of ['morning', 'evening']) $(`ak-${k}`).classList.toggle('is-now', pick.key === k); // the Adhkar tab's button for now
   const sig = [dk.key, dk.i, dk.until, show, settings.translit, settings.arSize].join('|');
   if (sig === dkSig) return;
   dkSig = sig;
@@ -2292,7 +2312,7 @@ async function appUpdate(force = false) {
     let seen = ''; try { seen = localStorage.getItem('iqama-apk-told') || ''; } catch (e) {}
     if (!force && seen === tag) return;
     try { localStorage.setItem('iqama-apk-told', tag); } catch (e) {}
-    say(`IqamaHub ${tag.replace(/^v/, '')} for Android is out.`, { label: 'Download', icon: ICON_DOWNLOAD, fn: () => { location.href = apk.browser_download_url; } }, false, true);
+    say(`IqamaHub ${tag.replace(/^v/, '')} for Android is out. If it leaves Android Auto after the update, turn Unknown sources on again in Android Auto’s developer settings.`, { label: 'Download', icon: ICON_DOWNLOAD, fn: () => { location.href = apk.browser_download_url; } }, false, true);
   } catch (e) { if (force) say('Could not check for updates. Check the connection and try again.'); }
 }
 if (appInfo()) {

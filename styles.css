@@ -560,6 +560,7 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
   .topbar .crumbs { grid-column: 1 / -1; grid-row: 1; }
   [data-way="on"] .topbar h1, [data-way="on"] .topbar-actions { grid-row: 2; }
   /* a Settings section: a short header, Back and the section's name on one row */
+  [data-short="on"] .topbar-meta, [data-short="on"] .topbar-actions { display: none; }
   [data-setsub="on"] .topbar { grid-template-columns: auto minmax(0, 1fr); }
   [data-setsub="on"] .topbar-meta, [data-setsub="on"] .topbar-actions, [data-setsub="on"] .topbar .crumbs ol { display: none; }
   [data-setsub="on"] .topbar .crumbs { grid-column: 1; grid-row: 1; margin: 0; }
@@ -1801,3 +1802,26 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
   .qb-panel p { font-size: .92rem; }
   .qb-qr img { width: 76px; height: 76px; }
 }
+
+/* Design review, December 2026 */
+.sh-at b { white-space: nowrap; } /* "2:24 PM" never leaves its PM alone on the next line */
+@media (max-width: 26rem) { .sh:not(.sh-show) .sh-at { font-size: max(1rem, calc(var(--u) * 4.4)); white-space: nowrap; } } /* Adhan and Iqama on one line on a narrow phone */
+.sh-rm { display: flex; align-items: center; gap: .45rem; margin: .5rem 0 0; font-size: 1rem; }
+.sh-rm svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2; }
+@media (max-width: 48rem) {
+  .sh-tap, .sh-kind, .rm-dua-tr { font-size: max(.95rem, 1em); } /* the small grey lines, a step larger for older eyes */
+  .qb-panel[aria-labelledby="qb-face-h"] { display: none; } /* "This screen faces" is for wall screens with no compass */
+}
+/* Wall screens and TVs: what is read from across a room grows with the screen */
+@media (min-width: 100rem) {
+  .topbar-meta { font-size: 1.3em; }
+  .sh .sh-tt thead th { font-size: 1.2em; }
+  .sh-foot { font-size: 1.35em; }
+}
+/* A row of pills that scrolls shows a fade where more of it is hidden (app.js marks it) */
+.qp-tabs[data-more] { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
+#tab-quran[data-view="favorites"] .qp-riwaya, #tab-quran[data-view="playlists"] .qp-riwaya, #tab-quran[data-view="downloads"] .qp-riwaya { display: none; }
+.ak-two { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin: .25rem 0 .9rem; }
+.ak-big { display: flex; flex-direction: column; align-items: flex-start; gap: .2rem; padding: .85rem; border: 1px solid var(--line); border-radius: 1rem; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.ak-big b { font: 600 1.15rem/1.2 var(--display); } .ak-big small { color: var(--muted); font-size: .85rem; } .ak-big [lang="ar"] { font-size: 1.2rem; }
+.ak-big.is-now { background: var(--ink); color: var(--paper); border-color: var(--ink); } .ak-big.is-now small { color: color-mix(in srgb, var(--paper) 75%, transparent); }
