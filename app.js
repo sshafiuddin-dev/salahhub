@@ -1255,14 +1255,14 @@ function pushAlarms() {
     const all = [...(fast ? [{ key: 'suhoor', adhan: rows[0].adhan - imsakMin(), iqama: null }] : []), ...rows, ...many('jumuah', list), ...many('eid', eid)];
     for (const a of alertMoments(all, settings.alerts)) {
       const at = wallMs(y, m, d, a.sec / 60, zone);
-      if (at > now) events.push({ at, text: text(a, fast), sound: sound(a) });
+      if (at > now) events.push({ at, text: text(a, fast), sound: sound(a), kind: a.kind, key: a.key }); // kind and key: the car says an adhan aloud
     }
   }
   // each prayer's adhan and "before adhan" steps, as minutes from its adhan; iqama needs the masjid's times, so it waits for the page
-  const steps = on ? alertMoments(PRAYERS.map(key => ({ key, adhan: 0, iqama: null })), settings.alerts).map(a => ({ key: a.key, offset: a.sec / 60, text: text(a, false), sound: sound(a) })) : [];
+  const steps = on ? alertMoments(PRAYERS.map(key => ({ key, adhan: 0, iqama: null })), settings.alerts).map(a => ({ key: a.key, kind: a.kind, offset: a.sec / 60, text: text(a, false), sound: sound(a) })) : [];
   const end = new Date(Date.UTC(today.y, today.m - 1, today.d + APP_DAYS)).toISOString().slice(0, 10);
   try {
-    window.IqamaApp.setAlarms(JSON.stringify({ v: 1, events, days, ramadan: ramadanFor(), silence: { mode: settings.silence.mode, windows: quiet }, weather: { units: settings.units, words: WEATHER_WORDS, now: wxNow() }, carry: { from: end, method: settings.method, hanafi: settings.asr === 'Hanafi', lat, lng, zone, tune: settings.tune, steps } }));
+    window.IqamaApp.setAlarms(JSON.stringify({ v: 1, events, days, ramadan: ramadanFor(), silence: { mode: settings.silence.mode, windows: quiet }, car: { adhan: settings.adhan, fajr: settings.fajrAdhan }, weather: { units: settings.units, words: WEATHER_WORDS, now: wxNow() }, carry: { from: end, method: settings.method, hanafi: settings.asr === 'Hanafi', lat, lng, zone, tune: settings.tune, steps } }));
     appTook = true;
   } catch (e) { appTook = false; } // the app did not take them: the page rings its alerts itself, as in a browser
 }
