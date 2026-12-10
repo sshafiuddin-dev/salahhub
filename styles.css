@@ -616,7 +616,7 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 .act-tile svg { display: block; width: 1.3rem; height: 1.3rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .act-tile:not(:disabled):active { scale: .95; }
 .act-tile:disabled { opacity: .45; cursor: default; }
-.act-tile.act-main { color: var(--ink); } /* the main choice in a window or form (DESIGN.md, Which button) */
+.act-tile.act-main { color: var(--ink); } /* the main choice in a window or form (DESIGN.md, Buttons) */
 .act-tile.act-danger, :root[data-skymode="real"] .act-tile.act-danger { color: var(--risk); } /* deletes or removes; offers Undo (and stays red over the sky, where tiles turn full ink) */
 .act-tile:focus-visible { outline: 3px solid var(--clear); outline-offset: 3px; }
 @media (hover: hover) { .act-tile:hover { color: var(--ink); } }
@@ -697,10 +697,8 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 .dk-foot { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin-top: .3rem; }
 .dk-src { flex: 1 1 8rem; }
 /* Previous, Next and the actions between them: the same words-under-icon tiles as the clock board's buttons */
-.dk-acts { display: flex; justify-content: space-between; gap: .25rem; }
-.dk-acts .act-tile { flex: 1 1 auto; min-width: 0; padding: .35rem .3rem; } /* each as wide as its words: "Transliteration" is the long one */
+.dk-acts { display: flex; flex-wrap: wrap; gap: .5rem; } /* standard buttons; a phone wraps them onto a second line */
 .dk-acts .act-tile[hidden] { display: none; }
-.dk-acts .act-tile[aria-pressed="true"] { color: var(--on); }
 .dk-foot .ct-open { display: none; } /* Full view is a tile below */
 .iq-sync { display: flex; align-items: center; gap: .75rem; margin-top: .5rem; }
 .iq-sync .iq-note { margin: 0; }
@@ -1104,7 +1102,7 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 /* The same ring round an action tile's icon (Keep offline and Save files on a reciter, while they run) */
 .act-tile .qp-dl { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; margin-block: -.3rem; }
 .act-tile .qp-dl[data-state="busy"]::before { inset: 0; }
-.act-tile.qp-heart[aria-pressed="true"], .qp-allkept, :root[data-skymode="real"] .act-tile.qp-heart[aria-pressed="true"], :root[data-skymode="real"] .qp-allkept { color: var(--clear); }
+.qp-allkept, :root[data-skymode="real"] .qp-allkept { color: var(--clear); } /* a pressed heart button fills like every pressed button (look.css) */
 .qp-acts { gap: 0; padding-inline: .1rem; }
 /* Surah rows on phones: heart, add to playlist and ⋯ (a sheet with Keep offline and Save as file); wider screens show all four */
 .qp-row .qp-rowmore { display: none; }
@@ -1136,7 +1134,7 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 .qp-row.is-cur .qp-eq, .qp-player .qp-eq, .qp-now .qp-eq { display: flex; }
 .qp-row.is-cur .qp-no { display: none; }
 /* a play mark at the start of every surah row, so it is plain that a tap plays it; the playing row shows its ring instead */
-.qp-go { flex: none; display: flex; align-items: center; justify-content: center; width: 1.9rem; height: 1.9rem; margin-right: -.3rem; color: var(--ink); } /* a plain play icon, like the row's other icons (DESIGN.md, Which button) */
+.qp-go { flex: none; display: flex; align-items: center; justify-content: center; width: 1.9rem; height: 1.9rem; margin-right: -.3rem; color: var(--ink); } /* a plain play icon, like the row's other icons (DESIGN.md, Buttons) */
 .qp-go svg { width: 1rem; height: 1rem; margin-left: .1rem; fill: currentColor; }
 .qp-row.is-cur .qp-go { display: none; }
 /* Artwork (quran-art.js): a reciter's tile in the lists, the same tile inside the progress ring in the bar, and the surah's card in Now playing */
@@ -1234,9 +1232,7 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 .qp-more .qp-ic[data-q="extras"][aria-expanded="true"] { color: var(--ink); background: color-mix(in srgb, var(--ink) 9%, transparent); }
 .qp-extras[hidden] { display: none; }
 .qp-rate-v { font: 650 1rem/1 var(--body); font-variant-numeric: tabular-nums; } /* the speed is its own icon */
-/* Now playing's smaller buttons: a word under each icon, as on the top buttons (data-short, so an icon swap keeps it) */
-.qp-more .qp-ic[data-short], .qp-extras .qp-ic[data-short] { width: auto; min-width: 3.5rem; height: 3.3rem; padding-inline: .3rem; border-radius: .75rem; grid-template-rows: 1.35rem auto; gap: .25rem; align-content: center; }
-.qp-more .qp-ic[data-short]::after, .qp-extras .qp-ic[data-short]::after { content: attr(data-short); font: 500 .75rem/1 var(--body); letter-spacing: .02em; white-space: nowrap; }
+/* Now playing's smaller buttons are 44px icon circles (look.css, Buttons); data-short stays as their short name for later use */
 .qp-vol { display: inline-flex; align-items: center; gap: .4rem; color: var(--muted); }
 .qp-vol svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .qp-vol .rng { width: min(8rem, 30vw); --tk: 1.25rem; }
@@ -1821,10 +1817,7 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 /* A row of pills that scrolls shows a fade where more of it is hidden (app.js marks it) */
 .qp-tabs[data-more] { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
 #tab-quran[data-lib="favorites"] .qp-riwaya, #tab-quran[data-lib="playlists"] .qp-riwaya, #tab-quran[data-lib="downloads"] .qp-riwaya { display: none; }
-.ak-two { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin: .25rem 0 .9rem; }
-.ak-big { display: flex; flex-direction: column; align-items: flex-start; gap: .2rem; padding: .85rem; border: 1px solid var(--line); border-radius: 1rem; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
-.ak-big b { font: 600 1.15rem/1.2 var(--display); } .ak-big small { color: var(--muted); font-size: .85rem; } .ak-big [lang="ar"] { font-size: 1.2rem; }
-.ak-big.is-now { background: var(--ink); color: var(--paper); border-color: var(--ink); } .ak-big.is-now small { color: color-mix(in srgb, var(--paper) 75%, transparent); }
+.ak-two { display: flex; flex-wrap: wrap; gap: .6rem; margin: .25rem 0 .4rem; }
 
 /* Quran: Carry on, at the top of the library while nothing plays */
 .qp-carry { display: flex; align-items: center; gap: .85rem; padding: .75rem; margin: .25rem 0 1rem; border: 1px solid var(--line); border-radius: 1rem; background: color-mix(in srgb, var(--ink) 4%, transparent); }
@@ -1836,8 +1829,6 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 .qp-carry-tx span { color: var(--muted); font-size: .88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .qp-carry-bar { display: block; height: 4px; margin-top: .4rem; border-radius: 2px; background: var(--line); }
 .qp-carry-bar i { display: block; height: 100%; border-radius: 2px; background: var(--clear); }
-.qp-carry-go { flex: none; width: 3rem; height: 3rem; border: 0; border-radius: 50%; background: var(--ink); color: var(--paper); display: grid; place-items: center; cursor: pointer; }
-.qp-carry-go svg { width: 1.35rem; height: 1.35rem; fill: currentColor; }
 
 /* Settings › Get ready */
 .rd-list { list-style: none; margin: .75rem 0 0; padding: 0; border: 1px solid var(--line); border-radius: 1rem; overflow: hidden; }
@@ -1848,8 +1839,8 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 .rd-ok { width: 1.4rem; height: 1.4rem; flex: none; fill: none; stroke: #2E8B57; stroke-width: 2.4; /* green in every theme: some themes' accent is red */ stroke-linecap: round; stroke-linejoin: round; }
 
 /* Home: the times line is a button (phones), and the speaker reads the next prayer aloud */
-button.sh-tap { background: none; border: 0; padding: 0; text-align: start; cursor: pointer; }
 .sh-next { position: relative; }
-.sh-say { position: absolute; top: 0; inset-inline-end: 0; width: 2.75rem; height: 2.75rem; border: 1px solid var(--line); border-radius: 50%; background: color-mix(in srgb, var(--paper) 70%, transparent); color: var(--ink); display: grid; place-items: center; cursor: pointer; z-index: 1; }
-.sh-say svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
-.sh-say svg path:first-child { fill: currentColor; }
+
+.sh-say { position: absolute; top: 0; inset-inline-end: 0; z-index: 1; }
+.qp-carry-go { flex: none; }
+@media (max-width: 48rem), (orientation: landscape) and (max-height: 42rem) { .sh-tap.d-btn { display: inline-flex; align-self: flex-start; justify-self: start; margin-top: .6rem; } }
