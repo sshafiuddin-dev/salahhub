@@ -1820,7 +1820,7 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 }
 /* A row of pills that scrolls shows a fade where more of it is hidden (app.js marks it) */
 .qp-tabs[data-more] { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
-#tab-quran[data-view="favorites"] .qp-riwaya, #tab-quran[data-view="playlists"] .qp-riwaya, #tab-quran[data-view="downloads"] .qp-riwaya { display: none; }
+#tab-quran[data-lib="favorites"] .qp-riwaya, #tab-quran[data-lib="playlists"] .qp-riwaya, #tab-quran[data-lib="downloads"] .qp-riwaya { display: none; }
 .ak-two { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin: .25rem 0 .9rem; }
 .ak-big { display: flex; flex-direction: column; align-items: flex-start; gap: .2rem; padding: .85rem; border: 1px solid var(--line); border-radius: 1rem; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
 .ak-big b { font: 600 1.15rem/1.2 var(--display); } .ak-big small { color: var(--muted); font-size: .85rem; } .ak-big [lang="ar"] { font-size: 1.2rem; }
