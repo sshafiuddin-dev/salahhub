@@ -1843,3 +1843,9 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 
 .sh-say { position: absolute; top: 0; inset-inline-end: 0; z-index: 1; }
 .qp-carry-go { flex: none; }
+/* The timetable's weather row: each prayer's weather at its adhan (big screens; phones have no table) */
+.sh-tt tr.sh-wxrow > th, .sh-tt tr.sh-wxrow > td { padding-block: calc(var(--u) * 1) calc(var(--u) * .5); vertical-align: middle; }
+.sh-tt tr.sh-wxrow > td { font: 500 max(1rem, calc(var(--u) * 3))/1 var(--body); color: var(--muted); }
+.sh-tt tr.sh-wxrow > td.nx-col { color: var(--paper); }
+.sh-wx1 { display: inline-flex; align-items: center; gap: .35em; white-space: nowrap; }
+.sh-wx1 svg { width: 1.2em; height: 1.2em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

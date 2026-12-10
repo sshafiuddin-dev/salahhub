@@ -407,6 +407,16 @@ export const burnShift = (sec, amp = 4) => SHIFT_PATH[Math.floor(sec / 120) % SH
 // Weather at the next prayer, from the hourly forecast: hours are [{ today, min, temp, code, pop }] starting at the current hour.
 // at is minutes after today's midnight; 1440 and over is tomorrow (Fajr after Isha). Returns { temp, words, pop } or null.
 // Rain, snow or storms are named when the forecast shows them or their chance is 30% or more ("likely" at 60%); otherwise the sky.
+// Each prayer's weather for the timetable: { key: { temp, kind, label, night } } from the hour of its adhan.
+// dayHours: every hour of today (a prayer gone by still shows its weather); hours: the next 24, for tomorrow's sheet after Isha.
+export function rowsWeather(rows, dayHours, hours, tomorrow, sunrise) {
+  const out = {};
+  for (const r of rows) {
+    const hr = Math.floor(r.adhan / 60), h = (tomorrow ? (hours || []).filter(x => !x.today) : dayHours || []).find(x => Math.floor(x.min / 60) === hr);
+    if (h?.temp != null) out[r.key] = { temp: Math.round(h.temp), ...weatherKind(h.code), night: r.adhan < sunrise || r.key === 'maghrib' || r.key === 'isha' };
+  }
+  return out;
+}
 export function prayerWeather(hours, at) {
   const tomorrow = at >= 1440, hr = Math.floor((at % 1440) / 60);
   const h = (hours || []).find(x => x.today === !tomorrow && Math.floor(x.min / 60) === hr);

@@ -997,3 +997,14 @@ assert.equal(addressOf('month', 'iqama'), 'month');
   const rmz = calendar(c, null, Date.UTC(2027, 1, 15, 15)); // mid-Ramadan 1448: Suhoor and Iftar
   assert.ok(rmz.includes('Suhoor ends · السحور') && rmz.replace(/\r\n /g, '').includes('SUMMARY:Maghrib and Iftar'), 'Ramadan days');
 }
+
+// Each prayer's weather for the timetable: the hour of its adhan, today's hours for today, the next day's for tomorrow
+{
+  const { rowsWeather } = await import('../logic.js');
+  const rows = [{ key: 'fajr', adhan: 349 }, { key: 'asr', adhan: 854 }, { key: 'isha', adhan: 1193 }];
+  const day = [{ today: true, min: 300, temp: 29.4, code: 0 }, { today: true, min: 840, temp: 47.6, code: 2 }];
+  const w = rowsWeather(rows, day, [], false, 430);
+  assert.deepEqual([w.fajr.temp, w.fajr.night, w.asr.temp, w.asr.night, 'isha' in w], [29, true, 48, false, false]);
+  const t = rowsWeather(rows, day, [{ today: true, min: 840, temp: 50, code: 2 }, { today: false, min: 300, temp: 20, code: 3 }], true, 430);
+  assert.deepEqual(Object.keys(t), ['fajr']); assert.equal(t.fajr.temp, 20);
+}
