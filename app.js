@@ -617,7 +617,7 @@ function go(t, s) {
 // The Help button opens the guide's chapter for the screen in view (guide/, built by scripts/guide/build.mjs)
 const HELP_TAB = { today: 'today', ramadan: 'ramadan', weather: 'weather', qibla: 'qibla', adhkar: 'adhkar', quran: 'quran', month: 'adhkar' };
 const PHONE_Q = '(max-width: 48rem)';
-const SUB_NAMES = { location: 'Location', iqama: 'Iqama times', alerts: 'Adhan and alerts', ramadan: 'Ramadan and Hijri', look: 'Look and clock', night: 'Brightness and night', weather: 'Weather background', about: 'About' };
+const SUB_NAMES = { location: 'Location', iqama: 'Iqama times', alerts: 'Adhan and alerts', ramadan: 'Ramadan and Hijri', look: 'Look and clock', night: 'Brightness and night', weather: 'Weather background', about: 'About', ready: 'Get ready' };
 // The list of sections (phones): each row with what is set there now
 function fillHub() {
   const on = PRAYERS.filter(k => settings.alerts[k].on).length;
@@ -630,10 +630,11 @@ function fillHub() {
     night: `${DIM_NAMES[settings.level]} · ${settings.autoDim === 'off' ? 'same at night' : `${DIM_NAMES[settings.nightLevel]} after ${settings.nightStart === 'maghrib' ? 'Maghrib' : 'Isha'}`}`,
     weather: `${{ real: 'Realistic sky', print: 'Printed', off: 'Off' }[settings.wxSky] || 'Realistic sky'}${settings.wxSound ? ' · Sound on' : ''}`,
     about: 'Back up, privacy, guide and feedback',
+    ready: readyApp() ? (n => n ? `${n} to fix` : 'All set')(readyRows().filter(r => r.fix && r.count).length) : '',
   };
   for (const [k, v] of Object.entries(vals)) $(`hub-${k}`).textContent = v;
 }
-const HELP_SUB = { location: 'location', iqama: 'iqama', alerts: 'alerts', ramadan: 'ramadan', look: 'display', night: 'display', weather: 'display', about: '' };
+const HELP_SUB = { location: 'location', iqama: 'iqama', alerts: 'alerts', ramadan: 'ramadan', look: 'display', night: 'display', weather: 'display', about: '', ready: 'alerts' };
 // The tab bars (the bottom bar on phones, the bottom line on tablets and TVs) hold Home, Adhkar, Quran, Weather, Qibla (Qibla, Weather on a phone), Settings,
 // Month, Feedback and Help in that order: as many as fit, and the rest under More, which only shows when something is in it.
 // Measured, so it follows the screen, a turn, the font and the width of the buttons beside the line (tablets and TVs)
@@ -680,6 +681,7 @@ document.addEventListener('scroll', (e) => { if (e.target.classList?.contains('q
 addEventListener('resize', () => document.querySelectorAll('.qp-tabs').forEach(pillFade));
 function route() {
   const a = parseAddress(location.hash);
+  if (a.sub === 'ready' && !readyApp()) { history.replaceState(null, '', '#settings'); a.sub = null; } // a browser has nothing to get ready
   let h = a.tab;
   if (a.sub) sub = a.sub;
   if (h === 'tour') { history.replaceState(null, '', '#today'); h = 'today'; setTimeout(runTour, 400); } // the guide links here
@@ -776,7 +778,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') moreMenus(
 document.querySelectorAll('[data-sub]').forEach(b => b.addEventListener('click', () => go('settings', b.dataset.sub))); // each section has its own address
 // Phones: a sideways swipe in a Settings section opens the next or previous one, in place (Back still goes to the list)
 onSwipe($('tab-settings'), (dir) => {
-  const n = SETTINGS_SUBS.length, next = SETTINGS_SUBS[(SETTINGS_SUBS.indexOf(sub) + dir + n) % n]; // wraps round at both ends
+  const subs = SETTINGS_SUBS.filter(s => s !== 'ready' || readyApp()), n = subs.length, next = subs[(subs.indexOf(sub) + dir + n) % n]; // wraps round at both ends
   sideStep = true;
   location.replace(`#settings/${next}`);
   requestAnimationFrame(() => slideIn($(`sub-${next}`), dir));
@@ -1143,7 +1145,39 @@ $('sil-group').addEventListener('change', (e) => {
   save(); syncSilence();
 });
 $('sil-ask').addEventListener('click', () => { try { window.IqamaApp.askSilenceAccess(); } catch (e) {} });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) syncSilence(); }); // back from Android's access screen
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { syncSilence(); renderReady(); } }); // back from Android's access screen
+
+// Settings › Get ready (the Android app): what the phone allows, each with a Fix that opens the one screen that allows it
+function readyApp() { return typeof window.IqamaApp?.ready === 'function'; }
+function readyRows() {
+  let r = {};
+  try { r = JSON.parse(window.IqamaApp.ready()); } catch (e) {}
+  const silence = settings.silence.on && settings.silence.mode !== 'vibrate'; // only Silent and Do Not Disturb need it
+  return [
+    { k: 'location', name: 'Location', ok: placeKnown(), val: placeKnown() ? place().name : 'Not set yet. The times need it.', fix: !placeKnown(), count: true },
+    { k: 'notify', name: 'Notifications', ok: r.notify, val: r.notify ? 'Allowed' : 'Off. Adhan and iqama alerts can’t show.', fix: !r.notify, count: true },
+    { k: 'exact', name: 'Alarms on time', ok: r.exact, val: r.exact ? 'Allowed' : 'Off. Alerts may come minutes late.', fix: !r.exact, count: true },
+    { k: 'silence', name: 'Do Not Disturb access', ok: r.silence, val: r.silence ? 'Allowed' : silence ? 'Needed for Silence the phone' : 'Only needed for Silence the phone', fix: !r.silence, count: silence },
+    { k: 'battery', name: 'Battery', ok: r.battery, val: r.battery ? 'Alarms can run in the background' : 'Some phones stop alarms after a few days. Let IqamaHub run in the background.', fix: !r.battery, count: true },
+    ...(r.auto ? [{ k: 'auto', name: 'Android Auto', ok: null, val: 'To see IqamaHub in the car, turn on Unknown sources once in Android Auto’s developer settings.', fix: true, label: 'Open', count: false }] : []),
+  ];
+}
+function renderReady() {
+  const on = readyApp();
+  $('hub-ready-group').hidden = !on; $('st-ready').hidden = !on;
+  if (!on) return;
+  fillHub();
+  const tick = '<svg class="rd-ok" viewBox="0 0 24 24" role="img" aria-label="Done"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  $('rd-list').innerHTML = readyRows().map(r => `<li class="rd-row"><div class="rd-tx"><b>${r.name}</b><span>${esc(r.val)}</span></div>`
+    + (r.fix ? `<button class="d-btn d-btn-sm${r.count ? ' d-btn-primary' : ' d-btn-outline'}" type="button" data-fix="${r.k}" aria-label="${r.label || 'Fix'}: ${r.name}">${r.label || 'Fix'}</button>` : r.ok ? tick : '') + '</li>').join('');
+}
+$('rd-list').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-fix]');
+  if (!b) return;
+  if (b.dataset.fix === 'location') return go('settings', 'location');
+  try { window.IqamaApp.fixReady(b.dataset.fix); } catch (err) {}
+});
+renderReady();
 ['sil-before', 'sil-after', 'sil-jumuah'].forEach(id => stepper($(id)));
 syncSilence();
 function buildAlerts() { $('alert-cards').innerHTML = ALERT_KEYS.map(alertCard).join(''); $('alert-cards').querySelectorAll('input[type="number"]').forEach(stepper); ALERT_KEYS.forEach(syncCard); jumuahNote(); }

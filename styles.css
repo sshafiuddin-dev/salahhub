@@ -1838,3 +1838,11 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 .qp-carry-bar i { display: block; height: 100%; border-radius: 2px; background: var(--clear); }
 .qp-carry-go { flex: none; width: 3rem; height: 3rem; border: 0; border-radius: 50%; background: var(--ink); color: var(--paper); display: grid; place-items: center; cursor: pointer; }
 .qp-carry-go svg { width: 1.35rem; height: 1.35rem; fill: currentColor; }
+
+/* Settings › Get ready */
+.rd-list { list-style: none; margin: .75rem 0 0; padding: 0; border: 1px solid var(--line); border-radius: 1rem; overflow: hidden; }
+.rd-row { display: flex; align-items: center; gap: .75rem; padding: .85rem 1rem; }
+.rd-row + .rd-row { border-top: 1px solid var(--line); }
+.rd-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .15rem; }
+.rd-tx b { font-weight: 600; } .rd-tx span { color: var(--muted); font-size: .92rem; }
+.rd-ok { width: 1.4rem; height: 1.4rem; flex: none; fill: none; stroke: #2E8B57; stroke-width: 2.4; /* green in every theme: some themes' accent is red */ stroke-linecap: round; stroke-linejoin: round; }

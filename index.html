@@ -212,6 +212,8 @@
             <main class="tab" id="tab-settings" aria-labelledby="tab-title" hidden>
                 <!-- Phones: Settings opens on this list; each row opens its section, with Back and "Settings / …" above (app.js route) -->
                 <nav class="set-hub" id="set-hub" aria-label="Settings sections" hidden>
+                    <div id="hub-ready-group" hidden><h2 class="hub-group">This phone</h2>
+                    <div class="hub-list"><a class="hub-tile" href="#settings/ready"><span class="hub-name">Get ready</span><span class="hub-val" id="hub-ready"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></div></div>
                     <h2 class="hub-group">Prayer times</h2>
                     <div class="hub-list"><a class="hub-tile" href="#settings/location"><span class="hub-name">Location</span><span class="hub-val" id="hub-location"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><a class="hub-tile" href="#settings/iqama"><span class="hub-name">Iqama times</span><span class="hub-val" id="hub-iqama"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><a class="hub-tile" href="#settings/alerts"><span class="hub-name">Adhan and alerts</span><span class="hub-val" id="hub-alerts"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></div>
                     <h2 class="hub-group">Ramadan</h2>
@@ -230,6 +232,7 @@
                     <button type="button" role="tab" class="d-tab" data-sub="night" id="st-night" aria-controls="sub-night">Brightness and night</button>
                     <button type="button" role="tab" class="d-tab" data-sub="weather" id="st-weather" aria-controls="sub-weather">Weather background</button>
                     <button type="button" role="tab" class="d-tab" data-sub="about" id="st-about" aria-controls="sub-about">About</button>
+                    <button type="button" role="tab" class="d-tab" data-sub="ready" id="st-ready" aria-controls="sub-ready" hidden>Get ready</button>
                 </div>
 
                 <section class="sub-pane" id="sub-location" role="tabpanel" aria-labelledby="st-location">
@@ -430,6 +433,10 @@
                     </div>
                 </section>
 
+                <section class="sub-pane" id="sub-ready" role="tabpanel" aria-labelledby="st-ready" hidden>
+                    <p class="iq-note">Everything IqamaHub needs on this phone. Fix the rest with one tap each.</p>
+                    <ul class="rd-list" id="rd-list"></ul>
+                </section>
                 <section class="sub-pane" id="sub-about" role="tabpanel" aria-labelledby="st-about" hidden>
                     <a class="back-link" id="back" href="https://sshafiuddin.pages.dev/" hidden>Back to portfolio</a>
                     <svg class="mark-open" viewBox="0 0 64 64" role="img" aria-label="IqamaHub"><rect class="mo-tile" width="64" height="64" rx="14"/><circle class="mo-track" cx="32" cy="32" r="21"/><circle class="mo-ring" cx="32" cy="32" r="21" pathLength="100" stroke-dasharray="100" transform="rotate(-90 32 32)"/><circle class="mo-rip" cx="32" cy="11" r="3.4"/><circle class="mo-dot" cx="32" cy="11" r="3.4"/><path class="mo-arch" d="M24.5 44V32.5C24.5 27 28.2 24 32 21C35.8 24 39.5 27 39.5 32.5V44Z"/><rect class="mo-pill" x="28.5" y="35" width="7" height="2.6" rx="1.3"/></svg>
