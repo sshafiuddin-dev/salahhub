@@ -446,6 +446,11 @@
                         <button class="act-tile" type="button" id="tour-again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M12 5h7l2 2.5-2 2.5h-7M12 12H5l-2 2.5L5 17h7"/></svg><span>Take the tour</span></button>
                         <button class="act-tile fb-open" type="button" id="feedback-about" aria-label="Send feedback"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-3-6zM11 14l9-10"/></svg><span>Feedback</span></button>
                     </div>
+                    <!-- The Android app only (app.js appUpdate): its version, and a check for a newer one -->
+                    <div class="iq-fields" id="app-version" hidden>
+                        <p class="iq-note" id="app-version-text"></p>
+                        <button class="act-tile" type="button" id="app-check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg><span>Check for updates</span></button>
+                    </div>
                     <details class="iq-credits about-more" id="backup">
                         <summary><h2>Back up and restore</h2></summary>
                         <p>Save everything you set on this device to a file: your place, iqama times, alerts, display, Quran favourites and playlists, and adhkar counts. Restore it on another device, or after you reinstall. Recitations you downloaded are not in it; download them again.</p>
@@ -468,6 +473,7 @@
                             <li><strong>Masjid iqama times:</strong> near a masjid the app knows (today, ISCJ in Monmouth Junction, NJ), the app asks this site’s own server, which reads that masjid’s website (iscj.org). Nothing about you is in that request.</li>
                             <li><strong>Quran and adhkar audio:</strong> the reciter list and recitations stream from mp3quran.net, and adhkar recordings from hisnmuslim.com, when you play them.</li>
                             <li><strong>Feedback:</strong> only when you send it, what you write, the screenshot if you leave it in, the details listed in the form if you leave them on, and your email if you give one go to this site’s server, which emails them to the person who looks after the app. Nothing is sent until you tap <em>Send</em>.</li>
+                            <li><strong>App updates (Android app only):</strong> once a day, and when you tap <em>Check for updates</em>, the app asks GitHub, where its downloads are kept, for the newest version number. Nothing about you or your settings is sent.</li>
                             <li><strong>Security reports:</strong> if the browser blocks something on a page for safety, it tells this site’s server log which page and which address. Nothing else is in the report.</li>
                         </ul>
                         <p>Each of these services, and Cloudflare, which hosts this site, sees your device’s internet address, as any website does. There are no accounts, ads or tracking in the app.</p>

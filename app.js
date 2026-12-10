@@ -270,8 +270,9 @@ $('status').addEventListener('click', (e) => { if (!e.target.closest('.toast-act
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('status').classList.contains('show')) hideToast(); });
 // A short message at the bottom. action = { label, fn } adds one button to it (as Undo after closing the Quran player),
 // and keeps the message up for 8 seconds instead of 5. ok = true starts it with a tick, for a message that confirms something worked.
+// keep = true leaves it up until tapped (an update notice, which must not slip away unseen).
 // A new message that replaces one still showing gives a quick settle, so it reads as new.
-const say = (text, action, ok = false) => {
+const say = (text, action, ok = false, keep = false) => {
   const el = $('status'), showing = el.classList.contains('show');
   if (!text) return hideToast();
   clearToastMotion(el);
@@ -280,7 +281,7 @@ const say = (text, action, ok = false) => {
   if (action) {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'toast-act'; b.textContent = action.label;
-    if (action.label === 'Undo') b.insertAdjacentHTML('afterbegin', icon('undo'));
+    if (action.icon || action.label === 'Undo') b.insertAdjacentHTML('afterbegin', action.icon || icon('undo'));
     b.addEventListener('click', () => { hideToast(); action.fn(); });
     el.append(' ', b);
   }
@@ -288,7 +289,7 @@ const say = (text, action, ok = false) => {
   el.classList.toggle('has-act', !!action);
   if (showing) { const a = swap(el); if (a?.finished) Promise.resolve(a.finished).then(() => clearToastMotion(el), () => {}); }
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(hideToast, action ? 8000 : 5000);
+  if (!keep) toastTimer = setTimeout(hideToast, action ? 8000 : 5000);
 };
 
 // A short record under Settings, Adhan and alerts, so a missed alert can be explained: the last alert and what became of its message and sound,
@@ -2258,11 +2259,50 @@ async function siteVersion() {
     return sigs.every(Boolean) ? sigs.join('|') : ''; // empty: offline or the server gives no version, so no update is assumed
   } catch (e) { return ''; }
 }
+// A new version of the site: say so once, with Refresh; left alone, updateIfQuiet still refreshes when nothing is playing
+let toldVersion = '';
+const ICON_REFRESH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>';
+const ICON_DOWNLOAD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
 async function checkUpdate() {
   const v = await siteVersion();
   if (!v) return;
   if (!loadedVersion) loadedVersion = v;
-  else if (v !== loadedVersion) updateWaiting = true;
+  else if (v !== loadedVersion) {
+    updateWaiting = true;
+    if (v !== toldVersion) {
+      toldVersion = v;
+      say('A new version of IqamaHub is ready.', { label: 'Refresh', icon: ICON_REFRESH, fn: () => { try { sessionStorage.setItem('iqama-reloaded', String(Date.now())); } catch (e) {} location.reload(); } }, false, true);
+    }
+  }
+}
+
+// The Android app: once a day, ask GitHub whether a newer version is out, and say so with a Download button (once per version).
+// Test builds (IqamaHub (test)) are not offered the release. force: Settings, About, Check for updates, which also says when it is the latest.
+const appInfo = () => { try { return JSON.parse(window.IqamaApp?.appInfo?.() || 'null'); } catch (e) { return null; } };
+const newer = (a, b) => { const p = (s) => String(s).replace(/^v/, '').split(/[.-]/).map(n => parseInt(n, 10) || 0); const x = p(a), y = p(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+async function appUpdate(force = false) {
+  const info = appInfo();
+  if (!info || info.test) return;
+  try { if (!force && Date.now() - Number(localStorage.getItem('iqama-apk-checked') || 0) < 864e5) return; localStorage.setItem('iqama-apk-checked', String(Date.now())); } catch (e) {}
+  try {
+    const r = await fetch('https://api.github.com/repos/sshafiuddin-dev/salahhub-android/releases/latest', { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    const rel = await r.json(), tag = String(rel.tag_name || ''), apk = (rel.assets || []).find(a => /\.apk$/i.test(a.name));
+    if (!apk || !newer(tag, info.version)) { if (force) say(`You have the latest version (${info.version}).`, null, true); return; }
+    let seen = ''; try { seen = localStorage.getItem('iqama-apk-told') || ''; } catch (e) {}
+    if (!force && seen === tag) return;
+    try { localStorage.setItem('iqama-apk-told', tag); } catch (e) {}
+    say(`IqamaHub ${tag.replace(/^v/, '')} for Android is out.`, { label: 'Download', icon: ICON_DOWNLOAD, fn: () => { location.href = apk.browser_download_url; } }, false, true);
+  } catch (e) { if (force) say('Could not check for updates. Check the connection and try again.'); }
+}
+if (appInfo()) {
+  const info = appInfo();
+  $('app-version').hidden = false;
+  $('app-version-text').textContent = `IqamaHub for Android, version ${info.version}${info.test ? ' (test build)' : ''}.`;
+  $('app-check').hidden = !!info.test;
+  $('app-check').addEventListener('click', () => appUpdate(true));
+  setTimeout(appUpdate, 20e3); // after the page has settled
+  setInterval(appUpdate, 6 * 3600e3);
 }
 function updateIfQuiet() {
   if (!updateWaiting || !today) return;
