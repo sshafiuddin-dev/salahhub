@@ -332,6 +332,10 @@
                         <label class="check"><input class="d-toggle d-toggle-success" type="checkbox" role="switch" id="car-ride"> Dua for riding when the car connects</label>
                     </div>
                     <p class="iq-note">Each time the phone connects to Android Auto, the dua for riding plays (Hisn al-Muslim), then the next prayer is said. The full travel dua is under Prayer in the car.</p>
+                    <div class="iq-fields">
+                        <label for="car-adhan">Adhan while driving</label>
+                        <select class="d-select" id="car-adhan"><option value="full">Say the time, then play the adhan</option><option value="say">Say the time only</option></select>
+                    </div>
                 </div>
                 <!-- Silence the phone for salah: only in the Android app (app.js syncSilence); a browser cannot change the phone's sound -->
                 <div class="sil" id="sil-group" hidden>

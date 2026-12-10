@@ -1846,3 +1846,10 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 .rd-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .15rem; }
 .rd-tx b { font-weight: 600; } .rd-tx span { color: var(--muted); font-size: .92rem; }
 .rd-ok { width: 1.4rem; height: 1.4rem; flex: none; fill: none; stroke: #2E8B57; stroke-width: 2.4; /* green in every theme: some themes' accent is red */ stroke-linecap: round; stroke-linejoin: round; }
+
+/* Home: the times line is a button (phones), and the speaker reads the next prayer aloud */
+button.sh-tap { background: none; border: 0; padding: 0; text-align: start; cursor: pointer; }
+.sh-next { position: relative; }
+.sh-say { position: absolute; top: 0; inset-inline-end: 0; width: 2.75rem; height: 2.75rem; border: 1px solid var(--line); border-radius: 50%; background: color-mix(in srgb, var(--paper) 70%, transparent); color: var(--ink); display: grid; place-items: center; cursor: pointer; z-index: 1; }
+.sh-say svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.sh-say svg path:first-child { fill: currentColor; }
