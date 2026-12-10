@@ -40,7 +40,7 @@ const ALERT_KEYS = [...PRAYERS, 'jumuah', 'suhoor', 'eid'];
 const LOOKS = { paper: 'Printed timetable', eink: 'E-ink', hand: 'Handwritten', contrast: 'High contrast' };
 const AUTO_DIM = ['isha', 'maghrib', 'off'];
 const DEFAULTS = {
-  method: 'ISNA', asr: 'Standard', place: null, asked: false, iqama: {}, adhan: 'makkah', fajrAdhan: 'fajr-zahrani', muted: false, alerts: null,
+  method: 'ISNA', asr: 'Standard', place: null, asked: false, iqama: {}, adhan: 'makkah', fajrAdhan: 'fajr-zahrani', carRide: true, muted: false, alerts: null,
   tune: {}, hijriShift: 0, hijriMaghrib: false, ramadan: true, shawwal: true, suhoor: 'imsak', imsak: 10, taraweeh: 20, khatm: 27, readEdits: null, clock: 'board', look: 'paper', autoDim: 'isha', nightStart: 'isha', nightLevel: 3, level: 0, seconds: true, wxSky: 'real', wxMove: true, units: /-US$/i.test(navigator.language || '') ? 'F' : 'C',
   defIqama: null, tableOpen: false, big: 'auto', adhkar: true, adhkarCat: 'all', translit: true, arSize: 'm', awake: false, dxLayout: 'auto', dxCard: 'rest', wxSound: false, wxVol: .5, wxPause: false,
 };
@@ -1063,6 +1063,10 @@ fillSelect('adhan', ADHANS, settings.adhan);
 fillSelect('fajr-adhan', FAJR_ADHANS, settings.fajrAdhan);
 $('adhan').addEventListener('change', () => { settings.adhan = $('adhan').value; save(); });
 $('fajr-adhan').addEventListener('change', () => { settings.fajrAdhan = $('fajr-adhan').value; save(); });
+// In the car (the Android app): the dua for riding on connecting, on unless turned off
+$('car-group').hidden = typeof window.IqamaApp?.setAlarms !== 'function';
+$('car-ride').checked = settings.carRide !== false;
+$('car-ride').addEventListener('change', () => { settings.carRide = $('car-ride').checked; save(); }); // save() hands the alerts over again, car settings with them
 document.querySelectorAll('[data-try]').forEach(b => b.addEventListener('click', () => {
   if (playing()) return audio.pause();
   const t = b.dataset.try;
@@ -1315,7 +1319,7 @@ function pushAlarms() {
   const steps = on ? alertMoments(PRAYERS.map(key => ({ key, adhan: 0, iqama: null })), settings.alerts).map(a => ({ key: a.key, kind: a.kind, offset: a.sec / 60, text: text(a, false), sound: sound(a) })) : [];
   const end = new Date(Date.UTC(today.y, today.m - 1, today.d + APP_DAYS)).toISOString().slice(0, 10);
   try {
-    window.IqamaApp.setAlarms(JSON.stringify({ v: 1, events, days, ramadan: ramadanFor(), silence: { mode: settings.silence.mode, windows: quiet }, car: { adhan: settings.adhan, fajr: settings.fajrAdhan }, weather: { units: settings.units, words: WEATHER_WORDS, now: wxNow() }, carry: { from: end, method: settings.method, hanafi: settings.asr === 'Hanafi', lat, lng, zone, tune: settings.tune, steps } }));
+    window.IqamaApp.setAlarms(JSON.stringify({ v: 1, events, days, ramadan: ramadanFor(), silence: { mode: settings.silence.mode, windows: quiet }, car: { adhan: settings.adhan, fajr: settings.fajrAdhan, ride: settings.carRide !== false }, weather: { units: settings.units, words: WEATHER_WORDS, now: wxNow() }, carry: { from: end, method: settings.method, hanafi: settings.asr === 'Hanafi', lat, lng, zone, tune: settings.tune, steps } }));
     appTook = true;
   } catch (e) { appTook = false; } // the app did not take them: the page rings its alerts itself, as in a browser
 }
