@@ -1852,3 +1852,13 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 /* Before Sha'ban the Ramadan countdown is a line under the next prayer; full screen's top line doesn't repeat it
    (the times-only layout has no such line, so it keeps it) */
 .display:not([data-layout="times"]) .dx-rm.is-quiet { display: none; }
+
+/* Wall display: the full screen view with nothing to tap but Exit (Settings, Look) */
+:root[data-wall="on"] .display .sh-say, :root[data-wall="on"] .display .sh-acts, :root[data-wall="on"] .display .sh-tap, :root[data-wall="on"] #dx-awake, :root[data-wall="on"] #dx-dim { display: none !important; }
+:root[data-wall="on"] #dx-exit { opacity: .55; }
+.wall-more { display: grid; gap: .5rem; margin-top: .5rem; }
+.pin-dlg { max-width: 22rem; width: calc(100% - 2rem); padding: 1.5rem; border: 0; border-radius: 1rem; background: var(--paper); color: var(--ink); box-shadow: 0 12px 40px oklch(0 0 0 / .25); }
+.pin-dlg::backdrop { background: oklch(0 0 0 / .45); }
+.pin-h { font: 600 1.35rem/1.2 var(--display); margin: 0 0 1rem; }
+.pin-dlg .d-input { width: 100%; font-size: 1.4rem; letter-spacing: .3em; text-align: center; }
+.pin-acts { display: flex; justify-content: flex-end; gap: .6rem; margin-top: 1rem; }
