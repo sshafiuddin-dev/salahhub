@@ -1014,7 +1014,7 @@ export function initQuran({ say, stopOthers }) {
 
   function renderList(animateIn) {
     tabEl.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-selected', String(!query && b.dataset.view === view)));
-    tabEl.dataset.view = view; // styles.css: the riwayah picker shows on Reciters and Surahs only
+    tabEl.dataset.lib = view; // styles.css: the riwayah picker shows on Reciters and Surahs only (not data-view: taps look for that, line ~1200)
     { const row = tabEl.querySelector('.qp-tabs'), on = row?.querySelector('[aria-selected="true"]'); if (row && on) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2; } // keep the open tab in view on a phone
     tabEl.toggleAttribute('data-offline', offline());
     const note = offline() ? `<p class="qp-offline">You are offline. Surahs saved on this device still play; the others are greyed out.</p>` : '';
