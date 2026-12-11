@@ -1849,7 +1849,7 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
    (the times-only layout has no such line, so it keeps it) */
 .display:not([data-layout="times"]) .dx-rm.is-quiet { display: none; }
 
-/* Wall display: the full screen view with nothing to tap but Exit (Settings, Look) */
+/* Full screen locked for a wall or masjid: nothing to tap but Exit (Settings, Look, Full screen options) */
 :root[data-wall="on"] .display .sh-say, :root[data-wall="on"] .display .sh-acts, :root[data-wall="on"] .display .sh-tap, :root[data-wall="on"] #dx-awake, :root[data-wall="on"] #dx-dim { display: none !important; }
 :root[data-wall="on"] #dx-exit { opacity: .55; }
 .wall-more { display: grid; gap: .5rem; margin-top: .5rem; }

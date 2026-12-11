@@ -401,12 +401,12 @@
                         <input class="d-range d-range-success d-range-sm" id="set-arsize" type="range" min="0" max="2" step="1" aria-valuetext="Medium">
                         <div class="range-ends" aria-hidden="true"><span>Small</span><span>Medium</span><span>Large</span></div>
                     </div>
+                    <details class="set-more"><summary>Full screen options</summary>
                     <div class="set-group" id="wall-group">
-                        <h3 class="set-h">Wall display</h3>
-                        <div class="iq-fields">
-                            <label class="check"><input class="d-toggle d-toggle-success" type="checkbox" role="switch" id="wall-on"> Use this screen as a wall display</label>
+                                                <div class="iq-fields">
+                            <label class="check"><input class="d-toggle d-toggle-success" type="checkbox" role="switch" id="wall-on"> Lock for a wall or masjid</label>
                         </div>
-                        <p class="iq-note">For a screen on a wall or in a masjid: it opens straight to full screen and stays there, with the times, the countdown, today’s weather and each prayer’s, and nothing to tap but a small Exit.</p>
+                        <p class="iq-note">Full screen opens every time the app starts and stays there: Esc doesn’t close it, and its buttons are hidden except a small Exit.</p>
                         <div class="wall-more" id="wall-more" hidden>
                             <label class="iq-label" for="wall-name">Name at the top</label>
                             <input class="d-input" id="wall-name" type="text" maxlength="40" autocomplete="off" placeholder="Your masjid">
@@ -415,11 +415,10 @@
                             <div id="wall-pin-row" hidden>
                                 <label class="iq-label" for="wall-pin">PIN (4 to 8 digits)</label>
                                 <input class="d-input" id="wall-pin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="new-password" aria-describedby="wall-pin-note">
-                                <p class="iq-note" id="wall-pin-note">Stops a visitor leaving the display or changing settings. It is kept only on this device; if it is forgotten, clearing this site’s data in the browser removes it.</p>
+                                <p class="iq-note" id="wall-pin-note">Stops a visitor leaving full screen or changing settings. It is kept only on this device; if it is forgotten, clearing this site’s data in the browser removes it.</p>
                             </div>
                         </div>
                     </div>
-                    <details class="set-more"><summary>Full screen options</summary>
                     <div class="set-group">
                         <label class="iq-label" for="set-dxlayout">Full screen layout</label>
                         <select class="d-select" id="set-dxlayout"><option value="auto">Automatic: times only on small screens</option><option value="times">Times only</option><option value="full">Clock, prayers and dua</option></select>
