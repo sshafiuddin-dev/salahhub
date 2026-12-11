@@ -588,8 +588,6 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
    clock, so it needs no transition; transform only, so the Fire 7 does no layout work for it. */
 .sh-prog { position: relative; height: 3px; margin-block: calc(var(--u) * 1.4) calc(var(--u) * .4); background: var(--line); overflow: hidden; }
 .sh-prog span { position: absolute; inset: 0; background: var(--ink); transform-origin: left center; }
-/* Phones held upright: the timetable folds away under the next prayer, opened by a full-width button (app.js keeps
-   the choice). It opens at once: the board is redrawn every second, which would cut an opening animation short. */
 /* The larger number (app.js sets data-big on the clock's container). "count": the countdown is the hero and takes the wider
    column; the clock steps down. Sizes only, no animation of them: the swap itself is a short cross-fade (app.js). */
 [data-big="count"] .sh-mid { grid-template-columns: minmax(0, .8fr) minmax(0, 1.5fr); }
@@ -607,7 +605,6 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
    so neither moves when the swap's label changes length */
 .sh-acts { flex: 1 0 100%; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .sh-acts .sh-month { margin-left: auto; }
-.sh-acts .sh-fold + .sh-month { margin-left: 0; } /* three tiles: the gaps are equal, so the middle one is centred */
 .sh-foot .sh-swap { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 /* The swap and the month as tiles: the same border, corners and words-under-icon as the screen's buttons (look.css) */
 .act-tile { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; min-width: 4.6rem; height: 3.3rem; padding: .35rem .7rem;
@@ -621,7 +618,6 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 .act-tile:focus-visible { outline: 3px solid var(--clear); outline-offset: 3px; }
 @media (hover: hover) { .act-tile:hover { color: var(--ink); } }
 @media (prefers-reduced-motion: reduce) { .act-tile:active { scale: none; } }
-.sh-fold { display: none; }
 /* Brightness at night: Black (no light). A black cover over everything (app.js shows it after 30 s with no touch); the
    page under it is drawn at Darkest, so a tap shows the times at once. Alerts lift it (the Stop button is above it). */
 .blackout { display: none; position: fixed; inset: 0; z-index: 60; background: #000; cursor: none; -webkit-tap-highlight-color: transparent; }
@@ -1534,9 +1530,9 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 .ctf-x svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .ctf-x:focus-visible { outline: 3px solid var(--clear); outline-offset: 3px; }
 /* Pressed, like the top buttons: a small dip while the finger is down */
-.ctf-x, #clock .sh-fold { transition: scale var(--m-fast) var(--m-ease); }
-.ctf-x:active, #clock .sh-fold:active { scale: .95; }
-@media (prefers-reduced-motion: reduce) { .ctf-x:active, #clock .sh-fold:active { scale: none; } }
+.ctf-x { transition: scale var(--m-fast) var(--m-ease); }
+.ctf-x:active { scale: .95; }
+@media (prefers-reduced-motion: reduce) { .ctf-x:active { scale: none; } }
 .ctf-main { display: grid; gap: 1.25rem; }
 .ctf-text { display: grid; gap: .6rem; }
 .ctf-ar { font: 400 2rem/1.7 var(--ar); text-align: right; }
@@ -1744,7 +1740,7 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
   .sh-next[data-times]:focus-visible { outline: 2px solid var(--clear); outline-offset: 4px; }
   .sh-tap { display: block; font: 500 max(.85rem, calc(var(--u) * 2.6))/1.2 var(--body); letter-spacing: .01em; color: var(--muted); }
   .sh:not(.sh-show) .sh-tt, .sh:not(.sh-show) .sh-foot, .sh:not(.sh-show) .sh-dua, .display .dx-dhikr { display: none !important; }
-  #clock .sh.sh-show .sh-tt { display: table; } /* over the phone fold, which this replaces */
+  #clock .sh.sh-show .sh-tt { display: table; }
   .sh:not(.sh-show) { grid-template-rows: minmax(0, 1fr); }
   .sh:not(.sh-show) .sh-mid { grid-template-columns: minmax(0, .85fr) minmax(0, 1.5fr); align-content: center; gap: calc(var(--u) * 4); }
   .sh:not(.sh-show) .sh-hm { font-size: calc(var(--u) * 25); }

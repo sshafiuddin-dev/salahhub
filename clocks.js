@@ -179,8 +179,6 @@ function progress(real) {
   const f = progressOf(real.now, prevEventAt(real.rows, real.next, real.sunrise), real.next.at);
   return `<div class="sh-prog" aria-hidden="true"><span style="transform:scaleX(${f.toFixed(4)})"></span></div>`;
 }
-// Phones held upright: the timetable folds away under the next prayer; this button opens it (app.js keeps the choice)
-const FOLD_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 10h18M9 5v14"/></svg>';
 // The board's larger number swaps between the clock and the countdown (app.js keeps the choice; d.big is the one shown)
 // Under the timetable, the swap and the month are tiles like the screen's other buttons: an icon over its words
 const IC_CLOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2"/></svg>';
@@ -189,7 +187,6 @@ const IC_MONTH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v1
 // Read the next prayer aloud (app.js sayNext); the block around it is a tap target for pointers, the times line is its button
 const SAY = '<button class="d-btn d-btn-outline sh-say" type="button" data-say><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Read aloud</span></button>';
 const swapBtn = (big) => `<button class="sh-swap act-tile" type="button" data-swap>${big === 'count' ? IC_CLOCK : IC_COUNT}<span>${big === 'count' ? 'Bigger clock' : 'Bigger countdown'}</span></button>`;
-const foldBtn = (open) => `<button class="sh-fold act-tile" type="button" data-fold aria-expanded="${open ? 'true' : 'false'}">${FOLD_ICON}<span>${open ? 'Hide prayer times' : 'All prayer times'}</span></button>`;
 function board(real) {
   const d = real.ahead && real.next.at >= 1440 ? aheadView(real) : real;
   const m = Math.floor(real.now), k = d.card;
@@ -198,7 +195,6 @@ function board(real) {
     ? `<div class="sh-dua" data-dua><p class="sh-dua-h"><span>${k.title}</span><span>${k.pos} · tap for the next</span></p>`
       + `<p class="sh-dua-ar" lang="ar" dir="rtl">${esc(k.item.ar)}</p><p class="sh-dua-en">${esc(k.item.en)}</p></div>`
     : sheetTable(d.peek && !d.isAhead ? peekView(d) : d);
-  const fold = k?.kind !== 'dua' && 'fold' in d; // its button sits in the row of tiles under the times
   const w = d.warn;
   const warn = w ? `<p class="sh-warn"${d.wxLink ? ' data-go="weather"' : ''}><b>${esc(w.event)}</b><span>${esc(w.until)}${w.more ? ` · ${w.more} more` : ''}</span>${d.wxLink ? '<em class="sh-warn-go">Details ›</em>' : ''}<small>${esc(w.sender)}</small></p>` : '';
   return `<div class="sh${k?.kind === 'dua' ? ' sh-has-dua' : ''}${w ? ' sh-w' : ''}${d.showTimes ? ' sh-show' : ''}">${warn}<div class="sh-mid${d.fast || d.eid ? ' has-fast' : ''}">`
@@ -208,7 +204,7 @@ function board(real) {
     + `<button class="d-btn d-btn-outline sh-tap" type="button" data-times aria-expanded="${d.showTimes ? 'true' : 'false'}">${d.showTimes ? 'Hide today’s times' : 'Today’s prayer times'}</button>`
     + `</div>${d.eid ? eidBand(d.eid) : fastBand(d.fast)}</div>`
     + body
-    + `<p class="sh-foot"><span>Sunrise ${fmt(d.sunrise)}${jum}</span>${d.fresh ? `<span class="sh-fresh${d.fresh.late ? ' late' : ''}">${esc(d.fresh.text)}</span>` : ''}${d.big || d.month || fold ? `<span class="sh-acts">${d.big ? swapBtn(d.big) : ''}${fold ? foldBtn(d.fold) : ''}${d.month ?`<a class="sh-month act-tile" href="#month" data-go="month" aria-label="${esc(d.month)} timetable">${IC_MONTH}<span>${esc(d.month)}</span></a>` : ''}</span>` : ''}</p></div>`;
+    + `<p class="sh-foot"><span>Sunrise ${fmt(d.sunrise)}${jum}</span>${d.fresh ? `<span class="sh-fresh${d.fresh.late ? ' late' : ''}">${esc(d.fresh.text)}</span>` : ''}${d.big || d.month ? `<span class="sh-acts">${d.big ? swapBtn(d.big) : ''}${d.month ?`<a class="sh-month act-tile" href="#month" data-go="month" aria-label="${esc(d.month)} timetable">${IC_MONTH}<span>${esc(d.month)}</span></a>` : ''}</span>` : ''}</p></div>`;
 }
 
 function timeline(d) {
