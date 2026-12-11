@@ -332,6 +332,14 @@
                     <p class="iq-note">Adds each prayer to your calendar, from its adhan to its iqama, with an alert at the adhan. Jumu’ah shows on Fridays and Suhoor in Ramadan. It updates by itself about twice a day. After you change your location, iqama or Jumu’ah times, add it again. The link carries your approximate location; nothing is kept.</p>
                     <div class="iq-fields"><a class="d-btn d-btn-outline" id="cal-sub" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>Add to iPhone calendar</a></div>
                 </div>
+                <!-- The status-bar countdown: only in the Android app (alarms/Countdown.kt) -->
+                <div class="sil" id="cd-group" hidden>
+                    <h3 class="set-h">Status bar</h3>
+                    <div class="iq-fields">
+                        <label class="check"><input class="d-toggle d-toggle-success" type="checkbox" role="switch" id="set-countdown"> Countdown in the last hour</label>
+                    </div>
+                    <p class="iq-note">In the hour before each adhan and iqama, a quiet notification counts down with a green ring, in the status bar and on the lock screen.</p>
+                </div>
                 <!-- In the car: only in the Android app, which plays it through Android Auto (CarService) -->
                 <div class="sil" id="car-group" hidden>
                     <h3 class="set-h">In the car</h3>

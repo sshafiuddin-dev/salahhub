@@ -40,7 +40,7 @@ const ALERT_KEYS = [...PRAYERS, 'jumuah', 'suhoor', 'eid'];
 const LOOKS = { paper: 'Printed timetable', eink: 'E-ink', hand: 'Handwritten', contrast: 'High contrast' };
 const AUTO_DIM = ['isha', 'maghrib', 'off'];
 const DEFAULTS = {
-  method: 'ISNA', asr: 'Standard', place: null, asked: false, iqama: {}, adhan: 'makkah', fajrAdhan: 'fajr-zahrani', carRide: true, carAdhan: 'full', wall: null, muted: false, alerts: null,
+  method: 'ISNA', asr: 'Standard', place: null, asked: false, iqama: {}, adhan: 'makkah', fajrAdhan: 'fajr-zahrani', carRide: true, carAdhan: 'full', countdown: true, wall: null, muted: false, alerts: null,
   tune: {}, hijriShift: 0, hijriMaghrib: false, ramadan: true, shawwal: true, suhoor: 'imsak', imsak: 10, taraweeh: 20, khatm: 27, readEdits: null, clock: 'board', look: 'paper', autoDim: 'isha', nightStart: 'isha', nightLevel: 3, level: 0, seconds: true, wxSky: 'real', wxMove: true, units: /-US$/i.test(navigator.language || '') ? 'F' : 'C',
   defIqama: null, tableOpen: false, big: 'auto', adhkar: true, adhkarCat: 'all', translit: true, arSize: 'm', awake: false, dxLayout: 'auto', dxCard: 'rest', wxSound: false, wxVol: .5, wxPause: false,
 };
@@ -1079,6 +1079,9 @@ function calLink() {
 // In the car (the Android app): the dua for riding on connecting, on unless turned off
 $('car-group').hidden = typeof window.IqamaApp?.setAlarms !== 'function';
 $('car-ride').checked = settings.carRide !== false;
+$('cd-group').hidden = typeof window.IqamaApp?.setAlarms !== 'function';
+$('set-countdown').checked = settings.countdown !== false;
+$('set-countdown').addEventListener('change', () => { settings.countdown = $('set-countdown').checked; save(); });
 $('car-adhan').value = settings.carAdhan === 'say' ? 'say' : 'full';
 $('car-adhan').addEventListener('change', () => { settings.carAdhan = $('car-adhan').value; save(); });
 $('car-ride').addEventListener('change', () => { settings.carRide = $('car-ride').checked; save(); }); // save() hands the alerts over again, car settings with them
@@ -1336,7 +1339,7 @@ function pushAlarms() {
   const steps = on ? alertMoments(PRAYERS.map(key => ({ key, adhan: 0, iqama: null })), settings.alerts).map(a => ({ key: a.key, kind: a.kind, offset: a.sec / 60, text: text(a, false), sound: sound(a) })) : [];
   const end = new Date(Date.UTC(today.y, today.m - 1, today.d + APP_DAYS)).toISOString().slice(0, 10);
   try {
-    window.IqamaApp.setAlarms(JSON.stringify({ v: 1, events, days, ramadan: ramadanFor(), silence: { mode: settings.silence.mode, windows: quiet }, car: { adhan: settings.adhan, fajr: settings.fajrAdhan, ride: settings.carRide !== false, mode: settings.carAdhan === 'say' ? 'say' : 'full' }, weather: { units: settings.units, words: WEATHER_WORDS, now: wxNow() }, carry: { from: end, method: settings.method, hanafi: settings.asr === 'Hanafi', lat, lng, zone, tune: settings.tune, steps } }));
+    window.IqamaApp.setAlarms(JSON.stringify({ v: 1, countdown: settings.countdown !== false, events, days, ramadan: ramadanFor(), silence: { mode: settings.silence.mode, windows: quiet }, car: { adhan: settings.adhan, fajr: settings.fajrAdhan, ride: settings.carRide !== false, mode: settings.carAdhan === 'say' ? 'say' : 'full' }, weather: { units: settings.units, words: WEATHER_WORDS, now: wxNow() }, carry: { from: end, method: settings.method, hanafi: settings.asr === 'Hanafi', lat, lng, zone, tune: settings.tune, steps } }));
     appTook = true;
   } catch (e) { appTook = false; } // the app did not take them: the page rings its alerts itself, as in a browser
 }
@@ -1673,10 +1676,16 @@ syncDim();
 // icon (redrawn as an SVG only when the ring moves a whole percent) and the tab's title ("Isha in 12 min · IqamaHub").
 // Browsers that cannot show an SVG icon keep favicon-32.png.
 const FAV_LINK = document.querySelector('link[rel="icon"][type="image/svg+xml"]');
-const favSvg = (pct) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#F3EDE1"/>'
-  + '<circle cx="16" cy="16" r="10.5" fill="none" stroke="#CFC4AE" stroke-width="4"/>'
-  + `<circle cx="16" cy="16" r="10.5" fill="none" stroke="#1B6B52" stroke-width="4" stroke-linecap="round" pathLength="100" stroke-dasharray="${pct} 100" transform="rotate(-90 16 16)"/>`
-  + '<path d="M12.5 22V16.5C12.5 14 14 12.6 16 11.5C18 12.6 19.5 14 19.5 16.5V22Z" fill="#1C1914"/></svg>';
+// The browser tab's icon counts down to the next adhan or iqama: in the last hour a green ring that empties with the minutes
+// left written inside; before that, the hours left as a small number. Redrawn when the minute changes.
+let favMins = 0;
+const favSvg = (mins) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#F3EDE1"/>'
+  + '<circle cx="16" cy="16" r="12" fill="none" stroke="#CFC4AE" stroke-width="3.5"/>'
+  + (mins <= 60
+    ? `<circle cx="16" cy="16" r="12" fill="none" stroke="#1B6B52" stroke-width="3.5" stroke-linecap="round" pathLength="60" stroke-dasharray="${mins} 60" transform="rotate(-90 16 16)"/>`
+      + `<text x="16" y="16" dy=".36em" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="700" font-size="${mins > 9 ? 12 : 14}" fill="#1C1914">${mins}</text>`
+    : `<text x="16" y="16" dy=".36em" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="600" font-size="10" fill="#1C1914">${Math.floor(mins / 60)}h</text>`)
+  + '</svg>';
 // It comes alive only when it matters (styles.css): near (the last 15 minutes before an adhan or iqama, as the countdown's
 // highlight), arrived (the event just came: the ring closes and the dot pops for a moment), and a sweep when the screen is
 // opened or touched after a quiet minute. Otherwise it only fills.
@@ -1700,9 +1709,9 @@ function paintMark(f, ev, left, rows) {
     const [x, y] = markTip(pct);
     document.querySelectorAll('.mk-ring').forEach(el => el.setAttribute('stroke-dashoffset', String(100 - pct)));
     document.querySelectorAll('.mk-tip, .mk-rip').forEach(el => { el.setAttribute('cx', x.toFixed(2)); el.setAttribute('cy', y.toFixed(2)); });
-    if (FAV_LINK) FAV_LINK.href = `data:image/svg+xml,${encodeURIComponent(favSvg(pct))}`;
   }
   const mins = Math.max(1, Math.ceil(left / 60)), span = mins >= 60 ? `${Math.floor(mins / 60)} h ${mins % 60} min` : `${mins} min`;
+  if (FAV_LINK && mins !== favMins) { favMins = mins; FAV_LINK.href = `data:image/svg+xml,${encodeURIComponent(favSvg(mins))}`; }
   const khutbah = ev.kind === 'iqama' && rows.find(r => r.key === ev.key)?.jumuah?.length;
   const name = ev.key === 'sunrise' ? 'Sunrise' : khutbah ? 'Khutbah' : `${NAMES[ev.key]}${ev.kind === 'iqama' ? ' iqama' : ''}`;
   const title = `${name} in ${span} · IqamaHub`;
