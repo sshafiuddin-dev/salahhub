@@ -491,7 +491,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 :root[data-theme="dark"] .app .topbar, :root[data-theme="dark"] .display .dx-top { border-bottom-color: var(--line); }
 :root[data-theme="dark"] .app > .tabbar { border-top-color: var(--line); }
 :root[data-theme="dark"] .sh .sh-tt { border-top-color: var(--line); border-bottom-color: var(--line); }
-:root[data-theme="dark"] .sh-next, :root[data-theme="dark"] .sh-dua, :root[data-theme="dark"] #clock .sh-fold { border-color: var(--line); }
+:root[data-theme="dark"] .sh-next, :root[data-theme="dark"] .sh-dua { border-color: var(--line); }
 :root[data-theme="dark"] .sh .sh-tt .is-past { font-weight: 400; }
 
 /* Quran artwork in ink and paper where colour is off */
@@ -597,5 +597,5 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 .qp-ic, .sx-btn { width: var(--btn-h); height: var(--btn-h); min-width: var(--btn-h); padding: 0; border-radius: 50%; }
 :root[data-skymode="real"] .act-tile:not(.act-main, .act-danger, [aria-pressed="true"]) { color: var(--ink); }
 /* Buttons a screen shows only at some sizes keep their own rule: the button display above must not unhide them */
-.d-btn.sh-tap, .act-tile.sh-fold { display: none; }
+.d-btn.sh-tap { display: none; }
 @media (max-width: 48rem), (orientation: landscape) and (max-height: 42rem) { .d-btn.sh-tap { display: inline-flex; align-self: flex-start; justify-self: start; margin-top: .6rem; } }

@@ -42,7 +42,7 @@ const AUTO_DIM = ['isha', 'maghrib', 'off'];
 const DEFAULTS = {
   method: 'ISNA', asr: 'Standard', place: null, asked: false, iqama: {}, adhan: 'makkah', fajrAdhan: 'fajr-zahrani', carRide: true, carAdhan: 'full', countdown: true, wall: null, muted: false, alerts: null,
   tune: {}, hijriShift: 0, hijriMaghrib: false, ramadan: true, shawwal: true, suhoor: 'imsak', imsak: 10, taraweeh: 20, khatm: 27, readEdits: null, clock: 'board', look: 'paper', autoDim: 'isha', nightStart: 'isha', nightLevel: 3, level: 0, seconds: true, wxSky: 'real', wxMove: true, units: /-US$/i.test(navigator.language || '') ? 'F' : 'C',
-  defIqama: null, tableOpen: false, big: 'auto', adhkar: true, adhkarCat: 'all', translit: true, arSize: 'm', awake: false, dxLayout: 'auto', dxCard: 'rest', wxSound: false, wxVol: .5, wxPause: false,
+  defIqama: null, big: 'auto', adhkar: true, adhkarCat: 'all', translit: true, arSize: 'm', awake: false, dxLayout: 'auto', dxCard: 'rest', wxSound: false, wxVol: .5, wxPause: false,
 };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -574,7 +574,7 @@ function tick() {
   const peekDay = !ahead && peekUntil > Date.now() ? { rows: fridayRows(tomorrow.rows, tomorrow.weekday, shownJumuah()) } : null;
   const fast = eid ? null : fastTimes(ahead ? aheadDay.rows : rows, ahead), shown = timesUntil > Date.now();
   const tmrw = !!(ahead || peekDay), wxRows = weather ? rowsWeather(tmrw ? tomorrow.rows : rows, weather.dayHours, weather.hours, tmrw, tmrw ? tomorrow.sunrise : day.sunrise) : null;
-  const html = renderClock(settings.clock, { wxRows, showTimes: shown, peek: peekDay, noSec: !settings.seconds, bells: bellsNow(), big, fold: !!settings.tableOpen, sec: c.sec, left, ahead: aheadDay, month: monthName(), now: nowMin, rows, sunrise: day.sunrise, next: ev, jumuah: shownJumuah(), date: today.full, tomorrowFajr: tomorrow.rows[0], wxAt: at, wxNow: wxNow(), wxLink: true, warn: warnLine(), fresh: freshNote(), rm: rmLine, say: canSay(), fast, eid }); // after Isha the sheet shows tomorrow, and so does the band
+  const html = renderClock(settings.clock, { wxRows, showTimes: shown, peek: peekDay, noSec: !settings.seconds, bells: bellsNow(), big, sec: c.sec, left, ahead: aheadDay, month: monthName(), now: nowMin, rows, sunrise: day.sunrise, next: ev, jumuah: shownJumuah(), date: today.full, tomorrowFajr: tomorrow.rows[0], wxAt: at, wxNow: wxNow(), wxLink: true, warn: warnLine(), fresh: freshNote(), rm: rmLine, say: canSay(), fast, eid }); // after Isha the sheet shows tomorrow, and so does the band
   redraw($('clock'), html);
   paintMark(progressOf(nowMin, prevEventAt(rows, ev, day.sunrise), ev.at), ev, left, rows);
   if (Math.floor(nowMin) !== Math.floor(nowMinute)) syncThemeColor(); // the sky's colour moves through the day
@@ -1830,7 +1830,7 @@ let wxArmed = false;
 $('clock').addEventListener('pointerdown', (e) => { wxArmed = e.target.closest('[data-go]')?.dataset.go || false; }); // the weather line, warnings and the month link
 // The board is redrawn every second; a keyboard user on one of its buttons keeps focus on the new copy
 function redraw(el, html) {
-  const f = document.activeElement, key = f && el.contains(f) ? ['data-fold', 'data-swap', 'data-bell', 'data-times', 'data-say'].find(k => f.hasAttribute(k)) : null;
+  const f = document.activeElement, key = f && el.contains(f) ? ['data-swap', 'data-bell', 'data-times', 'data-say'].find(k => f.hasAttribute(k)) : null;
   el.innerHTML = html;
   fitBoard(el);
   if (key) el.querySelector(key === 'data-bell' ? `[data-bell="${f.dataset.bell}"]` : `button[${key}]`)?.focus({ preventScroll: true });
@@ -2016,15 +2016,6 @@ onSwipe($('clock'), (dir) => peek(dir > 0), (t) => !ahead && !!t.closest('.sh-tt
 $('clock').addEventListener('pointercancel', () => { prArmed = null; });
 $('clock').addEventListener('click', (e) => { const b = e.detail === 0 && e.target.closest('[data-bell]'); if (b) openPrayer(b.dataset.bell); });
 
-// The fold button on phones (see clocks.js): read from the pointer like the weather link, and from Enter or Space (detail 0)
-let foldArmed = false;
-const applyFold = () => { $('clock').dataset.fold = settings.tableOpen ? 'open' : 'closed'; };
-const toggleFold = () => { settings.tableOpen = !settings.tableOpen; save(); applyFold(); tick(); };
-applyFold();
-// button[data-fold] only: #clock itself carries data-fold="open|closed" for the stylesheet, and would match any tap on the board
-$('clock').addEventListener('pointerdown', (e) => { foldArmed = !!e.target.closest('button[data-fold]'); });
-$('clock').addEventListener('pointerup', (e) => { if (foldArmed && e.target.closest('button[data-fold]')) toggleFold(); foldArmed = false; });
-$('clock').addEventListener('click', (e) => { if (e.detail === 0 && e.target.closest('button[data-fold]')) toggleFold(); });
 $('clock').addEventListener('pointerup', (e) => { const t = e.target.closest('[data-go]')?.dataset.go; if (wxArmed && t === wxArmed) go(t); wxArmed = false; });
 $('clock').addEventListener('pointercancel', () => { wxArmed = false; });
 document.querySelectorAll('[data-unit]').forEach(b => b.addEventListener('click', () => {
