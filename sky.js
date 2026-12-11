@@ -80,7 +80,9 @@ void main(){
   col*=1.-.5*DIM*max(DAY,DAWN); // under the dark look, a dawn or dusk sky is kept deep so the light text stands out
   gl_FragColor=vec4(col,1.);
 }`;
-const real = { cv: null, gl: null, U: null, raf: 0, start: null, last: 0, frames: [], nextFlash: 0, failed: false, still: false };
+const real = { cv: null, gl: null, U: null, raf: 0, start: null, last: 0, frames: [], nextFlash: 0, failed: false, still: false, top: '', topAt: 0 };
+// The live sky's colour at the very top, for the phone's status bar above it (app.js syncThemeColor); '' when it isn't drawn
+export const skyTop = () => (real.cv?.isConnected ? real.top : '');
 // Rain, snow, hail and lightning are drawn by skyfx.js on a canvas above this one, loaded only for the realistic sky.
 // Until it has loaded (or if it cannot), the shader's own simple rain and snow stand in.
 let fx = null, fxLoad = null;
@@ -131,6 +133,11 @@ function realDraw(now) {
   const amt = p.amount ?? 1; f1('RAIN', layer ? 0 : Math.min(1, p.rain * amt)); f1('SNOW', layer ? 0 : Math.min(1, p.snow * amt)); f1('FOG', p.fog); f1('FLASH', flash); f1('MOON', p.moon); f1('WIND', p.wind); f1('DIM', dark ? 1 : 0);
   gl.uniform2f(U('SUN'), p.sun ? p.sun[0] : -1, p.sun ? p.sun[1] : -1);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
+  if (now - real.topAt > 2000 || !real.top) { // read back one pixel of the top row now and then (the drawing buffer is gone after the frame)
+    real.topAt = now;
+    const px = new Uint8Array(4); gl.readPixels(w >> 1, h - 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    real.top = `#${[px[0], px[1], px[2]].map(v => v.toString(16).padStart(2, '0')).join('')}`;
+  }
   if (layer) fx.fxFrame(now, p, real.still, dark, glass ? cv : null); // the window: drops on the glass show the sky upside down, so they read this canvas
 }
 function realLoop(now) {
