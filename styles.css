@@ -642,10 +642,6 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 #clock .sh-bell[data-state="sound"] .b-body { fill: currentColor; }
 #clock .sh-bell[data-state="off"] { opacity: .6; }
 #clock .sh-bell[data-state="off"] .b-off { display: inline; }
-@media (max-width: 48rem) and (orientation: portrait) {
-  #clock .sh-fold { display: inline-flex; cursor: pointer; -webkit-tap-highlight-color: transparent; } /* an icon tile in the row under the times, like the screen's other buttons (.act-tile) */
-  #clock[data-fold="closed"] .sh-tt { display: none; }
-}
 /* Short screens (a phone on its side, a 7-inch tablet with the bars showing): the small lines keep a little less than 1rem so
    the next-prayer column always fits above the timetable */
 @media (max-height: 34rem) {
@@ -1862,3 +1858,8 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 .pin-h { font: 600 1.35rem/1.2 var(--display); margin: 0 0 1rem; }
 .pin-dlg .d-input { width: 100%; font-size: 1.4rem; letter-spacing: .3em; text-align: center; }
 .pin-acts { display: flex; justify-content: flex-end; gap: .6rem; margin-top: 1rem; }
+/* Today's times opened on a small screen: zoomed down to fit when it is wider than the screen (app.js fitTimes) */
+.sh-show .sh-tt { zoom: var(--tt-fit, 1); }
+@media (max-width: 48rem), (orientation: landscape) and (max-height: 42rem) {
+  .sh-tt tr.sh-wxrow > th { font-size: 0; } /* the icons say it; the word stays for screen readers and gives Fajr's weather its room */
+}
