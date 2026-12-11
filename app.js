@@ -416,7 +416,22 @@ function showTimes(on) {
   timesUntil = on ? Date.now() + 30e3 : 0;
   if (on) timesTimer = setTimeout(() => showTimes(false), 30e3);
   tick();
+  if (on) requestAnimationFrame(fitTimes);
 }
+// A phone or 7-inch screen with today's times open: if the table is wider than the screen (large system text, a narrow phone),
+// it is zoomed down to fit (styles.css --tt-fit) rather than cut off. Measured when it opens and on a resize, not every second.
+function fitTimes() {
+  for (const id of ['clock', 'dx-clock']) {
+    const host = $(id), t = host.querySelector('.sh-show .sh-tt');
+    host.style.removeProperty('--tt-fit');
+    if (!t) continue;
+    t.style.cssText = 'width: max-content; table-layout: auto'; // its natural width, every column at its own size
+    const room = t.parentElement.clientWidth, need = t.getBoundingClientRect().width;
+    t.style.cssText = '';
+    if (need > room + 1) host.style.setProperty('--tt-fit', (room / need).toFixed(3));
+  }
+}
+addEventListener('resize', () => { if (timesUntil) requestAnimationFrame(fitTimes); });
 const timesTap = (e) => { const c = e.target.closest('a, button, [data-go]'); if (SMALL.matches && e.target.closest('[data-times]') && (!c || c.matches('button[data-times]'))) showTimes(!timesUntil); }; // the times line is the button; the block around it is a bigger target
 let peekUntil = 0, peekTimer = 0; // Today's table showing tomorrow, until this time (a swipe, see peek)
 let wxLoading = true; // the first weather has not come in yet: the Weather tab shows grey placeholders, not "not available"
