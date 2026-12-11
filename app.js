@@ -1,7 +1,7 @@
 import { dayRows } from './daytimes.js';
 import { CalculationMethods } from './lib/CalculationMethods.js';
 import { rowsWeather, parseAddress, addressOf, SETTINGS_SUBS, MASJIDS, NEAR_MILES, nearestMasjid, bellState, pastKeys, cleanKhutbahTimes, khutbahsBefore, wallMs, safeToReload, cleanSilence, silenceWindows, PRAYERS, NAMES, DIM_NAMES, isNight, dimLevel, hijri, hijriNow, hijriParts, ramadan, ramadanSeason, ramadanText, fastNext, shawwalDay, eidNext, cleanTune, parseHM, iqamaAt, fmt, nextEvent, fridayRows, km, alertsBetween, alertMoments, cleanStep, cardWindow, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, WEATHER_WORDS, progressOf, prevEventAt, countDay } from './logic.js';
-import { updateSky, mountSky, redrawSky } from './sky.js';
+import { skyTop, updateSky, mountSky, redrawSky } from './sky.js';
 import { CLOCKS, renderClock, renderTimes, AR, AR_JUM } from './clocks.js';
 import { animate, swap, fade, rows, lift, turn } from './motion.js';
 import { bubble, stepper, searchBox, crumbs, sheet, onSwipe, slideIn } from './controls.js';
@@ -221,22 +221,27 @@ function applyLook() {
 function syncThemeColor() {
   const meta = document.querySelector('meta[name="theme-color"]');
   if (!meta) return;
-  const cs = getComputedStyle(root);
-  let color = cs.getPropertyValue('--paper').trim() || '#0B2A33';
-  if (root.dataset.tab === 'today' && root.dataset.skymode === 'real') {
-    const probe = document.createElement('i'); // --sky can be a colour-mix(): let the browser turn it into a plain rgb()
-    probe.style.cssText = 'position:absolute;width:0;height:0;background:var(--sky)';
-    document.body.append(probe);
-    const sky = getComputedStyle(probe).backgroundColor;
-    probe.remove();
-    try { // a plain #rrggbb, which every browser takes for its top bar (the computed value can be a newer color(srgb …))
+  // any CSS colour as a plain #rrggbb, which every browser and the Android app take (computed values can be color(srgb …))
+  const hex = (css) => {
+    try {
       const g = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d');
-      g.fillStyle = '#010203'; g.fillStyle = sky; // a colour the canvas refuses leaves the marker colour in place
-      if (g.fillStyle === '#010203') throw new Error('colour not understood');
+      g.fillStyle = '#010203'; g.fillStyle = css; // a colour the canvas refuses leaves the marker colour in place
+      if (g.fillStyle === '#010203') return '';
       g.fillRect(0, 0, 1, 1);
       const [r, gr, b, al] = g.getImageData(0, 0, 1, 1).data;
-      if (al === 255) color = `#${[r, gr, b].map(v => v.toString(16).padStart(2, '0')).join('')}`;
-    } catch (e) { /* keep the paper colour */ }
+      return al === 255 ? `#${[r, gr, b].map(v => v.toString(16).padStart(2, '0')).join('')}` : '';
+    } catch (e) { return ''; }
+  };
+  const cs = getComputedStyle(root);
+  const paper = cs.getPropertyValue('--paper').trim() || '#0B2A33';
+  let color = paper;
+  if (root.dataset.tab === 'today' && root.dataset.skymode === 'real') {
+    // the live sky's own top pixel (sky.js), else its base colour: --sky can be a colour-mix(), so let the browser resolve it
+    const probe = document.createElement('i');
+    probe.style.cssText = 'position:absolute;width:0;height:0;background:var(--sky)';
+    document.body.append(probe);
+    color = skyTop() || hex(getComputedStyle(probe).backgroundColor) || paper;
+    probe.remove();
   }
   if (meta.content !== color) meta.content = color;
 }
@@ -572,6 +577,7 @@ function tick() {
   const html = renderClock(settings.clock, { wxRows, showTimes: shown, peek: peekDay, noSec: !settings.seconds, bells: bellsNow(), big, fold: !!settings.tableOpen, sec: c.sec, left, ahead: aheadDay, month: monthName(), now: nowMin, rows, sunrise: day.sunrise, next: ev, jumuah: shownJumuah(), date: today.full, tomorrowFajr: tomorrow.rows[0], wxAt: at, wxNow: wxNow(), wxLink: true, warn: warnLine(), fresh: freshNote(), rm: rmLine, say: canSay(), fast, eid }); // after Isha the sheet shows tomorrow, and so does the band
   redraw($('clock'), html);
   paintMark(progressOf(nowMin, prevEventAt(rows, ev, day.sunrise), ev.at), ev, left, rows);
+  if (Math.floor(nowMin) !== Math.floor(nowMinute)) syncThemeColor(); // the sky's colour moves through the day
   nowMinute = nowMin;
   if (setHijri(nowMin)) showHijri();
   if (currentDim() !== shownDim || (root.dataset.black === '1') !== blackNow()) applyLook();
