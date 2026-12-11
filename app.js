@@ -2406,6 +2406,18 @@ async function checkUpdate() {
 // Test builds (IqamaHub (test)) are not offered the release. force: Settings, About, Check for updates, which also says when it is the latest.
 const appInfo = () => { try { return JSON.parse(window.IqamaApp?.appInfo?.() || 'null'); } catch (e) { return null; } };
 const newer = (a, b) => { const p = (s) => String(s).replace(/^v/, '').split(/[.-]/).map(n => parseInt(n, 10) || 0); const x = p(a), y = p(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+// The newest release the last check found ({ tag, url }), so About can offer it before the next check
+const apkLatest = () => { try { return JSON.parse(localStorage.getItem('iqama-apk-latest') || 'null'); } catch (e) { return null; } };
+// Settings › About inside the Android app: its version, then "Up to date" or the newer one with its Download button
+function appStatus() {
+  const info = appInfo(), l = apkLatest();
+  if (!info) return;
+  const up = l && newer(l.tag, info.version);
+  $('app-version-text').textContent = `IqamaHub for Android, version ${info.version}${info.test ? ' (test build)' : ''}.${up ? ` Version ${l.tag.replace(/^v/, '')} is available.` : l && !info.test ? ' Up to date.' : ''}`;
+  $('app-get').hidden = !up;
+  if (up) { $('app-get').href = l.url; $('app-get').lastElementChild.textContent = `Download ${l.tag.replace(/^v/, '')}`; }
+  $('app-check').hidden = !!info.test;
+}
 async function appUpdate(force = false) {
   const info = appInfo();
   if (!info || info.test) return;
@@ -2414,6 +2426,7 @@ async function appUpdate(force = false) {
     const r = await fetch('https://api.github.com/repos/sshafiuddin-dev/salahhub-android/releases/latest', { cache: 'no-store' });
     if (!r.ok) throw new Error(r.status);
     const rel = await r.json(), tag = String(rel.tag_name || ''), apk = (rel.assets || []).find(a => /\.apk$/i.test(a.name));
+    if (apk) { try { localStorage.setItem('iqama-apk-latest', JSON.stringify({ tag, url: apk.browser_download_url })); } catch (e) {} appStatus(); }
     if (!apk || !newer(tag, info.version)) { if (force) say(`You have the latest version (${info.version}).`, null, true); return; }
     let seen = ''; try { seen = localStorage.getItem('iqama-apk-told') || ''; } catch (e) {}
     if (!force && seen === tag) return;
@@ -2422,10 +2435,7 @@ async function appUpdate(force = false) {
   } catch (e) { if (force) say('Could not check for updates. Check the connection and try again.'); }
 }
 if (appInfo()) {
-  const info = appInfo();
-  $('app-version').hidden = false;
-  $('app-version-text').textContent = `IqamaHub for Android, version ${info.version}${info.test ? ' (test build)' : ''}.`;
-  $('app-check').hidden = !!info.test;
+  appStatus();
   $('app-check').addEventListener('click', () => appUpdate(true));
   setTimeout(appUpdate, 20e3); // after the page has settled
   setInterval(appUpdate, 6 * 3600e3);
