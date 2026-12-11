@@ -501,11 +501,19 @@
                         <button class="act-tile" type="button" id="tour-again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M12 5h7l2 2.5-2 2.5h-7M12 12H5l-2 2.5L5 17h7"/></svg><span>Take the tour</span></button>
                         <button class="act-tile fb-open" type="button" id="feedback-about" aria-label="Send feedback"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-3-6zM11 14l9-10"/></svg><span>Feedback</span></button>
                     </div>
-                    <!-- The Android app only (app.js appUpdate): its version, and a check for a newer one -->
-                    <div class="iq-fields" id="app-version" hidden>
-                        <p class="iq-note" id="app-version-text"></p>
-                        <button class="act-tile" type="button" id="app-check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg><span>Check for updates</span></button>
-                    </div>
+                    <!-- The Android app (app.js appStatus): in a browser, where to get it; in the app, its version and any newer one.
+                         The QR code opens iqamahub.app/android (_redirects), the newest release; phones hide it, as on the Qibla screen. -->
+                    <section class="get-app" aria-labelledby="get-app-h">
+                        <h3 class="set-h" id="get-app-h">Android app</h3>
+                        <img src="android-qr.svg" alt="QR code that downloads the IqamaHub Android app" width="96" height="96">
+                        <div class="get-app-body">
+                            <p class="iq-note" id="app-version-text">Alerts with the page closed, home-screen widgets and Android Auto. <span class="get-app-scan">Scan the code with an Android phone, or download</span><span class="get-app-tap">Download</span> the file, then open it to install.</p>
+                            <div class="iq-fields">
+                                <a class="act-tile" id="app-get" href="https://github.com/sshafiuddin-dev/salahhub-android/releases/latest/download/IqamaHub.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>Download for Android</span></a>
+                                <button class="act-tile" type="button" id="app-check" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg><span>Check for updates</span></button>
+                            </div>
+                        </div>
+                    </section>
                     <details class="iq-credits about-more" id="backup">
                         <summary><h2>Back up and restore</h2></summary>
                         <p>Save everything you set on this device to a file: your place, iqama times, alerts, display, Quran favourites and playlists, and adhkar counts. Restore it on another device, or after you reinstall. Recitations you downloaded are not in it; download them again.</p>
