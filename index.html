@@ -214,7 +214,7 @@
                 <!-- Phones: Settings opens on this list; each row opens its section, with Back and "Settings / …" above (app.js route) -->
                 <nav class="set-hub" id="set-hub" aria-label="Settings sections" hidden>
                     <div id="hub-ready-group" hidden><h2 class="hub-group">This phone</h2>
-                    <div class="hub-list"><a class="hub-tile" href="#settings/ready"><span class="hub-name">Get ready</span><span class="hub-val" id="hub-ready"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></div></div>
+                    <div class="hub-list"><a class="hub-tile" href="#settings/ready"><span class="hub-name">App permissions</span><span class="hub-val" id="hub-ready"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></div></div>
                     <h2 class="hub-group">Prayer times</h2>
                     <div class="hub-list"><a class="hub-tile" href="#settings/location"><span class="hub-name">Location</span><span class="hub-val" id="hub-location"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><a class="hub-tile" href="#settings/iqama"><span class="hub-name">Iqama times</span><span class="hub-val" id="hub-iqama"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><a class="hub-tile" href="#settings/alerts"><span class="hub-name">Adhan and alerts</span><span class="hub-val" id="hub-alerts"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></div>
                     <h2 class="hub-group">Ramadan</h2>
@@ -233,7 +233,7 @@
                     <button type="button" role="tab" class="d-tab" data-sub="night" id="st-night" aria-controls="sub-night">Brightness and night</button>
                     <button type="button" role="tab" class="d-tab" data-sub="weather" id="st-weather" aria-controls="sub-weather">Weather background</button>
                     <button type="button" role="tab" class="d-tab" data-sub="about" id="st-about" aria-controls="sub-about">About</button>
-                    <button type="button" role="tab" class="d-tab" data-sub="ready" id="st-ready" aria-controls="sub-ready" hidden>Get ready</button>
+                    <button type="button" role="tab" class="d-tab" data-sub="ready" id="st-ready" aria-controls="sub-ready" hidden>App permissions</button>
                 </div>
 
                 <section class="sub-pane" id="sub-location" role="tabpanel" aria-labelledby="st-location">
@@ -478,8 +478,9 @@
                 </section>
 
                 <section class="sub-pane" id="sub-ready" role="tabpanel" aria-labelledby="st-ready" hidden>
-                    <p class="iq-note">Everything IqamaHub needs on this phone. Fix the rest with one tap each.</p>
+                    <p class="iq-note">What IqamaHub uses on this phone, and what for. Manage opens the Android screen where you can turn one off.</p>
                     <ul class="rd-list" id="rd-list"></ul>
+                    <ul class="rd-list" id="rd-auto" hidden></ul>
                 </section>
                 <section class="sub-pane" id="sub-about" role="tabpanel" aria-labelledby="st-about" hidden>
                     <a class="back-link" id="back" href="https://sshafiuddin.pages.dev/" hidden>Back to portfolio</a>
@@ -612,6 +613,7 @@
         </div>
     </dialog>
 
+    <dialog class="fb" id="perms" aria-labelledby="perms-h"><div class="prs-in" id="perms-in"></div></dialog>
     <dialog class="fb" id="fb" aria-labelledby="fb-title">
         <form class="fb-form" id="fb-form" novalidate>
             <h2 id="fb-title">Send feedback</h2>
