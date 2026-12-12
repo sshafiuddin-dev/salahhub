@@ -58,18 +58,22 @@ export function initQuran({ say, stopOthers }) {
     if (!app || typeof app.quranStore !== 'function') return; // a browser, or an app from before this
     try { app.quranStore(JSON.stringify({ favR: store.favR, favT: store.favT, lists: store.lists, riwaya: store.riwaya, last: store.last })); } catch (e) {} // last: the car carries on from it when it is newer (CarQuran.newerLast)
   };
-  // Hearts tapped in the car (Android Auto) since the page last looked: [[track id, on], ...], taken in before the app gets the store back
+  // Hearts tapped in the car (Android Auto) since the page last looked: [[track id or "r:<reciter>", on], ...], taken in before the app gets the store back
   const takeCar = () => {
     let ops = [];
     try { ops = JSON.parse(window.IqamaApp?.carFavs?.() || '[]'); } catch (e) {}
     if (!Array.isArray(ops)) ops = [];
-    for (const [id, on] of ops) if (typeof id === 'string' && /^\d+:\d+$/.test(id)) store.favT = on ? [...new Set([...store.favT, id])] : store.favT.filter(t => t !== id);
+    for (const [id, on] of ops) {
+      if (typeof id !== 'string' || !/^(\d+|r):\d+$/.test(id)) continue;
+      const [key, item] = id[0] === 'r' ? ['favR', +id.slice(2)] : ['favT', id];
+      store[key] = on ? [...new Set([...store[key], item])] : store[key].filter(x => x !== item);
+    }
     return ops.length;
   };
   const save = () => { takeCar(); try { localStorage.setItem('iqama-quran', JSON.stringify(store)); } catch (e) {} toApp(); };
   if (takeCar()) save(); else toApp();
   // The same later, with the hearts on screen repainted: back to the app after a drive, or the app saying a heart was tapped
-  const carSync = () => { if (!takeCar()) return toApp(); save(); paint(); if (view === 'favorites' && !query) renderList(); };
+  const carSync = () => { if (!takeCar()) return toApp(); save(); paint(); tabEl.querySelectorAll('[data-act="fav-r"]').forEach(b => b.setAttribute('aria-pressed', String(store.favR.includes(+b.dataset.id)))); if (view === 'favorites' && !query) renderList(); };
   document.addEventListener('visibilitychange', () => { if (!document.hidden) carSync(); });
   // Reciters' names in Arabic, for the letter on their tile: { at, names: { id: name } }, refreshed once a week
   let ar = { at: 0, names: {} };
