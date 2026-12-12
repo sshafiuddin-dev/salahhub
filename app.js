@@ -169,7 +169,7 @@ function runTour() {
   if (tourOpen()) return;
   tourPending = false;
   wake();
-  startTour({ onEnd: () => { try { localStorage.setItem(TOUR_KEY, 'done'); } catch (e) {} } });
+  startTour({ onEnd: () => { try { localStorage.setItem(TOUR_KEY, 'done'); } catch (e) {} setTimeout(askPerms, 400); } });
 }
 
 // Look, brightness and clock style. Brightness follows the prayer times once they are known; until then, the last level shown.
@@ -641,7 +641,7 @@ function go(t, s) {
 // The Help button opens the guide's chapter for the screen in view (guide/, built by scripts/guide/build.mjs)
 const HELP_TAB = { today: 'today', ramadan: 'ramadan', weather: 'weather', qibla: 'qibla', adhkar: 'adhkar', quran: 'quran', month: 'adhkar' };
 const PHONE_Q = '(max-width: 48rem)';
-const SUB_NAMES = { location: 'Location', iqama: 'Iqama times', alerts: 'Adhan and alerts', ramadan: 'Ramadan and Hijri', look: 'Look and clock', night: 'Brightness and night', weather: 'Weather background', about: 'About', ready: 'Get ready' };
+const SUB_NAMES = { location: 'Location', iqama: 'Iqama times', alerts: 'Adhan and alerts', ramadan: 'Ramadan and Hijri', look: 'Look and clock', night: 'Brightness and night', weather: 'Weather background', about: 'About', ready: 'App permissions' };
 // The list of sections (phones): each row with what is set there now
 function fillHub() {
   const on = PRAYERS.filter(k => settings.alerts[k].on).length;
@@ -654,7 +654,7 @@ function fillHub() {
     night: `${DIM_NAMES[settings.level]} · ${settings.autoDim === 'off' ? 'same at night' : `${DIM_NAMES[settings.nightLevel]} after ${settings.nightStart === 'maghrib' ? 'Maghrib' : 'Isha'}`}`,
     weather: `${{ real: 'Realistic sky', print: 'Printed', off: 'Off' }[settings.wxSky] || 'Realistic sky'}${settings.wxSound ? ' · Sound on' : ''}`,
     about: 'Back up, privacy, guide and feedback',
-    ready: readyApp() ? (n => n ? `${n} to fix` : 'All set')(readyRows().filter(r => r.fix && r.count).length) : '',
+    ready: readyApp() ? (n => n ? `${n} to fix` : 'All set')(readyRows().filter(r => !r.ok && r.count).length) : '',
   };
   for (const [k, v] of Object.entries(vals)) $(`hub-${k}`).textContent = v;
 }
@@ -1190,41 +1190,88 @@ $('sil-group').addEventListener('change', (e) => {
 $('sil-ask').addEventListener('click', () => { try { window.IqamaApp.askSilenceAccess(); } catch (e) {} });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { syncSilence(); renderReady(); } }); // back from Android's access screen
 
-// Settings › Get ready (the Android app): what the phone allows, each with a Fix that opens the one screen that allows it
+// Settings › App permissions (the Android app): what each is for, Allow or Manage (the Android screen that turns it off),
+// and on first run the missing ones asked one at a time. The page's route and ids keep the earlier name, "ready".
 function readyApp() { return typeof window.IqamaApp?.ready === 'function'; }
-function readyRows() {
-  let r = {};
-  try { r = JSON.parse(window.IqamaApp.ready()); } catch (e) {}
+function readyState() { try { return JSON.parse(window.IqamaApp.ready()); } catch (e) { return {}; } }
+function readyRows(r = readyState()) {
+  const modern = r.location !== undefined; // an earlier app reports no location and its Fix can't open a Manage screen
   const silence = settings.silence.on && settings.silence.mode !== 'vibrate'; // only Silent and Do Not Disturb need it
-  return [
-    { k: 'location', name: 'Location', ok: placeKnown(), val: placeKnown() ? place().name : 'Not set yet. The times need it.', fix: !placeKnown(), count: true },
-    { k: 'notify', name: 'Notifications', ok: r.notify, val: r.notify ? 'Allowed' : 'Off. Adhan and iqama alerts can’t show.', fix: !r.notify, count: true },
-    { k: 'exact', name: 'Alarms on time', ok: r.exact, val: r.exact ? 'Allowed' : 'Off. Alerts may come minutes late.', fix: !r.exact, count: true },
-    { k: 'silence', name: 'Do Not Disturb access', ok: r.silence, val: r.silence ? 'Allowed' : silence ? 'Needed for Silence the phone' : 'Only needed for Silence the phone', fix: !r.silence, count: silence },
-    // the Carry on popup's two permissions; an app from before them sends neither, so no rows
+  const rows = [
+    { k: 'location', name: 'Location', ok: modern ? r.location : placeKnown(), use: 'Prayer times and qibla where you are.', off: placeKnown() ? `Using ${place().name}.` : '', count: !placeKnown() },
+    { k: 'notify', name: 'Notifications', ok: r.notify, use: 'Adhan and iqama alerts, and the “Carry on?” question.', count: true },
+    { k: 'exact', name: 'Alarms on time', ok: r.exact, use: 'Alerts at the exact minute.', count: true, fixed: r.sdk >= 33 }, // Android 13+ grants it for good
+    { k: 'silence', name: 'Do Not Disturb access', ok: r.silence, use: 'Silences the phone for salah. Optional.', count: silence },
+    // the Carry on popup's two; an app from before them sends neither
     ...(r.nearby === undefined ? [] : [
-      { k: 'nearby', name: 'Nearby devices', ok: r.nearby, val: r.nearby ? 'Allowed' : 'Needed to ask “Carry on?” when a speaker or car stereo connects', fix: !r.nearby, count: true },
-      { k: 'popup', name: 'Popup over other apps', ok: r.popup, val: r.popup ? 'Allowed' : `Without it, “Carry on?” is only a notification.${r.sdk >= 35 ? ' If Android refuses: App info, ⋮, Allow restricted settings, then try again.' : ''}`, fix: !r.popup, count: true }]),
-    { k: 'battery', name: 'Battery', ok: r.battery, val: r.battery ? 'Alarms can run in the background' : 'Some phones stop alarms after a few days. Let IqamaHub run in the background.', fix: !r.battery, count: true },
-    ...(r.auto ? [{ k: 'auto', name: 'Android Auto', ok: null, val: 'To see IqamaHub in the car, turn on Unknown sources once in Android Auto’s developer settings.', fix: true, label: 'Open', count: false }] : []),
+      { k: 'nearby', name: 'Nearby devices', ok: r.nearby, use: 'Notices a speaker or car stereo connecting, to ask “Carry on?”.', count: true },
+      { k: 'popup', name: 'Popup over other apps', ok: r.popup, use: 'Shows “Carry on?” as a popup. Without it, it’s a notification.', off: r.sdk >= 35 ? 'If Android refuses: App info, ⋮, Allow restricted settings, then try again.' : '', count: true }]),
+    { k: 'battery', name: 'Battery', ok: r.battery, use: 'Keeps alarms running with the app closed.', count: true },
   ];
+  return rows.map(x => ({ ...x, button: !x.ok ? (modern ? 'Allow' : 'Fix') : modern && !x.fixed ? 'Manage' : '' }));
 }
+const rdRow = (name, text, k, button, tick) => `<li class="rd-row"><div class="rd-tx"><b>${name}</b><span>${esc(text)}</span></div>`
+  + (button ? `<button class="d-btn d-btn-outline" type="button" data-fix="${k}" aria-label="${button}: ${name}">${button}</button>` : tick ? '<svg class="rd-ok" viewBox="0 0 24 24" role="img" aria-label="Allowed"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '') + '</li>';
 function renderReady() {
   const on = readyApp();
   $('hub-ready-group').hidden = !on; $('st-ready').hidden = !on;
   if (!on) return;
   fillHub();
-  const tick = '<svg class="rd-ok" viewBox="0 0 24 24" role="img" aria-label="Done"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-  $('rd-list').innerHTML = readyRows().map(r => `<li class="rd-row"><div class="rd-tx"><b>${r.name}</b><span>${esc(r.val)}</span></div>`
-    + (r.fix ? `<button class="d-btn d-btn-outline" type="button" data-fix="${r.k}" aria-label="${r.label || 'Fix'}: ${r.name}">${r.label || 'Fix'}</button>` : r.ok ? tick : '') + '</li>').join('');
+  const r = readyState();
+  $('rd-list').innerHTML = readyRows(r).map(x => rdRow(x.name, `${x.use} ${x.ok ? 'Allowed.' : `Off. ${x.off || ''}`}`.trim(), x.k, x.button, x.ok)).join('');
+  $('rd-auto').hidden = !r.auto; // not a permission, so its own line under the list
+  $('rd-auto').innerHTML = rdRow('Android Auto', 'To see IqamaHub in the car, turn on Unknown sources once in Android Auto’s developer settings.', 'auto', 'Open');
 }
-$('rd-list').addEventListener('click', (e) => {
+const fixReady = (k) => { try { window.IqamaApp.fixReady(k); } catch (e) {} };
+for (const id of ['rd-list', 'rd-auto']) $(id).addEventListener('click', (e) => {
   const b = e.target.closest('[data-fix]');
   if (!b) return;
-  if (b.dataset.fix === 'location') return go('settings', 'location');
-  try { window.IqamaApp.fixReady(b.dataset.fix); } catch (err) {}
+  if (b.dataset.fix === 'location' && readyState().location === undefined) return go('settings', 'location');
+  if (b.dataset.fix === 'location') wantPlace = !placeKnown() || !!place().approx;
+  fixReady(b.dataset.fix);
 });
+
+// The popup: one missing permission per step, then where to find the skipped ones. Shown once (PERMS_KEY).
+const PERMS_KEY = 'iqama-perms';
+let asking = null; // { steps, at, skipped }
+function askPerms() {
+  if (!readyApp() || readyState().location === undefined || tourOpen() || document.querySelector('dialog[open]')) return;
+  try { if (localStorage.getItem(PERMS_KEY)) return; } catch (e) { return; }
+  const steps = readyRows().filter(x => !x.ok);
+  if (!steps.length) return;
+  asking = { steps, at: 0, skipped: [] };
+  showPerm();
+  $('perms').showModal();
+}
+function showPerm() {
+  const { steps, at, skipped } = asking, x = steps[at];
+  if (!x && !skipped.length) return $('perms').close();
+  $('perms-in').innerHTML = x
+    ? `<p class="fb-lead">Step ${at + 1} of ${steps.length}</p><h2 id="perms-h">${x.name}</h2><p>${esc(x.use)}${x.off && x.k === 'popup' ? ` ${esc(x.off)}` : ''}</p>`
+      + '<button class="d-btn d-btn-primary" type="button" data-perm="allow">Allow</button><button class="d-btn d-btn-outline" type="button" data-perm="skip">Skip</button>'
+    : `<h2 id="perms-h">${skipped.length} skipped</h2><p>${skipped.join('<br>')}</p><p>You can allow them any time under <b>Settings › App permissions</b>.</p>`
+      + '<button class="d-btn d-btn-primary" type="button" data-perm="done">Done</button>';
+}
+// back from Android's dialog or screen: an allowed step moves on, and an allowed location is used
+function permsBack() {
+  const rows = readyApp() ? readyRows() : [];
+  if (rows.find(x => x.k === 'location')?.ok && readyState().location && wantPlace) { wantPlace = false; locateMe(); }
+  if (asking && rows.find(x => x.k === asking.steps[asking.at]?.k)?.ok) { asking.at++; showPerm(); }
+}
+let wantPlace = false; // Allow was tapped for location
+document.addEventListener('visibilitychange', () => { if (!document.hidden) permsBack(); });
+$('perms').addEventListener('click', (e) => {
+  const act = e.target.closest('[data-perm]')?.dataset.perm;
+  if (!act) return;
+  const x = asking.steps[asking.at];
+  if (act === 'done') return $('perms').close();
+  if (act === 'skip') { asking.skipped.push(x.name); asking.at++; return showPerm(); }
+  if (x.k === 'location') wantPlace = !placeKnown() || !!place().approx;
+  fixReady(x.k);
+});
+$('perms').addEventListener('close', () => { asking = null; try { localStorage.setItem(PERMS_KEY, 'done'); } catch (e) {} });
 renderReady();
+if (!tourPending) askPerms(); // an existing install; a new one is asked after the tour
 ['sil-before', 'sil-after', 'sil-jumuah'].forEach(id => stepper($(id)));
 syncSilence();
 function buildAlerts() { $('alert-cards').innerHTML = ALERT_KEYS.map(alertCard).join(''); $('alert-cards').querySelectorAll('input[type="number"]').forEach(stepper); ALERT_KEYS.forEach(syncCard); jumuahNote(); }
