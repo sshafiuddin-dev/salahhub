@@ -58,17 +58,19 @@ export function initQuran({ say, stopOthers }) {
     if (!app || typeof app.quranStore !== 'function') return; // a browser, or an app from before this
     try { app.quranStore(JSON.stringify({ favR: store.favR, favT: store.favT, lists: store.lists, riwaya: store.riwaya, last: store.last })); } catch (e) {} // last: the car carries on from it when it is newer (CarQuran.newerLast)
   };
-  const save = () => { try { localStorage.setItem('iqama-quran', JSON.stringify(store)); } catch (e) {} toApp(); };
   // Hearts tapped in the car (Android Auto) since the page last looked: [[track id, on], ...], taken in before the app gets the store back
-  const fromCar = () => {
+  const takeCar = () => {
     let ops = [];
     try { ops = JSON.parse(window.IqamaApp?.carFavs?.() || '[]'); } catch (e) {}
     if (!Array.isArray(ops)) ops = [];
     for (const [id, on] of ops) if (typeof id === 'string' && /^\d+:\d+$/.test(id)) store.favT = on ? [...new Set([...store.favT, id])] : store.favT.filter(t => t !== id);
-    if (ops.length) save(); else toApp();
+    return ops.length;
   };
-  fromCar();
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) fromCar(); }); // back to the app after a drive
+  const save = () => { takeCar(); try { localStorage.setItem('iqama-quran', JSON.stringify(store)); } catch (e) {} toApp(); };
+  if (takeCar()) save(); else toApp();
+  // The same later, with the hearts on screen repainted: back to the app after a drive, or the app saying a heart was tapped
+  const carSync = () => { if (!takeCar()) return toApp(); save(); paint(); if (view === 'favorites' && !query) renderList(); };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) carSync(); });
   // Reciters' names in Arabic, for the letter on their tile: { at, names: { id: name } }, refreshed once a week
   let ar = { at: 0, names: {} };
   try { const a = JSON.parse(localStorage.getItem('iqama-quran-ar') || '{}'); if (a && typeof a.names === 'object') ar = { at: +a.at || 0, names: a.names }; } catch (e) {}
@@ -1419,7 +1421,7 @@ export function initQuran({ say, stopOthers }) {
   };
   // The Android app's buttons (notification, lock screen, headset) and its alerts: the same handlers as the browser's
   const appCmd = { play: () => { if (!active()) togglePlay(); }, pause, next: () => step(1), prev: () => step(-1),
-    seek: (t) => { if (Number.isFinite(t)) audio.currentTime = t; }, interrupt: api.interrupt, resume: api.resume };
+    seek: (t) => { if (Number.isFinite(t)) audio.currentTime = t; }, interrupt: api.interrupt, resume: api.resume, favs: carSync };
   window.iqamaMedia = (name, arg) => { if (Object.hasOwn(appCmd, name)) appCmd[name](arg); };
   return api;
 }
