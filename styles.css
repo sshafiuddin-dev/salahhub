@@ -561,6 +561,7 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
   [data-way="on"] .topbar h1, [data-way="on"] .topbar-actions { grid-row: 2; }
   /* a Settings section: a short header, Back and the section's name on one row */
   [data-short="on"] .topbar-meta, [data-short="on"] .topbar-actions { display: none; }
+  [data-sethub="on"] .topbar-meta { display: none; }
   [data-setsub="on"] .topbar { grid-template-columns: auto minmax(0, 1fr); }
   [data-setsub="on"] .topbar-meta, [data-setsub="on"] .topbar-actions, [data-setsub="on"] .topbar .crumbs ol { display: none; }
   [data-setsub="on"] .topbar .crumbs { grid-column: 1; grid-row: 1; margin: 0; }
@@ -725,7 +726,7 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 .iq-rule, .iq-fields { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: .9rem; }
 .iq-rule label { width: 5.5rem; font-weight: 500; }
 .iq-fields label, .iq-label { min-width: 6.5rem; font-weight: 500; }
-.iq-tiles { gap: 0; } .iq-tiles > .iq-label { flex: 1 0 100%; margin-bottom: .2rem; } /* a row of action tiles goes under its label */
+.iq-tiles { gap: .5rem; } .iq-tiles > .iq-label { flex: 1 0 100%; margin-bottom: .2rem; } /* a row of action tiles goes under its label */
 .iqama input[type="number"] { width: 6rem; }
 #search { width: min(100%, 18rem); }
 .iq-results { display: flex; flex-wrap: wrap; gap: .5rem; margin: .75rem 0 0; padding: 0; list-style: none; }
@@ -1864,3 +1865,35 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 @media (max-width: 48rem), (orientation: landscape) and (max-height: 42rem) {
   .sh-tt tr.sh-wxrow > th { font-size: 0; } /* the icons say it; the word stays for screen readers and gives Fajr's weather its room */
 }
+
+/* ---------- Settings pages: two columns on wide screens, fold summaries, the weather preview ---------- */
+.set-col { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: .25rem; min-width: 0; }
+@media (min-width: 62rem) { .sub-pane.sub-cols:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2.5rem; align-items: start; } }
+.set-more > summary .sum-val { margin-left: auto; font-weight: 400; color: var(--muted); }
+.set-more > summary { gap: .75rem; }
+.wx-preview { position: relative; isolation: isolate; width: min(100%, 32rem); height: 9.5rem; overflow: hidden; border: 1px solid var(--line); border-radius: 1rem; background: var(--paper); }
+.wx-preview .sky-live { position: absolute; z-index: 0; }
+.wx-preview .sky-real, .wx-preview .sky-printed { -webkit-mask-image: none; mask-image: none; }
+.wx-preview > span { position: absolute; z-index: 1; left: .75rem; bottom: .75rem; padding: .3rem .7rem; border-radius: 99px; background: var(--surface); color: var(--ink); font: 600 .9rem/1.2 var(--body); }
+.wx-try { display: flex; flex-wrap: wrap; gap: .5rem; }
+.wx-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; width: min(100%, 32rem); }
+.wx-card { display: grid; gap: .35rem; justify-items: center; padding: .4rem; border: 2px solid var(--line); border-radius: 1rem; background: var(--surface); color: var(--ink); font: 600 .85rem/1.2 var(--body); cursor: pointer; }
+.wx-card[aria-checked="true"] { border-color: var(--ink); }
+.wx-card:focus-visible { outline: 3px solid var(--clear); outline-offset: 2px; }
+.wx-thumb { width: 100%; height: 3rem; border-radius: .6rem; background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); }
+.wx-thumb-real { background: linear-gradient(#3a78c7, #b4d6f0); }
+.wx-thumb-print { background: repeating-linear-gradient(135deg, var(--paper) 0 6px, var(--line) 6px 7px); }
+/* one row per prayer: the name, then its choice in the space left */
+#iqama-form .iq-rule { flex-wrap: nowrap; max-width: 32rem; }
+#iqama-form .iq-rule label { flex: none; }
+#iqama-form .iq-rule .d-select { flex: 1 1 0; width: auto; min-width: 0; }
+#iqama-form > .d-btn { justify-self: start; }
+.wx-try { gap: .35rem; }
+.wx-try .d-btn { padding-inline: .8rem; }
+.snd-row { flex-wrap: nowrap; max-width: 32rem; }
+.snd-row { gap: .4rem; }
+.snd-row label { flex: none; min-width: 0; width: 5.5rem; }
+.snd-row .d-select { flex: 1 1 0; width: auto; min-width: 0; }
+#hub-app-group > .hub-group:first-child, #hub-ready-group + .hub-group { margin-top: 1.1rem; }
+/* wide screens: the section tabs wrap to a second row rather than running off the side */
+@media (min-width: 48.01rem) { #tab-settings { grid-template-rows: max-content minmax(0, 1fr); } #tab-settings > .seg { flex-wrap: wrap; overflow: visible; height: auto; border-radius: 1.5rem; } }
