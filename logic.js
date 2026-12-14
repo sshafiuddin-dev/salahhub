@@ -44,7 +44,7 @@ export const esc = (t) => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<
 
 // The address after # names the screen: a tab, and for Settings its section (#settings/display), so the browser's Back,
 // a phone's back gesture and a TV remote's Back step through sections as they do through tabs. Old #alerts still works.
-export const SETTINGS_SUBS = ['location', 'iqama', 'alerts', 'ramadan', 'look', 'night', 'weather', 'about', 'ready']; // ready: the Android app only
+export const SETTINGS_SUBS = ['location', 'iqama', 'alerts', 'ramadan', 'look', 'night', 'weather', 'screen', 'backup', 'about', 'ready', 'silence', 'countdown', 'car']; // the last four: the Android app only
 export function parseAddress(hash) {
   const [t = '', s = ''] = String(hash || '').replace(/^#/, '').split('/');
   if (t === 'alerts') return { tab: 'settings', sub: 'alerts' };
@@ -408,7 +408,7 @@ export const burnShift = (sec, amp = 4) => SHIFT_PATH[Math.floor(sec / 120) % SH
 // at is minutes after today's midnight; 1440 and over is tomorrow (Fajr after Isha). Returns { temp, words, pop } or null.
 // Rain, snow or storms are named when the forecast shows them or their chance is 30% or more ("likely" at 60%); otherwise the sky.
 // Each prayer's weather for the timetable: { key: { temp, kind, label, night } } from the hour of its adhan.
-// dayHours: every hour of today (a prayer gone by still shows its weather); hours: the next 24, for tomorrow's sheet after Isha.
+// dayHours: every hour of today (a prayer gone by still shows its weather); hours: from now on, for tomorrow's sheet after Isha.
 export function rowsWeather(rows, dayHours, hours, tomorrow, sunrise) {
   const out = {};
   for (const r of rows) {
