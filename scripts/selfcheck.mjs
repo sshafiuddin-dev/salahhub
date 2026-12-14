@@ -8,6 +8,7 @@ import { where as whereFrom, handle as whereHandle } from '../functions/api/wher
 import { nameFrom, handle as placeHandle, NOMINATIM } from '../functions/api/place.js';
 import { HISN, HISN_CATS } from '../hisn.js';
 import { normalizeItem, normalizeChapter, check, parseLoose, repairJson, parseChapterJson } from './fetch-hisn.mjs';
+import { fetchWeather, weatherHtml } from '../weather.js';
 import { cleanSilence, silenceWindows, parseAddress, addressOf, MASJIDS, NEAR_MILES, NEAR_KM, nearestMasjid, wallMs, safeToReload, PRAYERS, cardWindow, fridayRows, outlook, dayName, parseHM, iqamaAt, fmt, fmtSpan, nextEvent, km, alertsBetween, alertMoments, cleanStep, weatherKind, dayKind, uvLevel, aqiLevel, compass, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, cleanKhutbahTimes, pastKeys, prevEventAt, progressOf, bellState } from '../logic.js';
 
 // Page parser, against markup shaped like iscj.org's prayer times block
@@ -171,6 +172,17 @@ assert.deepEqual(prayerWeather(hrs, 750), { temp: 44, words: 'chance of rain', p
 assert.deepEqual(prayerWeather(hrs, 790), { temp: 46, words: 'partly cloudy', pop: null });
 assert.deepEqual(prayerWeather(hrs, 1440 + 329), { temp: 30, words: 'snow likely', pop: 70 }, 'tomorrow Fajr uses tomorrow’s hour');
 assert.equal(prayerWeather(hrs, 1200), null, 'no forecast hour, no line');
+
+{ // the Weather tab keeps a prayer that passed just after the weather loaded: loaded 3:50 PM, Maghrib 4:00 PM, next due 25 hours on
+  const time = Array.from({ length: 168 }, (_, i) => `2026-11-${25 + Math.floor(i / 24)}T${String(i % 24).padStart(2, '0')}:00`);
+  const reply = { current: { time: '2026-11-25T15:50', temperature_2m: 50, weather_code: 0 }, hourly: { time, temperature_2m: time.map(() => 50) } };
+  const real = globalThis.fetch;
+  globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => reply });
+  const html = weatherHtml(await fetchWeather(0, 0, 'F'), 'F', [{ name: 'Maghrib', min: 960, today: false }]);
+  globalThis.fetch = real;
+  assert.match(html, /<th scope="row">Maghrib<\/th><td>4:00 PM tomorrow/);
+  assert.equal(html.match(/class="wx-h"/g).length, 24, 'the hourly strip stays at 24');
+}
 
 // Warning end times, in the place's zone (New York, UTC-5 in November)
 const nov17 = new Date('2026-11-17T15:00:00Z');

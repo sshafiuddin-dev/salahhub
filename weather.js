@@ -24,7 +24,8 @@ export async function fetchWeather(lat, lng, units) {
   let start = times.findIndex(t => typeof t === 'string' && t.slice(0, 13) === now.slice(0, 13));
   if (start < 0) start = 0;
   const col = (name, i) => num((h[name] || [])[i]);
-  const hours = times.slice(start, start + 24).map((t, k) => ({
+  // 48, not 24: a prayer that passed since this load is next due past the 24th hour; the strip still shows 24
+  const hours = times.slice(start, start + 48).map((t, k) => ({
     today: typeof t === 'string' && t.slice(0, 10) === now.slice(0, 10), min: minutesOf(t),
     temp: col('temperature_2m', start + k), code: col('weather_code', start + k), pop: col('precipitation_probability', start + k),
   })).filter(x => x.min != null);
@@ -115,7 +116,7 @@ export function weatherHtml(w, units, prayers) {
       return `<tr><th scope="row">${p.name}</th><td>${fmt(p.min)}${p.today ? '' : ' tomorrow'}</td><td>${deg(h.temp)}${label ? `, ${label.toLowerCase()}` : ''}${h.pop == null ? '' : `, ${Math.round(h.pop)}% chance of rain`}</td></tr>`;
     }).join('');
     if (rows) html += `<h3>Weather at prayer times</h3><div class="table-scroll"><table class="wx-prayers"><tbody>${rows}</tbody></table></div>`;
-    html += `<h3>Next 24 hours</h3><div class="wx-hours" role="region" aria-label="Hourly forecast" tabindex="0"><ol>${w.hours.map((h, i) => {
+    html += `<h3>Next 24 hours</h3><div class="wx-hours" role="region" aria-label="Hourly forecast" tabindex="0"><ol>${w.hours.slice(0, 24).map((h, i) => {
       const here = prayers.filter(p => inHour(h, p));
       return `<li${here.length ? ' class="has-prayer"' : ''}><span class="wx-h">${i ? hourLabel(h.min) : 'Now'}</span>${icon(weatherKind(h.code).kind, night(h.min))}`
         + `<span class="wx-t">${deg(h.temp)}</span><span class="wx-p">${h.pop == null ? '' : `${Math.round(h.pop)}%`}</span>${here.map(p => `<span class="wx-prayer">${p.name}</span>`).join('')}</li>`;
