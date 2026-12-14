@@ -599,7 +599,9 @@ function tick() {
   wxBand();
   const skyOk = settings.look === 'paper' && (onWeather() ? dim < 3 || (skyStyle() === 'real' && sky.night)
     : dim < 2 || (skyStyle() === 'real' && (dim === 3 || !sky.night)));
-  updateSky({ ...sky, glass: settings.wxGlass, amount: WX_AMOUNTS[settings.wxAmount] }, skyBack(dim), skyOk && root.dataset.black !== '1', root.dataset.theme === 'dark'); // nothing is drawn under the black cover
+  const tried = wxTry && previewing() ? skyParams({ kind: wxTry }, { now: nowMin, sunrise: day.sunrise, maghrib: day.rows[3].adhan }, parseInt(today.hijri, 10) || 15) : sky;
+  if (previewing()) $('wx-preview-say').textContent = settings.wxSky === 'off' ? 'Off' : wxTry ? `Preview: ${wxTry}` : 'Today';
+  updateSky({ ...tried, glass: settings.wxGlass, amount: WX_AMOUNTS[settings.wxAmount] }, skyBack(dim), skyOk && root.dataset.black !== '1', root.dataset.theme === 'dark'); // nothing is drawn under the black cover
   wxScene = { ...sky, glass: settings.wxGlass }; wxFeed(); // the weather sound follows the same weather, whatever is drawn
 
   // Alerts: only for moments crossed while the page is open
@@ -641,24 +643,38 @@ function go(t, s) {
 // The Help button opens the guide's chapter for the screen in view (guide/, built by scripts/guide/build.mjs)
 const HELP_TAB = { today: 'today', ramadan: 'ramadan', weather: 'weather', qibla: 'qibla', adhkar: 'adhkar', quran: 'quran', month: 'adhkar' };
 const PHONE_Q = '(max-width: 48rem)';
-const SUB_NAMES = { location: 'Location', iqama: 'Iqama times', alerts: 'Adhan and alerts', ramadan: 'Ramadan and Hijri', look: 'Look and clock', night: 'Brightness and night', weather: 'Weather background', about: 'About', ready: 'App permissions' };
+const SUB_NAMES = { location: 'Location', iqama: 'Iqama times', alerts: 'Adhan and alerts', ramadan: 'Ramadan and Hijri', look: 'Look and clock', night: 'Brightness and night', weather: 'Weather background', screen: 'Full screen', backup: 'Back up and restore', about: 'About', ready: 'App permissions', silence: 'Silence for salah', countdown: 'Status bar countdown', car: 'Android Auto' };
+// The sections only the Android app has, and whether this one has them
+const hasAlarms = () => typeof window.IqamaApp?.setAlarms === 'function';
+const APP_SUBS = { ready: () => typeof window.IqamaApp?.ready === 'function', silence: () => typeof window.IqamaApp?.silenceAccess === 'function', countdown: hasAlarms, car: hasAlarms };
+const subOk = (k) => !APP_SUBS[k] || APP_SUBS[k]();
+// Settings › Weather background shows the sky in a small window, of today's weather or one picked to try
+let wxTry = '';
+const previewing = () => document.documentElement.dataset.tab === 'settings' && document.documentElement.dataset.sethub !== 'on' && !$('sub-weather').hidden;
+// Every prayer that alerts only shows a message: nothing is heard on this device
+const quiet = () => { const on = PRAYERS.map(k => settings.alerts[k]).filter(a => a.on); return on.length > 0 && on.every(a => ['adhan', 'before', 'iqama'].every(p => !a[p].on || a[p].type === 'message')); };
 // The list of sections (phones): each row with what is set there now
 function fillHub() {
   const on = PRAYERS.filter(k => settings.alerts[k].on).length;
   const vals = {
     location: placeKnown() ? `${place().name} · ${settings.method} · ${settings.asr} Asr` : 'Not set yet',
-    iqama: masjidTimes() && !masjid.failed ? `From ${masjidName()}` : 'Your own times',
-    alerts: settings.muted ? 'Off' : on === PRAYERS.length ? 'On for all five prayers' : on ? `On for ${on} of 5 prayers` : 'Off for every prayer',
+    iqama: masjidTimes() && !masjid.failed ? 'From your masjid' : 'Your own times',
+    alerts: settings.muted ? 'Off' : quiet() ? 'On · message only, no sound' : on === PRAYERS.length ? 'On for all five prayers' : on ? `On for ${on} of 5 prayers` : 'Off for every prayer',
     ramadan: `${settings.hijriShift ? `Hijri date ${settings.hijriShift > 0 ? '+' : '−'}${Math.abs(settings.hijriShift)} day` : 'Umm al-Qura'}${settings.ramadan ? ' · Ramadan on Home' : ''}`,
     look: `${LOOKS[settings.look] || ''} · ${CLOCKS[settings.clock] || ''}`,
     night: `${DIM_NAMES[settings.level]} · ${settings.autoDim === 'off' ? 'same at night' : `${DIM_NAMES[settings.nightLevel]} after ${settings.nightStart === 'maghrib' ? 'Maghrib' : 'Isha'}`}`,
     weather: `${{ real: 'Realistic sky', print: 'Printed', off: 'Off' }[settings.wxSky] || 'Realistic sky'}${settings.wxSound ? ' · Sound on' : ''}`,
-    about: 'Back up, privacy, guide and feedback',
+    screen: settings.wall.on ? 'Locked for a wall or masjid' : { auto: 'Times only on small screens', times: 'Times only', full: 'Clock, prayers and dua' }[settings.dxLayout] || '',
+    backup: 'Settings, favorites, playlists',
+    about: 'Guide, feedback, privacy',
+    silence: settings.silence.on ? 'On' : 'Off',
+    countdown: settings.countdown !== false ? 'On' : 'Off',
+    car: `Adhan in the car: ${{ say: 'time only', off: 'nothing' }[settings.carAdhan] || 'full'}`,
     ready: readyApp() ? (n => n ? `${n} to fix` : 'All set')(readyRows().filter(r => !r.ok && r.count).length) : '',
   };
   for (const [k, v] of Object.entries(vals)) $(`hub-${k}`).textContent = v;
 }
-const HELP_SUB = { location: 'location', iqama: 'iqama', alerts: 'alerts', ramadan: 'ramadan', look: 'display', night: 'display', weather: 'display', about: '', ready: 'alerts' };
+const HELP_SUB = { location: 'location', iqama: 'iqama', alerts: 'alerts', ramadan: 'ramadan', look: 'display', night: 'display', weather: 'display', screen: 'display', backup: '', about: '', ready: 'alerts', silence: 'alerts', countdown: 'alerts', car: 'alerts' };
 // The tab bars (the bottom bar on phones, the bottom line on tablets and TVs) hold Home, Adhkar, Quran, Weather, Qibla (Qibla, Weather on a phone), Settings,
 // Month, Feedback and Help in that order: as many as fit, and the rest under More, which only shows when something is in it.
 // Measured, so it follows the screen, a turn, the font and the width of the buttons beside the line (tablets and TVs)
@@ -705,7 +721,7 @@ document.addEventListener('scroll', (e) => { if (e.target.classList?.contains('q
 addEventListener('resize', () => document.querySelectorAll('.qp-tabs').forEach(pillFade));
 function route() {
   const a = parseAddress(location.hash);
-  if (a.sub === 'ready' && !readyApp()) { history.replaceState(null, '', '#settings'); a.sub = null; } // a browser has nothing to get ready
+  if (a.sub && !subOk(a.sub)) { history.replaceState(null, '', '#settings'); a.sub = null; } // a browser has nothing to get ready
   let h = a.tab;
   if (a.sub) sub = a.sub;
   if (h === 'tour') { history.replaceState(null, '', '#today'); h = 'today'; setTimeout(runTour, 400); } // the guide links here
@@ -755,6 +771,11 @@ function route() {
   { const seg = document.querySelector('.seg'), on = seg?.querySelector('[aria-selected="true"]'); if (seg && on) seg.scrollLeft = on.offsetLeft - (seg.clientWidth - on.offsetWidth) / 2; } // a phone's tab row scrolls: keep the open section in view
   document.querySelectorAll('.sub-pane').forEach(p => { p.hidden = hub || p.id !== `sub-${sub}`; });
   $('set-hub').hidden = !hub;
+  skyHome();
+  if (moved && tab === 'settings' && sub === 'weather') setTimeout(tick, 0);
+  root.dataset.sethub = hub ? 'on' : 'off'; // the list of sections needs no date, place and weather above it
+  if (tab === 'settings' && sub === 'location') paintTune();
+  if (tab === 'settings' && sub === 'alerts') paintQuiet();
   if (hub && was !== 'settings') {
     fillHub();
     rows($('set-hub').querySelectorAll('.hub-tile'));
@@ -802,7 +823,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') moreMenus(
 document.querySelectorAll('[data-sub]').forEach(b => b.addEventListener('click', () => go('settings', b.dataset.sub))); // each section has its own address
 // Phones: a sideways swipe in a Settings section opens the next or previous one, in place (Back still goes to the list)
 onSwipe($('tab-settings'), (dir) => {
-  const subs = SETTINGS_SUBS.filter(s => s !== 'ready' || readyApp()), n = subs.length, next = subs[(subs.indexOf(sub) + dir + n) % n]; // wraps round at both ends
+  const subs = SETTINGS_SUBS.filter(subOk), n = subs.length, next = subs[(subs.indexOf(sub) + dir + n) % n]; // wraps round at both ends
   sideStep = true;
   location.replace(`#settings/${next}`);
   requestAnimationFrame(() => slideIn($(`sub-${next}`), dir));
@@ -1079,6 +1100,7 @@ $('alerts-toggle').addEventListener('click', () => {
   settings.muted = !settings.muted;
   save();
   syncSound();
+  paintQuiet();
   say(settings.muted ? 'All alerts are off. Your settings for each prayer are kept.' : 'Alerts are on. Set them for each prayer under Settings, Adhan and alerts.');
 });
 
@@ -1098,19 +1120,23 @@ function calLink() {
   $('cal-sub').href = `webcal://${location.host}/api/calendar?c=${b64}`;
 }
 // In the car (the Android app): the dua for riding on connecting, on unless turned off
-$('car-group').hidden = typeof window.IqamaApp?.setAlarms !== 'function';
+for (const k of Object.keys(APP_SUBS)) if (k !== 'ready') $(`st-${k}`).hidden = !APP_SUBS[k]();
+$('hub-app-group').hidden = !hasAlarms();
+document.querySelector('.hub-tile[href="#settings/silence"]').hidden = !APP_SUBS.silence(); // an older app cannot silence the phone
+// "Nothing in the car" needs an app that says it can (an older one would play the adhan anyway)
+{ let info = null; try { info = JSON.parse(window.IqamaApp?.appInfo?.() || 'null'); } catch (e) {} if (!info?.carOff) $('car-adhan').querySelector('[value="off"]').remove(); }
 $('car-ride').checked = settings.carRide !== false;
-$('cd-group').hidden = typeof window.IqamaApp?.setAlarms !== 'function';
 $('set-countdown').checked = settings.countdown !== false;
 $('set-countdown').addEventListener('change', () => { settings.countdown = $('set-countdown').checked; save(); });
-$('car-adhan').value = settings.carAdhan === 'say' ? 'say' : 'full';
+$('car-adhan').value = ['say', 'off'].includes(settings.carAdhan) ? settings.carAdhan : 'full';
+if (!$('car-adhan').value) $('car-adhan').value = 'full';
 $('car-adhan').addEventListener('change', () => { settings.carAdhan = $('car-adhan').value; save(); });
 $('car-ride').addEventListener('change', () => { settings.carRide = $('car-ride').checked; save(); }); // save() hands the alerts over again, car settings with them
 document.querySelectorAll('[data-try]').forEach(b => b.addEventListener('click', () => {
   if (playing()) return audio.pause();
   const t = b.dataset.try;
   play(t === 'adhan' ? settings.adhan : t === 'fajr-adhan' ? settings.fajrAdhan : t);
-  alertNow = `${b.textContent.trim()} sample`; // shows the same Stop button an alert gets (not passed to play(), which would log it as an alert)
+  alertNow = `${b.getAttribute('aria-label').replace('Hear a sample: ', '')} sample`; // shows the same Stop button an alert gets (not passed to play(), which would log it as an alert)
 }));
 
 // Alert cards, one per prayer plus Jumu'ah
@@ -1160,13 +1186,16 @@ function syncCard(k) {
     el.disabled = k === 'eid' && el.closest('.al-times, [data-add-khutbah]') ? false : !a.on || (!!part && !a[part].on && el.type !== 'checkbox'); // Eid times also set what Home shows, alert or not
   });
   $(`al-${k}-sum`).textContent = alertSummary(k, a);
+  paintQuiet();
+}
+function paintQuiet() {
+  $('alerts-quiet').hidden = settings.muted || !quiet();
+  $('alerts-quiet').textContent = `Message only: no sound on this device.${hasAlarms() ? ' The car is set separately, under Android Auto.' : ''}`;
 }
 // Silence the phone for salah (Settings, Adhan and alerts): the Android app quiets the phone (Silence.kt) at the times
 // pushAlarms() hands over. Only an app new enough to do it shows the controls.
 const silApp = () => typeof window.IqamaApp?.silenceAccess === 'function';
-if (silApp()) $('st-alerts').textContent = 'Adhan, alerts and silence'; // so Silence the phone is easy to find in the app
 function syncSilence() {
-  $('sil-group').hidden = !silApp();
   if (!silApp()) return;
   const s = settings.silence;
   $('sil-on').checked = s.on;
@@ -1411,7 +1440,7 @@ function pushAlarms() {
   const steps = on ? alertMoments(PRAYERS.map(key => ({ key, adhan: 0, iqama: null })), settings.alerts).map(a => ({ key: a.key, kind: a.kind, offset: a.sec / 60, text: text(a, false), sound: sound(a) })) : [];
   const end = new Date(Date.UTC(today.y, today.m - 1, today.d + APP_DAYS)).toISOString().slice(0, 10);
   try {
-    window.IqamaApp.setAlarms(JSON.stringify({ v: 1, countdown: settings.countdown !== false, events, days, ramadan: ramadanFor(), silence: { mode: settings.silence.mode, windows: quiet }, car: { adhan: settings.adhan, fajr: settings.fajrAdhan, ride: settings.carRide !== false, mode: settings.carAdhan === 'say' ? 'say' : 'full' }, weather: { units: settings.units, words: WEATHER_WORDS, now: wxNow() }, carry: { from: end, method: settings.method, hanafi: settings.asr === 'Hanafi', lat, lng, zone, tune: settings.tune, steps } }));
+    window.IqamaApp.setAlarms(JSON.stringify({ v: 1, countdown: settings.countdown !== false, events, days, ramadan: ramadanFor(), silence: { mode: settings.silence.mode, windows: quiet }, car: { adhan: settings.adhan, fajr: settings.fajrAdhan, ride: settings.carRide !== false, mode: ['say', 'off'].includes(settings.carAdhan) ? settings.carAdhan : 'full' }, weather: { units: settings.units, words: WEATHER_WORDS, now: wxNow() }, carry: { from: end, method: settings.method, hanafi: settings.asr === 'Hanafi', lat, lng, zone, tune: settings.tune, steps } }));
     appTook = true;
   } catch (e) { appTook = false; } // the app did not take them: the page rings its alerts itself, as in a browser
 }
@@ -1420,13 +1449,13 @@ function pushAlarms() {
 function buildForm() {
   const nearby = near();
   $('iqama-note').textContent = nearby
-    ? `Each prayer can follow ${masjidName()}, a fixed time, or a number of minutes after adhan. Your choices stay on this device.`
+    ? 'Follow your masjid, set a fixed time, or minutes after the adhan. Your choices stay on this device.'
     : `No masjid timetable within ${NEAR_MILES} miles of here, so set your masjid’s iqama times: a fixed time or a number of minutes after adhan. Your choices stay on this device.`;
-  $('iqama-form').innerHTML = PRAYERS.map(k => `
+  $('iqama-form').innerHTML = `<button class="d-btn d-btn-outline" type="button" id="iqama-reset">${nearby ? 'Use masjid times for all' : 'Clear all'}</button>` + PRAYERS.map(k => `
     <div class="iq-rule">
       <label for="mode-${k}">${NAMES[k]}</label>
       <select class="d-select d-select-sm" id="mode-${k}" data-k="${k}">
-        <option value="masjid">${nearby ? `${masjidName()} time` : 'Not set'}</option><option value="time">Fixed time</option><option value="offset">Minutes after adhan</option>
+        <option value="masjid">${nearby ? 'Masjid time' : 'Not set'}</option><option value="time">Fixed time</option><option value="offset">Minutes after adhan</option>
       </select>
       <input class="d-input d-input-sm" type="time" id="time-${k}" data-k="${k}" aria-label="${NAMES[k]} iqama time" hidden>
       <input class="d-input d-input-sm" type="number" id="offset-${k}" data-k="${k}" min="0" max="180" step="1" inputmode="numeric" aria-label="${NAMES[k]} iqama, minutes after adhan" hidden>
@@ -1436,8 +1465,7 @@ function buildForm() {
       <select class="d-select d-select-sm" id="def-mode"><option value="off">Leave as not set</option><option value="on">Minutes after adhan, labelled default</option></select>
       <input class="d-input d-input-sm" type="number" id="def-min" min="0" max="60" step="1" inputmode="numeric" aria-label="Default iqama, minutes after adhan" hidden>
     </div>
-    <p class="iq-note">For a prayer with no iqama time above: leave it empty, or show a time a set number of minutes after the adhan, marked “default”.</p>
-    <button class="d-btn d-btn-sm" type="button" id="iqama-reset">${nearby ? `Use ${masjidName()} times for all` : 'Clear all'}</button>`;
+    <p class="iq-note">For a prayer with no iqama time above: leave it empty, or show a time a set number of minutes after the adhan, marked “default”.</p>`;
   $('iqama-reset').addEventListener('click', () => { settings.iqama = {}; save(); fillForm(); loadDay(today); });
   $('iqama-form').querySelectorAll('input[type="number"]').forEach(stepper);
   fillForm();
@@ -1630,15 +1658,18 @@ $('tune-form').innerHTML = PRAYERS.map(k => `<div class="tune-row"><span id="tun
   + `<input class="d-input d-input-sm" type="number" inputmode="numeric" min="-30" max="30" step="1" data-k="${k}" value="${settings.tune[k]}" aria-label="${NAMES[k]} adhan, minutes earlier or later">`
   + '<small>min</small></div>').join('');
 $('tune-form').querySelectorAll('input').forEach(stepper);
+paintTune();
 $('tune-form').addEventListener('submit', (e) => e.preventDefault());
 $('tune-form').addEventListener('change', (e) => {
   const k = e.target.dataset.k, v = Math.round(+e.target.value);
   if (!k) return;
   settings.tune = cleanTune({ ...settings.tune, [k]: Number.isFinite(v) ? Math.max(-30, Math.min(30, v)) : 0 });
   e.target.value = settings.tune[k];
+  paintTune();
   recalc();
 });
-const showTune = () => $('tune-form').querySelectorAll('input').forEach(i => { i.value = settings.tune[i.dataset.k] ?? 0; });
+const showTune = () => { $('tune-form').querySelectorAll('input').forEach(i => { i.value = settings.tune[i.dataset.k] ?? 0; }); paintTune(); };
+function paintTune() { const n = PRAYERS.filter(k => settings.tune[k]).length; $('tune-sum').textContent = n ? `${n} changed` : 'No changes'; }
 $('tune-reset').addEventListener('click', () => {
   const before = settings.tune;
   settings.tune = cleanTune({}); showTune(); recalc();
@@ -1675,7 +1706,7 @@ stepper($('set-taraweeh'));
 
 // Clock style and theme
 // decorative swatches: the theme's dark paper beside its accent
-const SWATCH = { paper: ['#F3EDE1', '#A8321F'], eink: ['#F4F2EC', '#4A4A4A'], hand: ['#F6F1E4', '#24345C'], contrast: ['#FFFFFF', '#000000'] };
+const SWATCH = { paper: ['#F3EDE1', '#1C1914'], eink: ['#F4F2EC', '#3A3A3A'], hand: ['#F6F1E4', '#24345C'], contrast: ['#FFFFFF', '#000000'] }; // each look's paper and ink, for its preview
 // small line drawings of the six clock styles for the picker (decorative: the names are the labels)
 const T = (body) => `<svg viewBox="0 0 64 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">${body}</svg>`;
 const CK_THUMB = {
@@ -1697,7 +1728,7 @@ function fillPicker(id, map, current, label, onPick) {
   });
 }
 fillPicker('clock-style', CLOCKS, settings.clock, (k, name) => `class="ck-opt">${CK_THUMB[k] || ''}<span>${name}</span>`, (v) => { settings.clock = v; save(); applyLook(); tick(); });
-fillPicker('palette', LOOKS, settings.look, (k, name) => `class="swatch" style="--a:${SWATCH[k][0]};--b:${SWATCH[k][1]}" aria-label="${name}"><i class="sw-chip"></i><span>${name}</span>`, (v) => { settings.look = v; save(); applyLook(); $('bg-group').hidden = v !== 'paper'; $('look-name').textContent = LOOKS[v]; });
+fillPicker('palette', LOOKS, settings.look, (k, name) => `class="swatch" style="--a:${SWATCH[k][0]};--b:${SWATCH[k][1]}" aria-label="${name}"><i class="sw-chip" aria-hidden="true">2:10</i><span>${name}</span>`, (v) => { settings.look = v; save(); applyLook(); $('bg-group').hidden = v !== 'paper'; $('look-name').textContent = LOOKS[v]; });
 $('look-name').textContent = LOOKS[settings.look];
 // Brightness: the button in the top bar and in full screen steps through the four levels; Settings has the sliders and Auto
 function syncDim() {
@@ -2003,6 +2034,7 @@ $('prs-in').addEventListener('change', (e) => {
     const v = Math.round(+e.target.value);
     settings.tune = cleanTune({ ...settings.tune, [k]: Number.isFinite(v) ? Math.max(-30, Math.min(30, v)) : 0 });
     e.target.value = settings.tune[k];
+    paintTune();
     const other = $('tune-form').querySelector(`[data-k="${k}"]`);
     if (other) other.value = settings.tune[k];
     recalc();
@@ -2131,7 +2163,17 @@ $('dx-next').addEventListener('click', () => { dxPeek = Date.now() + 60e3; stepA
 $('dk-tr-toggle').addEventListener('click', () => { settings.translit = !settings.translit; $('set-translit').checked = settings.translit; save(); tick(); });
 function shareDua() { const it = dkItem(); share(it.title || SETS[dk.key].title, [it.ar, it.tr, it.en, it.src].filter(Boolean).join('\n')); } // from the Share menu at the top
 $('set-adhkar').checked = settings.adhkar;
-$('set-wxsky').value = settings.wxSky; $('set-wxmove').checked = settings.wxMove; $('set-wxmove').disabled = settings.wxSky === 'off';
+fillPicker('set-wxsky', { real: 'Realistic sky', print: 'Printed', off: 'Off' }, settings.wxSky, (k, name) => `class="wx-card" aria-label="${name}"><i class="wx-thumb wx-thumb-${k}"></i><span>${name}</span>`, (v) => {
+  settings.wxSky = v; const off = v === 'off'; $('set-wxmove').disabled = $('set-wxamount').disabled = off; $('set-wxglass').disabled = v !== 'real'; save(); applyLook(); tick();
+});
+document.querySelector('.wx-try').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-wx]');
+  if (!b) return;
+  wxTry = b.dataset.wx;
+  document.querySelectorAll('[data-wx]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  tick();
+});
+$('set-wxmove').checked = settings.wxMove; $('set-wxmove').disabled = settings.wxSky === 'off';
 $('set-wxglass').checked = settings.wxGlass; $('set-wxglass').disabled = settings.wxSky !== 'real'; // the window is part of the realistic sky
 $('set-wxamount').value = settings.wxAmount; $('set-wxamount').setAttribute('aria-valuetext', WX_AMOUNT_NAMES[settings.wxAmount]); $('set-wxamount').disabled = settings.wxSky === 'off';
 $('set-seconds').checked = settings.seconds;
@@ -2141,7 +2183,6 @@ const AR_SIZES = ['s', 'm', 'l'], AR_NAMES = ['Small', 'Medium', 'Large'];
 $('set-arsize').value = AR_SIZES.indexOf(settings.arSize);
 $('set-arsize').setAttribute('aria-valuetext', AR_NAMES[AR_SIZES.indexOf(settings.arSize)]);
 $('set-adhkar').addEventListener('change', () => { settings.adhkar = $('set-adhkar').checked; save(); tick(); });
-$('set-wxsky').addEventListener('change', () => { settings.wxSky = $('set-wxsky').value; $('set-wxmove').disabled = settings.wxSky === 'off'; $('set-wxglass').disabled = settings.wxSky !== 'real'; $('set-wxamount').disabled = settings.wxSky === 'off'; save(); applyLook(); tick(); });
 $('set-wxamount').addEventListener('input', () => { const i = +$('set-wxamount').value; settings.wxAmount = i; $('set-wxamount').setAttribute('aria-valuetext', WX_AMOUNT_NAMES[i]); save(); tick(); });
 $('set-wxmove').addEventListener('change', () => { settings.wxMove = $('set-wxmove').checked; save(); applyLook(); tick(); });
 $('set-wxglass').addEventListener('change', () => { settings.wxGlass = $('set-wxglass').checked; save(); tick(); });
@@ -2277,11 +2318,13 @@ async function openDisplay() {
   updateLock();
   $('dx-exit').focus();
 }
+// The sky sits behind the page, in full screen view, or in the preview on Settings › Weather background
+function skyHome() { mountSky(displayOpen ? $('display') : previewing() ? $('wx-preview') : document.body); }
 function closeDisplay() {
   if (!displayOpen) return;
   displayOpen = false;
   flagDisplay(false);
-  mountSky(document.body);
+  skyHome();
   $('display').hidden = true;
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   updateLock();
