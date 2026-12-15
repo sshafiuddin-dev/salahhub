@@ -1,6 +1,6 @@
 import { dayRows } from './daytimes.js';
 import { CalculationMethods } from './lib/CalculationMethods.js';
-import { tidy, rowsWeather, parseAddress, addressOf, SETTINGS_SUBS, MASJIDS, NEAR_MILES, nearestMasjid, bellState, pastKeys, cleanKhutbahTimes, khutbahsBefore, wallMs, safeToReload, cleanSilence, silenceWindows, PRAYERS, NAMES, DIM_NAMES, isNight, dimLevel, hijri, hijriNow, hijriParts, ramadan, ramadanSeason, ramadanText, fastNext, shawwalDay, eidNext, cleanTune, parseHM, iqamaAt, fmt, nextEvent, fridayRows, km, alertsBetween, alertMoments, cleanStep, cardWindow, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, WEATHER_WORDS, progressOf, prevEventAt, countDay } from './logic.js';
+import { tidy, rowsWeather, parseAddress, addressOf, SETTINGS_SUBS, MASJIDS, NEAR_MILES, nearestMasjid, bellState, pastKeys, cleanKhutbahTimes, khutbahsBefore, wallMs, safeToReload, cleanSilence, silenceWindows, PRAYERS, NAMES, DIM_NAMES, isNight, dimLevel, hijri, hijriNow, hijriParts, ramadan, ramadanSeason, ramadanText, fastNext, shawwalDay, eidNext, cleanTune, parseHM, iqamaAt, fmt, nextEvent, fridayRows, km, alertsBetween, alertMoments, cleanStep, cardWindow, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, WEATHER_WORDS, progressOf, prevEventAt, countDay, hasSky } from './logic.js';
 import { skyTop, updateSky, mountSky, redrawSky } from './sky.js';
 import { CLOCKS, renderClock, renderTimes, AR, AR_JUM } from './clocks.js';
 import { animate, swap, fade, rows, lift, turn } from './motion.js';
@@ -37,7 +37,7 @@ const SOUND_SRC = { beep: URL.createObjectURL(new Blob([beepWav()], { type: 'aud
 const SOUND_KEYS = [...Object.keys(SOUNDS), ...Object.keys(RECORDINGS)];
 const soundName = (t) => t === 'adhan' ? 'Adhan recording' : SOUNDS[t] ? SOUNDS[t].split(',')[0] : `${RECORDINGS[t].replace(/ \(.*/, '')} adhan`;
 const ALERT_KEYS = [...PRAYERS, 'jumuah', 'suhoor', 'eid'];
-const LOOKS = { paper: 'Printed timetable', eink: 'E-ink', hand: 'Handwritten', contrast: 'High contrast' };
+const LOOKS = { paper: 'Classic', eink: 'E-ink', hand: 'Handwritten', rounded: 'Rounded', contrast: 'High contrast' };
 const AUTO_DIM = ['isha', 'maghrib', 'off'];
 const DEFAULTS = {
   method: 'ISNA', asr: 'Standard', place: null, asked: false, iqama: {}, adhan: 'makkah', fajrAdhan: 'fajr-zahrani', carRide: true, carAdhan: 'full', countdown: true, wall: null, muted: false, alerts: null,
@@ -116,7 +116,7 @@ if (settings.dispV !== 2 && settings.dispV !== 3) {
   settings.wxMove = wx !== 'still';
   if (settings.autoDim !== 'off') {
     settings.nightStart = settings.autoDim;
-    if ((wx === 'auto' || wx === 'real') && settings.look === 'paper') settings.nightLevel = 3;
+    if ((wx === 'auto' || wx === 'real') && hasSky(settings.look)) settings.nightLevel = 3;
     settings.level = 0; // with Auto on, days were always Bright
   }
   settings.dispV = 3;
@@ -184,7 +184,7 @@ const night = () => timesKnown && (nowMinute >= day.rows[3].adhan || nowMinute <
 // date's phase at night), the printed sky, or off; each moving or still. sky.js draws the realistic sky only where the page
 // matches it (light by day, Darkest at night) and the printed one otherwise. dim is the level on show (Black shows as Darkest).
 // The Weather tab always shows the weather it describes: its picture follows the setting, and is the realistic sky even when
-// the setting is Off (Off is about Today). Only the Printed timetable look has a sky, on every screen.
+// the setting is Off (Off is about Today). Only the Classic and Rounded themes have a sky, on every screen.
 const onWeather = () => root.dataset.tab === 'weather'; // the tab on show (set by route; safe before the tabs are set up)
 const skyStyle = () => (onWeather() && settings.wxSky === 'off' ? 'real' : settings.wxSky);
 const skyBack = (dim = Number(root.dataset.dim) || 0) => (skyStyle() === 'off' ? 'off'
@@ -597,7 +597,7 @@ function tick() {
   // no sky in the Handwritten and High contrast looks, nor at Dim; at Darkest only the realistic night sky
   // the Weather tab: by day at Bright, Soft and Dim; at night at Soft and Dim (the printed sky) and at Darkest (the moon and stars)
   wxBand();
-  const skyOk = settings.look === 'paper' && (onWeather() ? dim < 3 || (skyStyle() === 'real' && sky.night)
+  const skyOk = hasSky(settings.look) && (onWeather() ? dim < 3 || (skyStyle() === 'real' && sky.night)
     : dim < 2 || (skyStyle() === 'real' && (dim === 3 || !sky.night)));
   const tried = wxTry && previewing() ? skyParams({ kind: wxTry }, { now: nowMin, sunrise: day.sunrise, maghrib: day.rows[3].adhan }, parseInt(today.hijri, 10) || 15) : sky;
   if (previewing()) $('wx-preview-say').textContent = settings.wxSky === 'off' ? 'Off' : wxTry ? `Preview: ${wxTry}` : 'Today';
@@ -643,7 +643,7 @@ function go(t, s) {
 // The Help button opens the guide's chapter for the screen in view (guide/, built by scripts/guide/build.mjs)
 const HELP_TAB = { today: 'today', ramadan: 'ramadan', weather: 'weather', qibla: 'qibla', adhkar: 'adhkar', quran: 'quran', month: 'adhkar' };
 const PHONE_Q = '(max-width: 48rem)';
-const SUB_NAMES = { location: 'Location', iqama: 'Iqama times', alerts: 'Adhan and alerts', ramadan: 'Ramadan and Hijri', look: 'Look and clock', night: 'Brightness and night', weather: 'Weather background', screen: 'Full screen', backup: 'Back up and restore', about: 'About', ready: 'App permissions', silence: 'Silence for salah', countdown: 'Status bar countdown', car: 'Android Auto' };
+const SUB_NAMES = { location: 'Location', iqama: 'Iqama times', alerts: 'Adhan and alerts', ramadan: 'Ramadan and Hijri', look: 'Theme and clock', night: 'Brightness and night', weather: 'Weather background', screen: 'Full screen', backup: 'Back up and restore', about: 'About', ready: 'App permissions', silence: 'Silence for salah', countdown: 'Status bar countdown', car: 'Android Auto' };
 // The sections only the Android app has, and whether this one has them
 const hasAlarms = () => typeof window.IqamaApp?.setAlarms === 'function';
 const APP_SUBS = { ready: () => typeof window.IqamaApp?.ready === 'function', silence: () => typeof window.IqamaApp?.silenceAccess === 'function', countdown: hasAlarms, car: hasAlarms };
@@ -1702,7 +1702,7 @@ stepper($('set-taraweeh'));
 
 // Clock style and theme
 // decorative swatches: the theme's dark paper beside its accent
-const SWATCH = { paper: ['#F3EDE1', '#1C1914'], eink: ['#F4F2EC', '#3A3A3A'], hand: ['#F6F1E4', '#24345C'], contrast: ['#FFFFFF', '#000000'] }; // each look's paper and ink, for its preview
+const SWATCH = { paper: ['#F3EDE1', '#1C1914'], rounded: ['#DDE7EE', '#1C1914'], eink: ['#F4F2EC', '#3A3A3A'], hand: ['#F6F1E4', '#24345C'], contrast: ['#FFFFFF', '#000000'] }; // each look's paper and ink, for its preview
 // small line drawings of the six clock styles for the picker (decorative: the names are the labels)
 const T = (body) => `<svg viewBox="0 0 64 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">${body}</svg>`;
 const CK_THUMB = {
@@ -1724,7 +1724,7 @@ function fillPicker(id, map, current, label, onPick) {
   });
 }
 fillPicker('clock-style', CLOCKS, settings.clock, (k, name) => `class="ck-opt">${CK_THUMB[k] || ''}<span>${name}</span>`, (v) => { settings.clock = v; save(); applyLook(); tick(); });
-fillPicker('palette', LOOKS, settings.look, (k, name) => `class="swatch" style="--a:${SWATCH[k][0]};--b:${SWATCH[k][1]}" aria-label="${name}"><i class="sw-chip" aria-hidden="true">2:10</i><span>${name}</span>`, (v) => { settings.look = v; save(); applyLook(); $('bg-group').hidden = v !== 'paper'; $('look-name').textContent = LOOKS[v]; });
+fillPicker('palette', LOOKS, settings.look, (k, name) => `class="swatch" style="--a:${SWATCH[k][0]};--b:${SWATCH[k][1]}" aria-label="${name}"><i class="sw-chip" aria-hidden="true">2:10</i><span>${name}</span>`, (v) => { settings.look = v; save(); applyLook(); $('bg-group').hidden = !hasSky(v); $('look-name').textContent = LOOKS[v]; });
 $('look-name').textContent = LOOKS[settings.look];
 // Brightness: the button in the top bar and in full screen steps through the four levels; Settings has the sliders and Auto
 function syncDim() {
@@ -2173,7 +2173,7 @@ $('set-wxmove').checked = settings.wxMove; $('set-wxmove').disabled = settings.w
 $('set-wxglass').checked = settings.wxGlass; $('set-wxglass').disabled = settings.wxSky !== 'real'; // the window is part of the realistic sky
 $('set-wxamount').value = settings.wxAmount; $('set-wxamount').setAttribute('aria-valuetext', WX_AMOUNT_NAMES[settings.wxAmount]); $('set-wxamount').disabled = settings.wxSky === 'off';
 $('set-seconds').checked = settings.seconds;
-$('bg-group').hidden = settings.look !== 'paper';
+$('bg-group').hidden = !hasSky(settings.look);
 $('set-translit').checked = settings.translit;
 const AR_SIZES = ['s', 'm', 'l'], AR_NAMES = ['Small', 'Medium', 'Large'];
 $('set-arsize').value = AR_SIZES.indexOf(settings.arSize);
@@ -2331,7 +2331,7 @@ $('dx-exit').addEventListener('click', () => wallExit());
 document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) requestAnimationFrame(fitDisplay); else if (!settings.wall.on) closeDisplay(); });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && displayOpen && !settings.wall.on && !$('pin-dlg').open) closeDisplay(); });
 
-// ---- Full screen locked for a wall or masjid (Settings, Look, Full screen options): opens at start and stays, buttons hidden, a name at the top, an optional PIN to leave ----
+// ---- Full screen locked for a wall or masjid (Settings, Theme and clock, Full screen options): opens at start and stays, buttons hidden, a name at the top, an optional PIN to leave ----
 const wallName = () => settings.wall.name.trim() || (masjidTimes() ? nearMasjid().name : '');
 function wallApply() {
   root.dataset.wall = settings.wall.on ? 'on' : 'off'; // styles.css: the display without its buttons

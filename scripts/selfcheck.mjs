@@ -9,7 +9,7 @@ import { nameFrom, handle as placeHandle, NOMINATIM } from '../functions/api/pla
 import { HISN, HISN_CATS } from '../hisn.js';
 import { normalizeItem, normalizeChapter, check, parseLoose, repairJson, parseChapterJson } from './fetch-hisn.mjs';
 import { fetchWeather, weatherHtml } from '../weather.js';
-import { cleanSilence, silenceWindows, parseAddress, addressOf, MASJIDS, NEAR_MILES, NEAR_KM, nearestMasjid, wallMs, safeToReload, PRAYERS, cardWindow, fridayRows, outlook, dayName, parseHM, iqamaAt, fmt, fmtSpan, nextEvent, km, alertsBetween, alertMoments, cleanStep, weatherKind, dayKind, uvLevel, aqiLevel, compass, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, cleanKhutbahTimes, pastKeys, prevEventAt, progressOf, bellState } from '../logic.js';
+import { cleanSilence, silenceWindows, parseAddress, addressOf, MASJIDS, NEAR_MILES, NEAR_KM, nearestMasjid, wallMs, safeToReload, PRAYERS, cardWindow, fridayRows, outlook, dayName, parseHM, iqamaAt, fmt, fmtSpan, nextEvent, km, alertsBetween, alertMoments, cleanStep, weatherKind, dayKind, uvLevel, aqiLevel, compass, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, cleanKhutbahTimes, pastKeys, prevEventAt, progressOf, bellState, hasSky } from '../logic.js';
 
 // Page parser, against markup shaped like iscj.org's prayer times block
 const page = `<nav>Fajr Institute</nav><style>.x{}</style><div><span>Fajr</span><b>5:12 AM</b><i>Iqama</i> 5:45</div>
@@ -618,6 +618,8 @@ assert.equal(pickSet(600, day.map(r => ({ ...r, iqama: null })), 399, 'Tue').key
   assert.deepEqual(items, [{ ar: 'a', tr: '', en: 'b[1]', n: 3 }]);
   assert.throws(() => parseChapterJson('{"no list here": 5'), 'a file with no list still fails');
 }
+// the weather sky belongs to Classic ('paper') and Rounded only
+assert.deepEqual(['paper', 'rounded', 'eink', 'hand', 'contrast'].filter(hasSky), ['paper', 'rounded']);
 console.log('selfcheck ok');
 
 // Friday: Dhuhr shows as Jumu'ah only when khutbah times are known, and counts down to the first khutbah
