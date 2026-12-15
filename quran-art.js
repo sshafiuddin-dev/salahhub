@@ -71,7 +71,7 @@ export function starArt({ n, reciter, title, makki, cover = false }) {
 }
 
 // The watercolours for Now playing and the lock screen: the Kaaba for a Makki surah, Masjid an-Nabawi for a Madani one
-// (painted for the app by scripts/art/paint.py). The label and the two shades (behind the buttons and the timeline) are
+// (generated with Google Stitch for the app). The label and the two shades (behind the buttons and the timeline) are
 // part of it; E-ink and High contrast show the star card in its place (styles.css).
 export const paintingOf = (n, makki) => (isMakki(n, makki) ? 'art/kaaba.webp' : 'art/nabawi.webp');
 export function paintedArt({ n, makki }) {

@@ -59,8 +59,9 @@ IqamaHub shows the same list under Settings, About.
 
 ## Artwork
 
-- The watercolours of the Kaaba and Masjid an-Nabawi in `art/` and the reciter and surah cards (`quran-art.js`) were drawn
-  for IqamaHub (`scripts/art/paint.py`); no outside artwork is used.
+- The watercolours of the Kaaba and Masjid an-Nabawi in `art/` were generated for IqamaHub with
+  [Google Stitch](https://stitch.withgoogle.com/), an AI design tool.
+- The reciter and surah cards (`quran-art.js`) were drawn for IqamaHub.
 
 ## Libraries and fonts
 
