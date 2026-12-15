@@ -13,7 +13,7 @@ const RAIN_DAY = [215, 225, 235], RAIN_NIGHT = [165, 180, 205];
 const root = document.documentElement;
 const AMT = () => scene?.amount ?? 1; // Settings › Display › Amount: Less .4 to Lots 2.2 times what really falls
 
-let cv = null, ctx = null, W = 0, H = 0, BAND = 0, AREA = 1, scene = null, last = 0, T = 0;
+let cv = null, ctx = null, dcv = null, dctx = null, GA = 1, W = 0, H = 0, BAND = 0, AREA = 1, scene = null, last = 0, T = 0;
 let drops = [], flakes = [], hail = [];
 const L = { next: 5, t: 99, pulses: [], lines: null };
 let flakeSpr = null;
@@ -28,8 +28,12 @@ function sprite() {
 export function fxMount(box) {
   if (!cv) { cv = document.createElement('canvas'); cv.className = 'sky-real sky-fx'; cv.setAttribute('aria-hidden', 'true'); ctx = cv.getContext('2d'); flakeSpr = sprite(); }
   if (cv.parentElement !== box) box.append(cv);
+  if (!dcv) { dcv = document.createElement('canvas'); dcv.className = 'sky-drops'; dcv.setAttribute('aria-hidden', 'true'); dctx = dcv.getContext('2d'); }
+  fxHost(box.parentElement || document.body);
 }
-export function fxUnmount() { cv?.remove(); last = 0; }
+// The drops run on a canvas in front of the page (pointer-events none), in the same host as the sky: the page, the full screen view or the preview.
+export function fxHost(h) { if (dcv && dcv.parentElement !== h) h.append(dcv); }
+export function fxUnmount() { cv?.remove(); dcv?.remove(); last = 0; }
 export const fxMounted = () => !!cv?.parentElement;
 
 // The glow sky.js adds to the clouds while lightning flickers: 0 to about .45.
@@ -46,6 +50,8 @@ function fit() {
   W = w; H = h; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   BAND = Math.min(H * .66, 460) + 40; // below this the sky is masked away, so nothing needs to fall further
   AREA = clamp(W * BAND / (1280 * 500), .3, 1.8);
+  dcv.width = cv.width; dcv.height = cv.height; dctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  GA = clamp(W * H / (700 * 500), .9, 2.4); // the drops cover the whole screen, so their count follows its size
   drops = []; flakes = []; hail = []; glassOn = false; // the pane starts again at the new size
   return true;
 }
@@ -179,40 +185,40 @@ function crystalSprite() {
 const wet = () => clamp(((scene.rain || 0) + (scene.hail || 0) * .5) * AMT(), 0, 2.2); // what makes running drops
 const fogW = () => clamp(scene.fog || 0, 0, 1);
 function addStatic(x, y, r) { gStatic.push({ x, y, r }); gctx.drawImage(dropSpr, x - r, y - r, r * 2, r * 2); }
-const bead = () => (.7 + rnd() * rnd() * 3) * GS;
+const bead = () => (1 + rnd() * rnd() * 3.5) * GS;
 function newDrop(y) { return { x: rnd() * W, y, r: (2.5 + rnd() * rnd() * 7) * GS, vy: 0, slide: false, seed: rnd() * 99, trail: 0 }; }
 function glassReset() {
   if (!glassC) { glassC = document.createElement('canvas'); gctx = glassC.getContext('2d'); dropSpr = dropSprite(); crystSpr = crystalSprite(); }
   const dpr = cv.width / W; glassC.width = cv.width; glassC.height = cv.height; gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  GS = clamp(Math.min(W, H) / 480, .8, 2); gStatic = []; gDrops = []; gSnow = []; gHits = [];
+  GS = clamp(Math.min(W, H) / 480, 1, 2); gStatic = []; gDrops = []; gSnow = []; gHits = [];
   const a = wet(), fg = fogW(), sn = (scene.snow || 0) * AMT();
-  for (let i = 0, n = (a * 1500 + fg * 700) * AREA; i < n; i++) addStatic(rnd() * W, rnd() * BAND, fg && !a ? bead() * .55 : bead());
-  if (a > 0) for (let i = 0, n = Math.round(12 + a * 40); i < n; i++) gDrops.push(newDrop(rnd() * BAND));
-  for (let i = 0, n = sn * 120 * AREA; i < n; i++) gSnow.push(newFlake(rnd()));
+  for (let i = 0, n = (a * 1500 + fg * 700) * GA; i < n; i++) addStatic(rnd() * W, rnd() * H, fg && !a ? bead() * .55 : bead());
+  if (a > 0) for (let i = 0, n = Math.round(12 + a * 40); i < n; i++) gDrops.push(newDrop(rnd() * H));
+  for (let i = 0, n = sn * 120 * GA; i < n; i++) gSnow.push(newFlake(rnd()));
 }
-function newFlake(age = 0) { const life = 8 + rnd() * 14; return { x: rnd() * W, y: rnd() * BAND, r: (3 + rnd() * rnd() * 7) * GS, rot: rnd() * TAU, t: age * life * .6, life }; }
+function newFlake(age = 0) { const life = 8 + rnd() * 14; return { x: rnd() * W, y: rnd() * H, r: (3 + rnd() * rnd() * 7) * GS, rot: rnd() * TAU, t: age * life * .6, life }; }
 function glassMove(dt) {
   const a = wet(), fg = fogW(), sn = (scene.snow || 0) * AMT(), hl = (scene.hail || 0) * AMT();
-  const maxS = Math.min(4200, (a * 2400 + fg * 900 + sn * 500) * AREA);
-  let add = (a * 650 + fg * 40) * dt * AREA; // new beads land (or condense) all the time
-  while (add > 0 && gStatic.length < maxS) { if (rnd() < add) addStatic(rnd() * W, rnd() * BAND, fg && !a ? bead() * .55 : bead()); add--; }
+  const maxS = Math.min(4200, (a * 2400 + fg * 900 + sn * 500) * GA);
+  let add = (a * 650 + fg * 40) * dt * GA; // new beads land (or condense) all the time
+  while (add > 0 && gStatic.length < maxS) { if (rnd() < add) addStatic(rnd() * W, rnd() * H, fg && !a ? bead() * .55 : bead()); add--; }
   // a dry spell: what is on the glass slowly dries away
   if (a < .02 && fg < .02 && sn < .02 && gStatic.length) {
     gctx.globalCompositeOperation = 'destination-out'; gctx.fillStyle = `rgba(0,0,0,${Math.min(1, dt * .04)})`; gctx.fillRect(0, 0, W, H);
     gctx.globalCompositeOperation = 'source-over'; if (rnd() < dt * .04 * 3) gStatic.length = Math.floor(gStatic.length * .9);
   }
   // snow: crystals land, stay a while, then melt into a droplet
-  if (gSnow.length < sn * 260 * AREA && rnd() < sn * 16 * dt * AREA) gSnow.push(newFlake());
+  if (gSnow.length < sn * 260 * GA && rnd() < sn * 16 * dt * GA) gSnow.push(newFlake());
   for (let i = gSnow.length - 1; i >= 0; i--) { const f = gSnow[i]; f.t += dt; if (f.t > f.life) { addStatic(f.x, f.y + f.r * .3, f.r * .38); gSnow.splice(i, 1); } }
   // hail: a pellet strikes, bounces off the glass and leaves a small drop where it hit
-  if (hl > 0) for (let n = hl * 12 * dt * AREA; n > 0; n--) if (rnd() < n) gHits.push({ x: rnd() * W, y: rnd() * BAND, x0: 0, y0: 0, vx: (rnd() - .5) * 60, vy: -70 - rnd() * 60, t: 0, r: (1.4 + rnd() * 1.6) * GS, hit: false });
+  if (hl > 0) for (let n = hl * 12 * dt * GA; n > 0; n--) if (rnd() < n) gHits.push({ x: rnd() * W, y: rnd() * H, x0: 0, y0: 0, vx: (rnd() - .5) * 60, vy: -70 - rnd() * 60, t: 0, r: (1.4 + rnd() * 1.6) * GS, hit: false });
   for (let i = gHits.length - 1; i >= 0; i--) {
     const h = gHits[i]; h.t += dt;
     if (!h.hit) { h.hit = true; addStatic(h.x, h.y, h.r * .8); h.x0 = h.x; h.y0 = h.y; }
     h.x += h.vx * dt; h.y += h.vy * dt; h.vy += 520 * dt;
     if (h.t > .45) gHits.splice(i, 1);
   }
-  if (a > .02 && gDrops.length < 16 + a * 50 && rnd() < a * 22 * dt) gDrops.push(newDrop(rnd() * BAND * .9));
+  if (a > .02 && gDrops.length < 16 + a * 50 && rnd() < a * 22 * dt) gDrops.push(newDrop(rnd() * H * .9));
   gctx.globalCompositeOperation = 'destination-out';
   for (let i = gDrops.length - 1; i >= 0; i--) {
     const d = gDrops[i]; if (!d) continue;
@@ -230,38 +236,27 @@ function glassMove(dt) {
       const o = gDrops[j];
       if (o !== d && Math.hypot(o.x - d.x, o.y - d.y) < d.r + o.r * .7) { d.r = Math.sqrt(d.r * d.r + o.r * o.r); gDrops.splice(j, 1); if (j < i) i--; }
     }
-    if (d.y - d.r > BAND) gDrops.splice(gDrops.indexOf(d), 1);
+    if (d.y - d.r > H) gDrops.splice(gDrops.indexOf(d), 1);
   }
   gctx.globalCompositeOperation = 'source-over';
   // the count of beads, which caps new ones: the running drops' wiped paths are taken off twice a second
   prune += dt;
   if (prune > .5) { prune = 0; const sl = gDrops.filter(d => d.slide); if (sl.length) gStatic = gStatic.filter(s => !sl.some(d => Math.abs(s.x - d.x) < d.r && Math.abs(s.y - d.y) < d.r * 6)); }
 }
-function drawGlass(src, darkLook, k) {
-  const fg = fogW();
-  // a little mist on the pane, more in fog, heavier towards the bottom where it gathers
-  const g = ctx.createLinearGradient(0, 0, 0, BAND), c = darkLook ? '40,46,58' : '225,230,236';
-  g.addColorStop(0, `rgba(${c},${.12 + fg * .22})`); g.addColorStop(1, `rgba(${c},${.12 + fg * .4})`);
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, BAND);
-  // clean glass still shows it is there: one faint slanting sheen
-  const sh = ctx.createLinearGradient(W * .15, 0, W * .55, BAND); sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(.5, `rgba(255,255,255,${darkLook ? .03 : .07})`); sh.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = sh; ctx.fillRect(0, 0, W, BAND);
-  ctx.globalAlpha = k; ctx.drawImage(glassC, 0, 0, W, H);
-  const s = src.width / W, sw = src.width, sh2 = src.height;
+function drawGlass(darkLook, k) {
+  // in front of the page, so only see-through marks: no mist, no sheen, and the big drops do not copy the sky inside them (that would hide the text under them)
+  dctx.clearRect(0, 0, W, H); dctx.globalAlpha = k; dctx.drawImage(glassC, 0, 0, W, H);
   for (const d of gDrops) {
-    const rx = d.r * (d.slide ? .82 : .95), ry = d.r * (d.slide ? 1.12 : 1), R = d.r * 7;
-    const ss = Math.min(2 * R * s, sw, sh2), sx = clamp((d.x - R) * s, 0, sw - ss), sy = clamp((d.y - R) * s, 0, sh2 - ss);
-    ctx.save(); ctx.beginPath(); ctx.ellipse(d.x, d.y, rx, ry, 0, 0, TAU); ctx.clip(); ctx.translate(d.x, d.y); ctx.scale(-1, -1);
-    ctx.drawImage(src, sx, sy, ss, ss, -rx, -ry, rx * 2, ry * 2); ctx.restore();
-    ctx.drawImage(dropSpr, d.x - rx, d.y - ry, rx * 2, ry * 2);
+    const rx = d.r * (d.slide ? .82 : .95), ry = d.r * (d.slide ? 1.12 : 1);
+    dctx.drawImage(dropSpr, d.x - rx, d.y - ry, rx * 2, ry * 2);
   }
   const night = darkLook ? .6 : 1;
   for (const f of gSnow) { // a crystal grows in as it lands, then melts: it shrinks and clears before it turns to water
     const u = f.t / f.life, a = Math.min(1, f.t / .35) * (u > .7 ? 1 - (u - .7) / .3 : 1), r = f.r * (u > .7 ? 1 - (u - .7) * 1.4 : 1);
-    ctx.globalAlpha = a * .9 * k * night; ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot); ctx.drawImage(crystSpr, -r, -r, r * 2, r * 2); ctx.restore();
+    dctx.globalAlpha = a * .9 * k * night; dctx.save(); dctx.translate(f.x, f.y); dctx.rotate(f.rot); dctx.drawImage(crystSpr, -r, -r, r * 2, r * 2); dctx.restore();
   }
-  for (const h of gHits) { ctx.globalAlpha = (1 - h.t / .45) * k * night; ctx.drawImage(flakeSpr, h.x - h.r * 1.6, h.y - h.r * 1.6, h.r * 3.2, h.r * 3.2); }
-  ctx.globalAlpha = 1;
+  for (const h of gHits) { dctx.globalAlpha = (1 - h.t / .45) * k * night; dctx.drawImage(flakeSpr, h.x - h.r * 1.6, h.y - h.r * 1.6, h.r * 3.2, h.r * 3.2); }
+  dctx.globalAlpha = 1;
 }
 
 // sky.js, once a frame. still: one frame, nothing moves (Movement off, or the device asks for less motion).
@@ -315,5 +310,5 @@ export function fxFrame(now, p, still, darkLook, src) {
   if (drops.length) drawRain(flicker, k, col, glassOn);
   if (hail.length) drawHail(flicker, k);
   if (flakes.length) drawSnow(flicker, k);
-  if (glassOn) drawGlass(src, darkLook, k);
+  if (glassOn) drawGlass(darkLook, k); else if (dcv.width) dctx.clearRect(0, 0, W, H);
 }

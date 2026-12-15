@@ -26,6 +26,7 @@ function ensureBox() {
 export function mountSky(host) {
   ensureBox();
   if (box.parentElement !== host) host.prepend(box);
+  fx?.fxHost(host); // the drops in front move with it
 }
 
 // ---- the device's speed: measured once a week in the realistic sky; a slow device keeps the printed one ----
