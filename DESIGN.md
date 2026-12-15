@@ -206,3 +206,5 @@ panels that hold times stay nearly solid. Light at Bright and Soft, navy at Dim,
 keeps the app's own fonts. Without blur support, or with reduced transparency asked for, the same surfaces are solid.
 
 Rounded Home (tablet/desktop): the clock and countdown row is `minmax(min-content, 1fr)`, so it never runs into the prayer cards; app.js fitBoard also watches the whole board and zooms the cards down when the page would overflow (Firefox did not zoom on the row alone).
+
+Liquid Glass (single sheet): Home is one frosted sheet (`#clock .sh`, the only blur besides the bars) holding see-through cards (clock, five prayer cards, phone rows) with no lines between rows; the countdown and next prayer are a green (light) or teal (Dim) gradient. Light by day (sage), dark at Dim; Darkest stays amber on black with no glass. Colours live in the --lg-* tokens in look.css, fixed rgb() so the Fire 7's Chrome 108 reads them. Choosing the theme switches the Weather background from Realistic sky to Off (the sky would cover the glow); Settings can bring it back. Reduced transparency or no blur support gives solid cards.
