@@ -1926,7 +1926,8 @@ function fitBoard(el) {
   const board = mid.parentElement, over = () => mid.scrollHeight - mid.clientHeight > 1 || board.scrollHeight - board.clientHeight > 1; // Rounded gives the cards their full height, so the board itself overflows instead
   let fit = +el.style.getPropertyValue('--fit') || 1;
   const set = (v) => { fit = Math.round(v * 100) / 100; el.style.setProperty('--fit', fit); };
-  if (over()) { while (over() && fit > 0.6) set(fit - 0.05); return; }
+  el.classList.remove('sh-grow'); // measured at the board's own height first
+  if (over()) { while (over() && fit > 0.6) set(fit - 0.05); el.classList.toggle('sh-grow', over()); return; } // still too tall at 60%: Rounded lets the sheet grow and the page scroll, so nothing spills out of it
   while (fit < 1) { set(fit + 0.05); if (over()) { set(fit - 0.05); return; } }
 }
 // The larger number on the board: Automatic is the countdown on smaller screens (phones, 7-inch tablets: under 1280
@@ -2277,12 +2278,16 @@ function fitDisplay() {
   el.style.zoom = 1;
   const r = el.getBoundingClientRect();
   if (!r.width || !r.height) return;
-  let z = Math.max(0.5, Math.min(3, 0.96 * Math.min(box.clientWidth / r.width, box.clientHeight / r.height)));
+  let z = Math.max(0.35, Math.min(3, 0.96 * Math.min(box.clientWidth / r.width, box.clientHeight / r.height)));
   el.style.zoom = z.toFixed(3);
   // second pass: some clocks (text sized in vw) do not scale exactly with zoom
   const after = el.getBoundingClientRect(), over = Math.max(after.width / box.clientWidth, after.height / box.clientHeight);
-  if (over > 1) el.style.zoom = Math.max(0.5, z / over * 0.97).toFixed(3);
+  if (over > 1) el.style.zoom = Math.max(0.35, z / over * 0.97).toFixed(3);
+  // the box is the judge: shrink until nothing is cut off (rows that grow with their text, a late font)
+  for (let k = +el.style.zoom; (box.scrollHeight - box.clientHeight > 1 || box.scrollWidth - box.clientWidth > 1) && k > 0.35;) el.style.zoom = (k *= 0.96).toFixed(3);
 }
+// The dua comes and goes under the board, which changes the room: fit again at once, not at the next 10 s check
+if (window.ResizeObserver) new ResizeObserver(() => { if (displayOpen && !timesLayout()) fitDisplay(); }).observe($('dx-main'));
 let cursorTimer = 0;
 function wakeCursor() {
   $('display').classList.remove('idle');
