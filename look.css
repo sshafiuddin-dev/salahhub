@@ -175,6 +175,15 @@ body { font-feature-settings: "kern", "liga"; }
 .sh .sh-n.ck-hl i { color: inherit; }
 :root .ck-hl.ck-blink { animation: ck-mark 1s infinite; opacity: 1; }
 @media (prefers-reduced-motion: reduce) { :root .ck-hl.ck-blink { animation: none; color: var(--alert-ink); } }
+/* Every look but E-ink: no box. The digits themselves are coloured from 15 minutes out and blink between that colour and the
+   normal one in the last 3, so they can always be read */
+:root { --alert-txt: var(--risk); }
+:root[data-theme="dark"] { --alert-txt: #FFC83D; }
+:root[data-dim="3"] { --alert-txt: #C99A2E; }
+@keyframes ck-txt { 0%, 49% { color: var(--alert-txt); } 50%, 100% { color: inherit; } }
+:root:not([data-palette="eink"]) .ck-hl { background: none; padding: 0; margin: 0; border-radius: 0; color: var(--alert-txt); }
+:root:not([data-palette="eink"]) .ck-hl.ck-blink { animation: ck-txt 1s infinite; }
+@media (prefers-reduced-motion: reduce) { :root:not([data-palette="eink"]) .ck-hl.ck-blink { animation: none; } }
 /* E-ink: the last 15 minutes are an ink label (paper-coloured numbers on ink) that stays still; at night a ruled box, so no
    block of light appears */
 :root[data-palette="eink"] { --alert: var(--ink); --alert-ink: var(--paper); }
@@ -621,6 +630,11 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 :root[data-palette="rounded"][data-dim="3"] .sh-next { --clear: #E6B05A; }
 :root[data-palette="rounded"] .sh-next :is(.sh-nm, .sh-nar, .sh-kind, .sh-n, .sh-at, .sh-at b, .sh-wxat, .sh-wxat b, .sh-rm, i) { color: var(--ink); }
 :root[data-palette="rounded"] .sh-next :is(.sh-nm, .sh-nar) { color: var(--clear); }
+/* the countdown on the solid card: yellow digits (units too) so they stand out from the cream text around them */
+:root[data-palette="rounded"] .sh-next { --alert-txt: #FFD84D; }
+:root[data-palette="rounded"][data-dim="3"] .sh-next { --alert-txt: #E6B05A; }
+:root[data-palette="rounded"] .sh-next .sh-n.ck-hl { color: var(--alert-txt); }
+:root[data-palette="rounded"] .sh-next .sh-n.ck-hl i { color: inherit; } /* the units follow the digits, blink included */
 :root[data-palette="rounded"] .sh-next .sh-say { top: .75rem; inset-inline-end: .75rem; background: var(--hero-ink); border-color: var(--hero-ink); color: var(--hero); }
 /* On tablets and TVs: the clock and countdown cards, then one card per prayer, over a floating tab bar */
 @media (min-width: 48.01rem) {
@@ -683,7 +697,11 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   :root[data-palette="rounded"] .dockbar { background: var(--surface); }
   :root[data-palette="rounded"] .dockbar > a, :root[data-palette="rounded"] .dockbar > details.more { border-radius: 1rem; }
   :root[data-palette="rounded"] .dockbar > a::after { display: none; } /* the tinted block marks the open tab, not daisyUI's underline */
-  :root[data-palette="rounded"] .dockbar > a.d-dock-active { background: var(--tint-on); }
+  /* the open tab: a pill drawn behind it, inset so it never reaches the bar's ends (Liquid Glass: a clear glass lens) */
+  :root[data-palette="rounded"] .dockbar > a { position: relative; isolation: isolate; }
+  :root[data-palette="rounded"] .dockbar > a.d-dock-active { background: none; }
+  :root[data-palette="rounded"] .dockbar > a.d-dock-active::before { content: ''; position: absolute; inset: .45rem .25rem; border-radius: 99px; background: var(--tint-on); z-index: -1; }
+  :root[data-liquid="on"] .dockbar > a.d-dock-active::before { background: rgba(255, 255, 255, .18); box-shadow: inset 0 1px 0 var(--lg-hi), inset 0 0 0 1px var(--lg-cardrim); }
 }
 @supports not (color: color-mix(in srgb, red, blue)) { :root[data-palette="rounded"] .sh-next { --line: var(--muted); } }
 /* Settings, Adhkar and Quran: grouped cards, and the chosen tab filled with the accent (ink at Darkest) */
