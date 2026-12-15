@@ -2,5 +2,6 @@
 // Apply the saved theme and clock style before first paint
 // The look and the last brightness level shown; app.js works out the right level once the prayer times are known
 try { var s = JSON.parse(localStorage.getItem('iqama-settings') || '{}'), d = document.documentElement, dim = +localStorage.getItem('iqama-dim') || 0;
-  d.dataset.palette = s.look || (s.palette === 'contrast' ? 'contrast' : 'paper'); d.dataset.clock = s.clock || 'board';
-  d.dataset.dim = String(dim); d.dataset.theme = dim === 3 || (dim === 2 && d.dataset.palette === 'contrast') ? 'dark' : 'light'; } catch (e) {}
+  const look = s.look || (s.palette === 'contrast' ? 'contrast' : 'paper');
+  d.dataset.palette = look === 'liquid' ? 'rounded' : look; d.dataset.liquid = look === 'liquid' ? 'on' : 'off'; d.dataset.clock = s.clock || 'board';
+  d.dataset.dim = String(dim); d.dataset.theme = dim === 3 || (dim === 2 && (look === 'contrast' || look === 'liquid')) ? 'dark' : 'light'; } catch (e) {}
