@@ -697,3 +697,38 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   :root[data-palette="rounded"] .app .topbar-actions .tb-btn[data-short] { min-width: 2.75rem; padding-inline: .125rem; font-size: .6875rem; }
   :root[data-palette="rounded"] #tab-title { font-size: 1.375rem; }
 }
+/* Month, Weather, Qibla, Ramadan and the pop-ups on phones: the same cards */
+@media (max-width: 48rem) {
+  :root[data-palette="rounded"] :is(.month-scroll, .wx-now, #tab-weather .wx-grid > div, #tab-weather .table-scroll, .wx-days, .wx-more, .qb-ring, .rt-tonight, .rt-table) { background: var(--surface); border: 1px solid var(--line); border-radius: var(--card-r); }
+  /* Month */
+  :root[data-palette="rounded"] .month-scroll { padding-inline: .375rem; }
+  :root[data-palette="rounded"] #month thead th { background: var(--surface); }
+  :root[data-palette="rounded"] #month tr.today { background: var(--tint-on); }
+  /* Weather */
+  :root[data-palette="rounded"] .wx-now { padding: 1rem; }
+  :root[data-palette="rounded"] #tab-weather .wx-grid { grid-template-columns: 1fr 1fr; gap: .5rem; border-top: 0; }
+  :root[data-palette="rounded"] #tab-weather .wx-grid > div { border-radius: 1.25rem; padding: .625rem .875rem; }
+  :root[data-palette="rounded"] #tab-weather .table-scroll { padding-inline: .375rem; }
+  :root[data-palette="rounded"] .wx-hours ol { gap: .375rem; border: 0; }
+  :root[data-palette="rounded"] .wx-hours li { background: var(--surface); border: 1px solid var(--line); border-radius: 1.25rem; }
+  :root[data-palette="rounded"] .wx-hours li.has-prayer { background: var(--tint-on); border-color: var(--sel); box-shadow: none; }
+  :root[data-palette="rounded"] .wx-days { gap: 0; overflow: clip; }
+  :root[data-palette="rounded"] .wx-days li { background: none; border: 0; border-radius: 0; border-top: 1px solid var(--line); padding-inline: .875rem; }
+  :root[data-palette="rounded"] .wx-days li:first-child { border-top: 0; background: var(--tint-on); }
+  :root[data-palette="rounded"] .wx-more { padding: .25rem 1rem; }
+  /* Qibla: the ring in a card, one full-width button */
+  :root[data-palette="rounded"] .qb-ring { padding: .75rem; }
+  :root[data-palette="rounded"] #qb-live:not([hidden]) { width: 100%; height: 3.25rem; background: var(--hero); border-color: var(--hero); color: var(--hero-ink); }
+  :root[data-palette="rounded"][data-dim="3"] #qb-live:not([hidden]) { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  /* Ramadan */
+  :root[data-palette="rounded"] :is(.rt-tonight, .rt-table) { padding: .875rem; }
+  /* Pop-ups: larger corners, the main button in the accent */
+  :root[data-palette="rounded"] dialog.fb { border-radius: var(--card-r); }
+  :root[data-palette="rounded"] dialog .d-btn-primary:not([data-short]), :root[data-palette="rounded"] dialog .act-main { background: var(--hero); border-color: var(--hero); color: var(--hero-ink); }
+  :root[data-palette="rounded"][data-dim="3"] dialog .d-btn-primary:not([data-short]), :root[data-palette="rounded"][data-dim="3"] dialog .act-main { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+}
+@media (max-width: 23rem) {
+  :root[data-palette="rounded"] .month-scroll { padding-inline: 0; }
+  :root[data-palette="rounded"] .wx-days li { padding-inline: .5rem; gap: .3rem; grid-template-columns: 3rem 1.4rem minmax(0, 1fr) auto 2.25rem; font-size: .875rem; }
+  :root[data-palette="rounded"] #tab-weather .table-scroll { padding-inline: 0; }
+}

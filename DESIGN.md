@@ -20,7 +20,8 @@ Never mix them up: no rounded cards around timetable rows, no square or underlin
 but draws panels as soft cards (`--card-r` 1.5rem). On phones Home follows the Stitch screens: clock and weather card, a
 solid countdown card (`--hero`, dark at Darkest), the day as one row per prayer (`.sh-rows`, always open), the dua
 (`--tint-dua`), and a flat bottom bar. The open tab is tinted `--tint-on`. Settings, Adhkar and Quran group into
-cards, their chosen tabs filled `--hero` (ink at Darkest), and an open dua keeps Listen and its counter pinned. The tints are fixed colours at each brightness level
+cards, their chosen tabs filled `--hero` (ink at Darkest), and an open dua keeps Listen and its counter pinned. Month, Weather, Qibla,
+Ramadan and the pop-ups use the same cards; the main button in a pop-up and Live compass are filled `--hero`. The tints are fixed colours at each brightness level
 (no `color-mix()`, no blur) so the old Fire 7 shows them. Every rule is scoped to `data-palette="rounded"`: the other
 themes must not change.
 
