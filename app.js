@@ -1,7 +1,7 @@
 import { dayRows } from './daytimes.js';
 import { CalculationMethods } from './lib/CalculationMethods.js';
 import { tidy, rowsWeather, parseAddress, addressOf, SETTINGS_SUBS, MASJIDS, NEAR_MILES, nearestMasjid, bellState, pastKeys, cleanKhutbahTimes, khutbahsBefore, wallMs, safeToReload, cleanSilence, silenceWindows, PRAYERS, NAMES, DIM_NAMES, isNight, dimLevel, hijri, hijriNow, hijriParts, ramadan, ramadanSeason, ramadanText, fastNext, shawwalDay, eidNext, cleanTune, parseHM, iqamaAt, fmt, nextEvent, fridayRows, km, alertsBetween, alertMoments, cleanStep, cardWindow, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, WEATHER_WORDS, progressOf, prevEventAt, countDay, hasSky } from './logic.js';
-import { skyTop, updateSky, mountSky, redrawSky } from './sky.js';
+import { skyTop, updateSky, mountSky, redrawSky, skyWhy } from './sky.js';
 import { CLOCKS, renderClock, renderTimes, AR, AR_JUM } from './clocks.js';
 import { animate, swap, fade, rows, lift, turn } from './motion.js';
 import { bubble, stepper, searchBox, crumbs, sheet, onSwipe, slideIn } from './controls.js';
@@ -604,6 +604,7 @@ function tick() {
   const tried = wxTry && previewing() ? skyParams({ kind: wxTry }, { now: nowMin, sunrise: day.sunrise, maghrib: day.rows[3].adhan }, parseInt(today.hijri, 10) || 15) : sky;
   if (previewing()) $('wx-preview-say').textContent = settings.wxSky === 'off' ? 'Off' : wxTry ? `Preview: ${wxTry}` : 'Today';
   updateSky({ ...tried, glass: settings.wxGlass, amount: WX_AMOUNTS[settings.wxAmount] }, skyBack(dim), skyOk && root.dataset.black !== '1', root.dataset.theme === 'dark'); // nothing is drawn under the black cover
+  { const why = skyWhy(), n = $('wxback-note'); if (n.dataset.why !== why) { n.dataset.why = why; n.textContent = 'Today’s real weather, behind the Home screen.' + (why ? ' ' + why : ''); } } // so a missing sky says why
   wxScene = { ...sky, glass: settings.wxGlass }; wxFeed(); // the weather sound follows the same weather, whatever is drawn
 
   // Alerts: only for moments crossed while the page is open

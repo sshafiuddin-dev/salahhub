@@ -264,6 +264,18 @@ function refresh() {
 }
 calm.addEventListener?.('change', refresh);
 
+// Why the sky is or is not on, in words, for Settings (Weather background): the answer when it does not show where it should.
+export function skyWhy() {
+  if (want === 'off') return '';
+  if (!allowed) return 'This theme or brightness has no sky.';
+  if (mode === 'real') return 'The realistic sky is running.';
+  if (want !== 'real' && want !== 'real-still') return '';
+  if (real.failed) return 'The realistic sky cannot start: this device’s browser has no WebGL, or its graphics did not accept it.';
+  if (tier() === 'print') return 'The realistic sky is paused: this device looked slow, so the printed sky is used for a week.';
+  if (calm.matches) return 'This device asks for less motion, so the sky is a still picture.';
+  if (scene && scene.night !== dark) return 'The sky’s day or night does not match the page’s look, so it falls back.';
+  return `The sky is in “${mode}” mode.`;
+}
 // app.js, once a tick: the scene from skyParams(), the setting, and the page's state.
 export function updateSky(p, setting, ok, isDark) {
   if (root.dataset.sky !== p.kind) root.dataset.sky = p.kind;
