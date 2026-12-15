@@ -16,6 +16,12 @@ and moves.
 
 Never mix them up: no rounded cards around timetable rows, no square or underlined controls.
 
+**Exception: the Rounded theme** (`data-palette="rounded"`, saved as `look: 'rounded'`). It keeps Classic's colours and fonts
+but draws panels as soft cards (`--card-r` 1.75rem): on phones the countdown (`--tint-next`), the dua (`--tint-dua`) and a
+floating bottom bar; everywhere the open tab is a `--tint-on` pill. The tints are fixed colours at each brightness level
+(no `color-mix()`, no blur) so the old Fire 7 shows them. Every rule is scoped to `data-palette="rounded"`: the other
+themes must not change.
+
 ## The mark
 
 The app's mark is the **countdown ring**: a small mihrab arch inside a ring that fills green toward the next prayer
@@ -38,7 +44,7 @@ The app's mark is the **countdown ring**: a small mihrab arch inside a ring that
 
 ## Colour
 
-All colours live in `look.css`, per look (Printed, Handwritten, High contrast, E-ink) and per brightness level
+All colours live in `look.css`, per theme (Classic, Handwritten, High contrast, E-ink; Rounded takes Classic's colours plus its own card tints) and per brightness level
 (Bright, Soft, Dim, Darkest). Never write a new hex colour anywhere else; use the tokens.
 
 | Token | Use |
@@ -48,7 +54,7 @@ All colours live in `look.css`, per look (Printed, Handwritten, High contrast, E
 | `--ink` | text, chosen tab or pill, primary button |
 | `--muted` | secondary text, unticked boxes, off switches |
 | `--line` | borders and rules |
-| `--clear` | the look's accent (red ink in Printed): the next prayer, the player's progress, links |
+| `--clear` | the look's accent (red ink in Classic): the next prayer, the player's progress, links |
 | `--risk` | warnings and errors |
 | `--on` | anything switched on: switch track, tick box, radio dot, slider fill, stepper focus. Green (`#1B6B52`) by day, the soft accent at night (no glow), ink in E-ink and High contrast |
 
@@ -184,7 +190,7 @@ Settings and its page in the guide (`scripts/guide/chapters`, then `node scripts
 - [ ] Controls are rounded, the sheet stays printed
 - [ ] 44px targets, visible focus, labelled for screen readers
 - [ ] Every new control reachable with the arrow keys alone (TV remote), and a new window opens with the focus inside it
-- [ ] Checked by day and at Darkest, in the Printed and E-ink looks, at phone (390px) and Fire 7 (1024×648) sizes
+- [ ] Checked by day and at Darkest, in the Classic, E-ink and Rounded themes, at phone (390px) and Fire 7 (1024×648) sizes
 - [ ] Reduce motion: nothing moves; E-ink: nothing animates
 - [ ] `node scripts/selfcheck.mjs` passes; `sw.js` cache name raised; a new file added to `SHELL` and `WATCHED`
 - [ ] Settings notes and the guide match what is on screen

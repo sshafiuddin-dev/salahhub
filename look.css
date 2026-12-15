@@ -19,13 +19,13 @@
   --rule-w: 1px;
 }
 
-/* Printed timetable: warm paper, ink, one red */
-:root, :root[data-palette="paper"] {
+/* Classic (saved as paper): warm paper, ink, one red. Rounded uses the same colours; its shapes are at the end of this file */
+:root, :root[data-palette="paper"], :root[data-palette="rounded"] {
   --paper: #F3EDE1; --surface: #FBF8F1; --ink: #1C1914; --muted: #5F5647; --line: #CFC4AE; --clear: #A8321F; --risk: #9E1B1B;
 }
-:root[data-palette="paper"][data-dim="1"] { --paper: #D8CFBE; --surface: #E0D8C8; --ink: #29241C; --muted: #50483A; --line: #B3A68E; --clear: #8A2818; --risk: #7E1616; }
-:root[data-palette="paper"][data-dim="2"] { --paper: #B8A07A; --surface: #C0A983; --ink: #22190F; --muted: #45351F; --line: #9A845E; --clear: #6B1D10; --risk: #6B1D10; }
-:root[data-palette="paper"][data-dim="3"] { --paper: #000000; --surface: #0A0806; --ink: #A9803F; --muted: #90713F; /* 4.6:1 on black */ --line: #1E1810; --clear: #E6B05A; --risk: #C96A4E; color-scheme: dark; }
+:root[data-palette="paper"][data-dim="1"], :root[data-palette="rounded"][data-dim="1"] { --paper: #D8CFBE; --surface: #E0D8C8; --ink: #29241C; --muted: #50483A; --line: #B3A68E; --clear: #8A2818; --risk: #7E1616; }
+:root[data-palette="paper"][data-dim="2"], :root[data-palette="rounded"][data-dim="2"] { --paper: #B8A07A; --surface: #C0A983; --ink: #22190F; --muted: #45351F; --line: #9A845E; --clear: #6B1D10; --risk: #6B1D10; }
+:root[data-palette="paper"][data-dim="3"], :root[data-palette="rounded"][data-dim="3"] { --paper: #000000; --surface: #0A0806; --ink: #A9803F; --muted: #90713F; /* 4.6:1 on black */ --line: #1E1810; --clear: #E6B05A; --risk: #C96A4E; color-scheme: dark; }
 
 /* Handwritten: blue-black pen on a ruled sheet, red pen for what matters next */
 :root[data-palette="hand"] {
@@ -44,7 +44,7 @@
 :root[data-palette="eink"][data-dim="3"] { --paper: #000000; --surface: #000000; --ink: #9A9A9A; --muted: #767676; --line: #262626; --clear: #9A9A9A; --risk: #9A9A9A; color-scheme: dark; }
 /* Settings at Darkest: set-up work needs easier reading than the clock across the room. The same black page with brighter warm
    ink (no white, no blue), so the screen still gives off little light at night. Today and the other tabs stay as they are. */
-:root[data-palette="paper"][data-dim="3"][data-tab="settings"] { --ink: #D4A458; --muted: #B8924F; /* 9.3:1 and 7.3:1 on black */ }
+:root[data-palette="paper"][data-dim="3"][data-tab="settings"], :root[data-palette="rounded"][data-dim="3"][data-tab="settings"] { --ink: #D4A458; --muted: #B8924F; /* 9.3:1 and 7.3:1 on black */ }
 :root[data-palette="hand"][data-dim="3"][data-tab="settings"] { --ink: #CFC2A3; --muted: #ADA38B; }
 :root[data-palette="eink"][data-dim="3"][data-tab="settings"] { --ink: #C4C4C4; --muted: #A2A2A2; --clear: #C4C4C4; --risk: #C4C4C4; }
 
@@ -599,3 +599,27 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 /* Buttons a screen shows only at some sizes keep their own rule: the button display above must not unhide them */
 .d-btn.sh-tap { display: none; }
 @media (max-width: 48rem), (orientation: landscape) and (max-height: 42rem) { .d-btn.sh-tap { display: inline-flex; align-self: flex-start; justify-self: start; margin-top: .6rem; } }
+
+/* ---- Rounded: Classic's colours on soft cards, with the phone's bar floating. Fixed tints, not color-mix(), for the old Fire 7 ---- */
+:root[data-palette="rounded"] { --tint-next: #DDE7EE; --tint-dua: #DCEADF; --tint-on: #EBE1C8; --card-r: 1.75rem; }
+:root[data-palette="rounded"][data-dim="1"] { --tint-next: #C4CAC9; --tint-dua: #C4CCBC; --tint-on: #D1C4A9; }
+:root[data-palette="rounded"][data-dim="2"] { --tint-next: #B0A58B; --tint-dua: #AFA783; --tint-on: #B69E74; }
+:root[data-palette="rounded"][data-dim="3"] { --tint-next: #06080B; --tint-dua: #070A05; --tint-on: #100D07; --muted: #957642; }
+:root[data-palette="rounded"] .iq-ask, :root[data-palette="rounded"] .dk, :root[data-palette="rounded"] .al-card, :root[data-palette="rounded"] .al-card:first-child {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--card-r); padding-inline: 1.125rem; }
+:root[data-palette="rounded"] .al-grid { gap: .75rem; border-bottom: 0; }
+:root[data-palette="rounded"] .tabbar .d-menu a { border-radius: 99px; }
+:root[data-palette="rounded"] .tabbar .d-menu a.d-menu-active { background: var(--tint-on); box-shadow: none; }
+@media (max-width: 48rem) {
+  /* Home's countdown and dua sit on their own cards; opaque, so they need no paper halo over the sky */
+  :root[data-palette="rounded"] .sh-next, :root[data-palette="rounded"] .sh-dua { border: 0; border-radius: var(--card-r); padding: 1.125rem; text-shadow: none; }
+  :root[data-palette="rounded"] .sh-next { background: var(--tint-next); }
+  :root[data-palette="rounded"] .sh-dua, :root[data-palette="rounded"] #adhkar.dk { background: var(--tint-dua); }
+  :root[data-palette="rounded"] .sh-next:has(.sh-say) { padding-top: 4.25rem; } /* room for Read aloud above a long prayer name */
+  :root[data-palette="rounded"] .sh-next .sh-say { top: .75rem; inset-inline-end: .75rem; }
+  :root[data-palette="rounded"] .dockbar { width: auto; margin: 0 .5rem max(.5rem, env(safe-area-inset-bottom, 0px)); padding: .25rem; background: var(--surface);
+    border: 1px solid var(--line); border-radius: 99px; box-shadow: 0 6px 20px rgba(28, 25, 20, .14); }
+  :root[data-palette="rounded"] .dockbar > a, :root[data-palette="rounded"] .dockbar > details.more { min-width: 3.75rem; border-radius: 99px; }
+  :root[data-palette="rounded"] .dockbar > a::after { display: none; } /* the tinted pill marks the open tab, not daisyUI's underline */
+  :root[data-palette="rounded"] .dockbar > a.d-dock-active { background: var(--tint-on); }
+}
