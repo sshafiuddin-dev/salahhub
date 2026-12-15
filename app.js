@@ -554,7 +554,16 @@ function ramadanCtx() {
     play: (n) => quran.playSurah(n), share,
   };
 }
+// Phones: the page rolls away under the top and bottom bars with a soft edge instead of a hard cut (look.css, --fa and --fb)
+function edgeFade() {
+  for (const t of document.querySelectorAll('.tab:not([hidden])')) {
+    const top = Math.min(t.scrollTop, 40), end = Math.min(Math.max(t.scrollHeight - t.clientHeight - t.scrollTop, 0), 40);
+    if (t.dataset.fa !== String(top | 0) || t.dataset.fb !== String(end | 0)) { t.dataset.fa = top | 0; t.dataset.fb = end | 0; t.style.setProperty('--fa', top + 'px'); t.style.setProperty('--fb', end + 'px'); }
+  }
+}
+document.addEventListener('scroll', (e) => { if (e.target.classList?.contains('tab')) edgeFade(); }, { capture: true, passive: true });
 function tick() {
+  edgeFade();
   const c = clock(new Date(), place().zone), nowMs = Date.now();
   // over 100 s since the last tick (alerts skip anything over 90 s late): the page was asleep, frozen or discarded
   if (tickedAt && nowMs - tickedAt > 100e3) logAlert({ gaps: [{ from: stamp(tickedAt), to: stamp(nowMs) }, ...alertLog.gaps].slice(0, 3) });
@@ -815,8 +824,9 @@ initCounter({ dayKey: () => (today && day ? countDay(today.y, today.m, today.d, 
 // a tap anywhere else, a choice in it, or Escape closes the More menu. Outside taps are read on pointerdown: the clock is
 // drawn again every second and can swallow the click that would otherwise close it.
 const moreMenus = () => document.querySelectorAll('.more details, details.more, details.share');
-// Opening it: its entries rise in one after another, Quran (next to More) first
-moreMenus().forEach(d => d.addEventListener('toggle', () => { if (d.open) rows(d.querySelectorAll('.more-menu a')); }));
+// Opening it: its entries rise in one after another, Quran (next to More) first (CSS, mm-rise: started in JS after the toggle they showed once, then flashed)
+// the click comes before the menu opens: number the visible entries then, so the CSS stagger is right from the first frame
+moreMenus().forEach(d => d.querySelector('summary')?.addEventListener('click', () => { let i = 0; for (const el of d.querySelectorAll('.more-menu a')) if (!el.hidden) el.style.setProperty('--i', i++); }));
 document.addEventListener('pointerdown', (e) => moreMenus().forEach(d => { if (!d.contains(e.target) || e.target === d) d.open = false; })); // e.target === d: the dimmed page behind it
 document.addEventListener('click', (e) => moreMenus().forEach(d => {
   if (!d.contains(e.target) || e.target === d || e.target.closest('.more-menu a, .share-pills button')) d.open = false;

@@ -820,3 +820,8 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   :root[data-palette="rounded"] .sh .sh-clk { padding-block: .9rem .8rem; }
   :root[data-palette="rounded"] .sh .sh-hm { margin-block: .1em 0; }
 }
+
+/* Phones: the bars float, and the page rolls away under them with a soft edge, not a hard cut (app.js edgeFade sets --fa, --fb: 0 at rest, up to 40px) */
+@media (max-width: 48rem) {
+  .app .tab { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fa, 0px), #000 calc(100% - var(--fb, 0px)), transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fa, 0px), #000 calc(100% - var(--fb, 0px)), transparent 100%); }
+}
