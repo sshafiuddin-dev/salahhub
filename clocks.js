@@ -118,6 +118,19 @@ function nextLine(d) {
 }
 // "At Dhuhr: 45°, rain likely (80%)", from d.wxAt = { name, temp, words, pop }
 const wxAt = (w) => (w ? `<p class="sh-wxat">At ${w.name}: <b>${Math.round(w.temp)}°${w.words ? `, ${esc(w.words)}` : ''}</b>${w.pop != null ? ` (${Math.round(w.pop)}%)` : ''}</p>` : '');
+const iqCell = (d, r, f = hm) => (r.jumuah ? r.jumuah.map(t => (!d.isAhead && t <= d.now ? `<span class="sh-past">${f(t)}</span>` : f(t))).join('<br>') : r.iqama == null ? '<em>not set</em>' : r.iqama === r.adhan && !r.def ? '<em>on time</em>' : r.def ? `${f(r.iqama)}<small class="sh-def">default</small>` : f(r.iqama));
+// Rounded on a phone (d.list): the day as one row per prayer, always on Home. Temperature and bell columns as the sheet has them
+export function sheetRows(d) {
+  const past = pastKeys(d.next, d.isAhead), temps = d.wxRows && d.rows.some(r => d.wxRows[r.key]);
+  const rows = d.rows.map(r => {
+    const cls = [r.key === d.next.key && d.next.at < 1440 ? 'is-next' : '', past.has(r.key) ? 'is-past' : ''].filter(Boolean).join(' ');
+    const w = temps && d.wxRows[r.key];
+    return `<tr${cls ? ` class="${cls}"` : ''}${d.bells ? ` data-pr="${r.jumuah ? 'jumuah' : r.key}"` : ''}><th scope="row">${nameOf(r)}<span lang="ar">${r.jumuah ? AR_JUM : AR[r.key]}</span></th>`
+      + `<td>${fmt(r.adhan)}</td><td>${iqCell(d, r, fmt)}</td>${temps ? `<td class="sh-t">${w ? `${w.temp}°<span class="sh-vh"> ${esc(w.label)}</span>` : ''}</td>` : ''}${d.bells ? `<td>${bell(r, d.bells)}</td>` : ''}</tr>`;
+  }).join('');
+  return `<table class="sh-rows"><thead><tr><th scope="col">${d.isAhead ? '<span class="sh-tmrw">Tomorrow</span>' : 'Prayer'}</th><th scope="col">Adhan</th><th scope="col">${jumRow(d) ? 'Iqama, khutbah' : 'Iqama'}</th>`
+    + `${temps ? '<th scope="col">Temp</th>' : ''}${d.bells ? '<th scope="col"><span class="sh-vh">Alerts</span></th>' : ''}</tr></thead><tbody>${rows}</tbody></table>`;
+}
 function sheetTable(d) {
   const nx = (r) => r.key === d.next.key && d.next.at < 1440;
   // the next prayer's column is marked on every cell (nx-col: the solid bar); the times already gone by are faded (is-past)
@@ -127,8 +140,7 @@ function sheetTable(d) {
   const calledNow = d.next.kind === 'iqama' && d.next.at < 1440; // the adhan time has passed: the Iqama cell carries the mark
   const adhan = d.rows.map(r => `<td${cls(r, nx(r) ? (calledNow ? 'is-passed' : 'is-next') : '')}>${hm(r.adhan)}</td>`).join('');
   const iqama = d.rows.map(r => {
-    const v = r.jumuah ? r.jumuah.map(t => (!d.isAhead && t <= d.now ? `<span class="sh-past">${hm(t)}</span>` : hm(t))).join('<br>') : r.iqama == null ? '<em>not set</em>' : r.iqama === r.adhan && !r.def ? '<em>on time</em>' : r.def ? `${hm(r.iqama)}<small class="sh-def">default</small>` : hm(r.iqama);
-    return `<td${cls(r, nx(r) ? 'is-next' : '')}>${v}</td>`;
+    return `<td${cls(r, nx(r) ? 'is-next' : '')}>${iqCell(d, r)}</td>`;
   }).join('');
   const low = jumRow(d) ? 'Iqama, khutbah' : 'Iqama';
   const corner = d.isAhead ? '<span class="sh-tmrw">Tomorrow</span>' : '<span class="sh-vh">Prayer</span>';
@@ -191,17 +203,18 @@ function board(real) {
   const d = real.ahead && real.next.at >= 1440 ? aheadView(real) : real;
   const m = Math.floor(real.now), k = d.card;
   const jum = d.jumuah?.length && !jumRow(d) ? ` &nbsp;·&nbsp; ${JUM} ${khutbahs(d.jumuah)}` : '';
-  const body = k?.kind === 'dua'
+  const shown = d.peek && !d.isAhead ? peekView(d) : d;
+  const body = d.list ? sheetRows(shown) : k?.kind === 'dua'
     ? `<div class="sh-dua" data-dua><p class="sh-dua-h"><span>${k.title}</span><span>${k.pos} · tap for the next</span></p>`
       + `<p class="sh-dua-ar" lang="ar" dir="rtl">${esc(k.item.ar)}</p><p class="sh-dua-en">${esc(k.item.en)}</p></div>`
-    : sheetTable(d.peek && !d.isAhead ? peekView(d) : d);
+    : sheetTable(shown);
   const w = d.warn;
   const warn = w ? `<p class="sh-warn"${d.wxLink ? ' data-go="weather"' : ''}><b>${esc(w.event)}</b><span>${esc(w.until)}${w.more ? ` · ${w.more} more` : ''}</span>${d.wxLink ? '<em class="sh-warn-go">Details ›</em>' : ''}<small>${esc(w.sender)}</small></p>` : '';
-  return `<div class="sh${k?.kind === 'dua' ? ' sh-has-dua' : ''}${w ? ' sh-w' : ''}${d.showTimes ? ' sh-show' : ''}">${warn}<div class="sh-mid${d.fast || d.eid ? ' has-fast' : ''}">`
+  return `<div class="sh${k?.kind === 'dua' && !d.list ? ' sh-has-dua' : ''}${w ? ' sh-w' : ''}${d.list ? ' sh-list' : d.showTimes ? ' sh-show' : ''}">${warn}<div class="sh-mid${d.fast || d.eid ? ' has-fast' : ''}">`
     + `<div class="sh-clk"><p class="sh-time"><span class="sh-hm">${hm(m)}</span><span class="sh-side">${leftOf(d) < 900 && !d.noSec ? `<span>:${String(Math.floor(d.sec % 60)).padStart(2, '0')}</span>` : ''}<span>${ampm(m)}</span></span></p>${wxNow(d)}</div>`
-    + `<div class="sh-next" data-times>${d.say ? SAY : ''}${nextHead(d)}<p class="sh-n${soon(d)}">${units(untilNext(d))}</p>${progress(real)}${nextLine(d)}${wxAt(d.wxAt)}`
+    + `<div class="sh-next"${d.list ? '' : ' data-times'}>${d.say ? SAY : ''}${nextHead(d)}<p class="sh-n${soon(d)}">${units(untilNext(d))}</p>${progress(real)}${nextLine(d)}${wxAt(d.wxAt)}`
     + (d.rm ? `<p class="sh-rm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 3.5a8.5 8.5 0 1 0 5 15.4A7 7 0 0 1 15.5 3.5z"/></svg>${esc(d.rm)} <span lang="ar">رمضان</span></p>` : '')
-    + `<button class="d-btn d-btn-outline sh-tap" type="button" data-times aria-expanded="${d.showTimes ? 'true' : 'false'}">${d.showTimes ? 'Hide today’s times' : 'Today’s prayer times'}</button>`
+    + (d.list ? '' : `<button class="d-btn d-btn-outline sh-tap" type="button" data-times aria-expanded="${d.showTimes ? 'true' : 'false'}">${d.showTimes ? 'Hide today’s times' : 'Today’s prayer times'}</button>`)
     + `</div>${d.eid ? eidBand(d.eid) : fastBand(d.fast)}</div>`
     + body
     + `<p class="sh-foot"><span>Sunrise ${fmt(d.sunrise)}${jum}</span>${d.fresh ? `<span class="sh-fresh${d.fresh.late ? ' late' : ''}">${esc(d.fresh.text)}</span>` : ''}${d.big || d.month ? `<span class="sh-acts">${d.big ? swapBtn(d.big) : ''}${d.month ?`<a class="sh-month act-tile" href="#month" data-go="month" aria-label="${esc(d.month)} timetable">${IC_MONTH}<span>${esc(d.month)}</span></a>` : ''}</span>` : ''}</p></div>`;
