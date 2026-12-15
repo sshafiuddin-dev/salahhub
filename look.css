@@ -57,7 +57,7 @@
 /* The weather sky stays a faint wash over the paper, and goes away at Darkest */
 :root { --sky: color-mix(in srgb, var(--sky-base) 28%, var(--paper)); --board-bg: var(--surface); --board-fg: var(--ink); }
 :root[data-dim="3"] .sky-tint, :root[data-dim="3"] .sky-print, :root[data-dim="2"]:not([data-palette="contrast"]):not([data-tab="weather"]) .sky-tint, :root[data-dim="2"]:not([data-palette="contrast"]):not([data-tab="weather"]) .sky-print { display: none; } /* a still, warm page at night */
-:root[data-nightsky="0"][data-dim="3"] .sky-live, :root[data-nightsky="0"][data-dim="3"] .sky-real, :root[data-nightsky="0"][data-dim="2"]:not([data-palette="contrast"]):not([data-tab="weather"]) .sky-live, :root[data-nightsky="0"][data-dim="2"]:not([data-palette="contrast"]):not([data-tab="weather"]) .sky-real { display: none; } /* a brightness you set by hand (Dim, Darkest) is a still page; the night sky shows when the realistic sky is on and night brings its own dark look */
+:root[data-nightsky="0"][data-dim="3"] .sky-drops, :root[data-nightsky="0"][data-dim="3"] .sky-live, :root[data-nightsky="0"][data-dim="3"] .sky-real, :root[data-nightsky="0"][data-dim="2"]:not([data-palette="contrast"]):not([data-tab="weather"]) .sky-live, :root[data-nightsky="0"][data-dim="2"]:not([data-palette="contrast"]):not([data-tab="weather"]) .sky-real { display: none; } /* a brightness you set by hand (Dim, Darkest) is a still page; the night sky shows when the realistic sky is on and night brings its own dark look */
 
 /* Print, not app: square corners, hairlines, no filled pills */
 :root { --radius-selector: 99px; --radius-field: .625rem; --radius-box: 1rem; } /* DESIGN.md: fields and buttons .625rem, cards and dialogs 1rem, pills round */
@@ -814,3 +814,9 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   :root[data-liquid="on"]:not([data-dim="3"]) .sh-next { background: var(--hero) !important; }
   :root[data-liquid="on"]:not([data-dim="3"]) :is(.dockbar, .tabbar, :is(#clock, #dx-clock) :is(.sh-clk, .sh-rows)) { background: var(--surface) !important; }
   @media (min-width: 48.01rem) { :root[data-liquid="on"]:not([data-dim="3"]) .sh .sh-tt :is(th, td):not(:first-child, .nx-col) { background: var(--surface) !important; } } }
+
+/* Portrait phones and tablets: the big time sits inside its card with room above, not touching the top edge (Home and full screen) */
+@media (max-width: 48rem) and (orientation: portrait) {
+  :root[data-palette="rounded"] .sh .sh-clk { padding-block: .9rem .8rem; }
+  :root[data-palette="rounded"] .sh .sh-hm { margin-block: .1em 0; }
+}
