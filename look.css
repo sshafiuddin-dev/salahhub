@@ -774,7 +774,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   --tint-dua: #E3F4EE; --tint-on: #DCEFE9; --hero: #00634F; --hero-ink: #FFFFFF;
   --lg-bg: radial-gradient(60vmax 45vmax at 5% 10%, rgb(215 226 210 / .95), transparent 72%), radial-gradient(55vmax 40vmax at 100% 40%, rgb(140 170 150 / .8), transparent 72%), radial-gradient(50vmax 40vmax at 40% 110%, rgb(228 218 192 / .95), transparent 72%), #B3C5B2;
   --lg-sheet: rgb(255 255 255 / .24); --lg-card: rgb(255 255 255 / .30); --lg-rim: rgb(255 255 255 / .6); --lg-cardrim: rgb(255 255 255 / .75); --lg-hi: rgb(255 255 255 / .85);
-  --lg-shadow: rgb(60 80 60 / .22); --lg-hero: linear-gradient(150deg, rgb(24 140 100 / .92), rgb(10 100 75 / .88)); --lg-heroring: rgb(255 255 255 / .5); --lg-heroglow: rgb(20 90 60 / .3);
+  --lg-shadow: rgb(60 80 60 / .22); --lg-hero: linear-gradient(150deg, rgb(24 140 100 / .92), rgb(10 100 75 / .88)); --lg-heroring: rgb(255 255 255 / .5); --lg-heroglow: rgb(20 90 60 / .3); --lg-herocell: rgb(20 122 90);
   --lg-tshadow: 0 1px 1px rgb(255 255 255 / .55); }
 :root[data-liquid="on"][data-dim="1"] { --paper: #D9DFDB; --surface: #E4E9E6; --line: #A9B5AF; --tint-dua: #C9DED6; --tint-on: #C4DAD3;
   --lg-bg: radial-gradient(60vmax 45vmax at 5% 10%, rgb(190 205 188 / .95), transparent 72%), radial-gradient(55vmax 40vmax at 100% 40%, rgb(110 140 120 / .8), transparent 72%), radial-gradient(50vmax 40vmax at 40% 110%, rgb(205 195 170 / .9), transparent 72%), #94A793;
@@ -783,31 +783,32 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   --tint-dua: #12302B; --tint-on: #163630; --hero: #0A7E66; --hero-ink: #FFFFFF; color-scheme: dark;
   --lg-bg: radial-gradient(55vmax 40vmax at 8% 12%, rgb(20 150 165 / .75), transparent 70%), radial-gradient(45vmax 35vmax at 95% 20%, rgb(30 90 170 / .6), transparent 70%), radial-gradient(50vmax 40vmax at 70% 105%, rgb(200 110 50 / .45), transparent 70%), radial-gradient(40vmax 30vmax at 20% 100%, rgb(15 120 130 / .6), transparent 70%), #070F14;
   --lg-sheet: rgb(255 255 255 / .05); --lg-card: rgb(255 255 255 / .07); --lg-rim: rgb(120 220 235 / .3); --lg-cardrim: rgb(120 220 235 / .35); --lg-hi: rgb(255 255 255 / .22);
-  --lg-shadow: rgb(0 0 0 / .4); --lg-hero: linear-gradient(150deg, rgb(20 170 175 / .5), rgb(10 90 110 / .42)); --lg-heroring: rgb(110 235 245 / .6); --lg-heroglow: rgb(30 190 200 / .25);
+  --lg-shadow: rgb(0 0 0 / .4); --lg-hero: linear-gradient(150deg, rgb(20 170 175 / .5), rgb(10 90 110 / .42)); --lg-heroring: rgb(110 235 245 / .6); --lg-heroglow: rgb(30 190 200 / .25); --lg-herocell: rgb(14 108 120);
   --lg-tshadow: 0 1px 2px rgb(0 0 0 / .45); }
-:root[data-liquid="on"]:not([data-dim="3"]) { background: var(--lg-bg); } /* on the root, so the weather sky (when on) still draws over it */
+:root[data-liquid="on"]:not([data-dim="3"]) { background: var(--lg-bg); }
+:root[data-liquid="on"]:not([data-dim="3"]) .display { background: var(--lg-bg); } /* full screen: the same backdrop */ /* on the root, so the weather sky (when on) still draws over it */
 /* the glass: see-through only where the browser can blur behind it (the plain colours above stay otherwise) */
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root[data-liquid="on"]:not([data-dim="3"]) #clock .sh { background: var(--lg-sheet); -webkit-backdrop-filter: blur(26px) saturate(1.3); backdrop-filter: blur(26px) saturate(1.3);
+  :root[data-liquid="on"]:not([data-dim="3"]) :is(#clock, #dx-clock) .sh { background: var(--lg-sheet); -webkit-backdrop-filter: blur(26px) saturate(1.3); backdrop-filter: blur(26px) saturate(1.3);
     border-radius: 2.4rem; padding: 1.1rem 1.3rem 1.3rem; box-shadow: inset 0 1px 0 var(--lg-hi), inset 0 0 0 1px var(--lg-rim), 0 24px 60px var(--lg-shadow); }
-  :root[data-liquid="on"]:not([data-dim="3"]) #clock :is(.sh-clk, .sh-rows) { background: var(--lg-card); border-radius: 1.5rem; box-shadow: inset 0 1px 0 var(--lg-hi), inset 0 0 0 1px var(--lg-cardrim); }
-  :root[data-liquid="on"]:not([data-dim="3"]) #clock .sh-next { background: var(--lg-hero); border-radius: 1.5rem; box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), inset 0 0 0 1px var(--lg-heroring), 0 12px 28px var(--lg-heroglow); }
-  :root[data-liquid="on"]:not([data-dim="3"]) #clock :is(.sh-clk, .sh-rows, .sh-tt) { text-shadow: var(--lg-tshadow); }
-  :root[data-liquid="on"]:not([data-dim="3"]) #clock .sh-acts .d-btn { background: var(--lg-card); border-color: var(--lg-cardrim); }
+  :root[data-liquid="on"]:not([data-dim="3"]) :is(#clock, #dx-clock) :is(.sh-clk, .sh-rows) { background: var(--lg-card); border-radius: 1.5rem; box-shadow: inset 0 1px 0 var(--lg-hi), inset 0 0 0 1px var(--lg-cardrim); }
+  :root[data-liquid="on"]:not([data-dim="3"]) :is(#clock, #dx-clock) .sh-next { background: var(--lg-hero); border-radius: 1.5rem; box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), inset 0 0 0 1px var(--lg-heroring), 0 12px 28px var(--lg-heroglow); }
+  :root[data-liquid="on"]:not([data-dim="3"]) :is(#clock, #dx-clock) :is(.sh-clk, .sh-rows, .sh-tt) { text-shadow: var(--lg-tshadow); }
+  :root[data-liquid="on"]:not([data-dim="3"]) :is(#clock, #dx-clock) .sh-acts .d-btn { background: var(--lg-card); border-color: var(--lg-cardrim); }
   :root[data-liquid="on"]:not([data-dim="3"]) :is(.dockbar, .tabbar) { background: var(--lg-card); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px);
     border-radius: 99px; box-shadow: inset 0 1px 0 var(--lg-hi), inset 0 0 0 1px var(--lg-cardrim); border-color: transparent; }
   /* the five prayer cards (tablets and up): glass, with no lines between the rows; only the card's own outline */
   @media (min-width: 48.01rem) {
-    :root[data-liquid="on"]:not([data-dim="3"]) #clock .sh .sh-tt :is(th, td) { border-bottom: 0; border-top: 0; box-shadow: none; }
-    :root[data-liquid="on"]:not([data-dim="3"]) #clock .sh .sh-tt :is(th, td):not(:first-child, .nx-col) { background: var(--lg-card); border-inline: 1px solid var(--lg-cardrim); }
-    :root[data-liquid="on"]:not([data-dim="3"]) #clock .sh .sh-tt thead th:not(:first-child, .nx-col) { border-top: 1px solid var(--lg-cardrim); border-radius: 1.3rem 1.3rem 0 0; }
-    :root[data-liquid="on"]:not([data-dim="3"]) #clock .sh .sh-tt tbody tr:last-child td:not(:first-child, .nx-col) { border-bottom: 1px solid var(--lg-cardrim); border-radius: 0 0 1.3rem 1.3rem; }
-    :root[data-liquid="on"]:not([data-dim="3"]) #clock .sh .sh-tt .nx-col { background: var(--lg-hero) !important; border-inline: 1px solid var(--lg-heroring); border-color: var(--lg-heroring); box-shadow: 0 10px 24px var(--lg-heroglow); }
+    :root[data-liquid="on"]:not([data-dim="3"]) :is(#clock, #dx-clock) .sh .sh-tt :is(th, td) { border-bottom: 0; border-top: 0; box-shadow: none; }
+    :root[data-liquid="on"]:not([data-dim="3"]) :is(#clock, #dx-clock) .sh .sh-tt :is(th, td):not(:first-child, .nx-col) { background: var(--lg-card); border-inline: 1px solid var(--lg-cardrim); }
+    :root[data-liquid="on"]:not([data-dim="3"]) :is(#clock, #dx-clock) .sh .sh-tt thead th:not(:first-child, .nx-col) { border-top: 1px solid var(--lg-cardrim); border-radius: 1.3rem 1.3rem 0 0; }
+    :root[data-liquid="on"]:not([data-dim="3"]) :is(#clock, #dx-clock) .sh .sh-tt tbody tr:last-child td:not(:first-child, .nx-col) { border-bottom: 1px solid var(--lg-cardrim); border-radius: 0 0 1.3rem 1.3rem; }
+    :root[data-liquid="on"]:not([data-dim="3"]) :is(#clock, #dx-clock) .sh .sh-tt .nx-col { background: var(--lg-herocell) !important; border-inline: 1px solid var(--lg-heroring); border-color: var(--lg-heroring); box-shadow: 0 1px 0 var(--lg-herocell); } /* 1px under each cell closes the hairline between rows; a blurred shadow per cell showed as lines */
   }
-  @media (max-width: 48rem) { :root[data-liquid="on"]:not([data-dim="3"]) #clock .sh { border-radius: 1.8rem; padding: .7rem .7rem .8rem; } }
+  @media (max-width: 48rem) { :root[data-liquid="on"]:not([data-dim="3"]) :is(#clock, #dx-clock) .sh { border-radius: 1.8rem; padding: .7rem .7rem .8rem; } }
 }
 @media (prefers-reduced-transparency: reduce) { :root[data-liquid="on"] :is(.sh, .dockbar, .tabbar) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-  :root[data-liquid="on"]:not([data-dim="3"]) #clock .sh { background: var(--paper) !important; }
+  :root[data-liquid="on"]:not([data-dim="3"]) :is(#clock, #dx-clock) .sh { background: var(--paper) !important; }
   :root[data-liquid="on"]:not([data-dim="3"]) .sh-next { background: var(--hero) !important; }
-  :root[data-liquid="on"]:not([data-dim="3"]) :is(.dockbar, .tabbar, #clock .sh-clk, #clock .sh-rows) { background: var(--surface) !important; }
+  :root[data-liquid="on"]:not([data-dim="3"]) :is(.dockbar, .tabbar, :is(#clock, #dx-clock) :is(.sh-clk, .sh-rows)) { background: var(--surface) !important; }
   @media (min-width: 48.01rem) { :root[data-liquid="on"]:not([data-dim="3"]) .sh .sh-tt :is(th, td):not(:first-child, .nx-col) { background: var(--surface) !important; } } }
