@@ -610,18 +610,33 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 :root[data-palette="rounded"] .al-grid { gap: .75rem; border-bottom: 0; }
 :root[data-palette="rounded"] .tabbar .d-menu a { border-radius: 99px; }
 :root[data-palette="rounded"] .tabbar .d-menu a.d-menu-active { background: var(--tint-on); box-shadow: none; }
-/* Home on phones (app.js SMALL), as drawn in Stitch: the clock, a solid countdown card, then the day as rows */
-@media (max-width: 48rem), (orientation: landscape) and (max-height: 42rem) {
-  :root[data-palette="rounded"] :is(.sh-next, .sh-clk, .sh-dua, .sh-rows) { border: 0; border-radius: var(--card-r); text-shadow: none; }
-  :root[data-palette="rounded"] :is(.sh-clk, .sh-rows) { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
-  :root[data-palette="rounded"] .sh-next, :root[data-palette="rounded"] .sh-dua { padding: 1.125rem; }
-  :root[data-palette="rounded"] .sh-dua, :root[data-palette="rounded"] #adhkar.dk { background: var(--tint-dua); }
-  /* the countdown card: its own ink, so the name, rule and lines all read on the solid colour (dark at Darkest, no glare) */
-  :root[data-palette="rounded"] .sh-next { background: var(--hero); --ink: var(--hero-ink); --muted: var(--hero-ink); --clear: var(--hero-ink); --line: color-mix(in srgb, var(--hero-ink) 25%, transparent); color: var(--ink); }
-  :root[data-palette="rounded"][data-dim="3"] .sh-next { --clear: #E6B05A; }
-  :root[data-palette="rounded"] .sh-next :is(.sh-nm, .sh-nar, .sh-kind, .sh-n, .sh-at, .sh-at b, .sh-wxat, .sh-wxat b, .sh-rm, i) { color: var(--ink); }
-  :root[data-palette="rounded"] .sh-next :is(.sh-nm, .sh-nar) { color: var(--clear); }
-  :root[data-palette="rounded"] .sh-next .sh-say { top: .75rem; inset-inline-end: .75rem; background: var(--hero-ink); border-color: var(--hero-ink); color: var(--hero); }
+/* Home at every size: soft cards, and the countdown on a solid one (dark at Darkest, no glare) */
+:root[data-palette="rounded"] :is(.sh-next, .sh-clk, .sh-dua, .sh-rows) { border: 0; border-radius: var(--card-r); text-shadow: none; }
+:root[data-palette="rounded"] :is(.sh-clk, .sh-rows) { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+:root[data-palette="rounded"] .sh-next, :root[data-palette="rounded"] .sh-dua { padding: 1.125rem; }
+:root[data-palette="rounded"] .sh-dua, :root[data-palette="rounded"] #adhkar.dk { background: var(--tint-dua); }
+/* its own ink, so the name, rule and lines all read on the solid colour */
+:root[data-palette="rounded"] .sh-next { background: var(--hero); --ink: var(--hero-ink); --muted: var(--hero-ink); --clear: var(--hero-ink); --line: color-mix(in srgb, var(--hero-ink) 25%, transparent); color: var(--ink); }
+:root[data-palette="rounded"][data-dim="3"] .sh-next { --clear: #E6B05A; }
+:root[data-palette="rounded"] .sh-next :is(.sh-nm, .sh-nar, .sh-kind, .sh-n, .sh-at, .sh-at b, .sh-wxat, .sh-wxat b, .sh-rm, i) { color: var(--ink); }
+:root[data-palette="rounded"] .sh-next :is(.sh-nm, .sh-nar) { color: var(--clear); }
+:root[data-palette="rounded"] .sh-next .sh-say { top: .75rem; inset-inline-end: .75rem; background: var(--hero-ink); border-color: var(--hero-ink); color: var(--hero); }
+/* On tablets and TVs: the clock and countdown cards, then one card per prayer, over a floating tab bar */
+@media (min-width: 48.01rem) {
+  :root[data-palette="rounded"] .sh-clk { padding: max(.875rem, calc(var(--u) * 2)); align-self: stretch; }
+  :root[data-palette="rounded"] .sh-next:has(.sh-say) { padding-top: 3.25rem; } /* Read aloud sits above the prayer's name, not over it */
+  :root[data-palette="rounded"] .sh-next { align-self: stretch; align-content: center; padding-inline: max(1.125rem, calc(var(--u) * 3.5)); }
+  :root[data-palette="rounded"] .sh .sh-tt { border: 0; border-collapse: separate; border-spacing: .5rem 0; }
+  :root[data-palette="rounded"] .sh .sh-tt :is(th, td):not(:first-child) { background: var(--surface); border-inline: 1px solid var(--line); }
+  :root[data-palette="rounded"] .sh .sh-tt thead th:not(:first-child) { border-top: 1px solid var(--line); border-radius: 1.25rem 1.25rem 0 0; box-shadow: none; }
+  :root[data-palette="rounded"] .sh .sh-tt tbody tr:last-child td { border-bottom: 1px solid var(--line); border-radius: 0 0 1.25rem 1.25rem; box-shadow: none; }
+  :root[data-palette="rounded"] .sh .sh-tt .nx-col { background: var(--hero) !important; border-color: var(--hero); color: var(--hero-ink) !important; }
+  :root[data-palette="rounded"] .sh .sh-tt .nx-col :is(.sh-ar, em, svg) { color: var(--hero-ink) !important; }
+  :root[data-palette="rounded"] .sh .sh-tt td.is-next { box-shadow: none; }
+  :root[data-palette="rounded"] .tabbar { background: var(--surface); border: 1px solid var(--line); border-radius: var(--card-r); margin: 0 .5rem .375rem; }
+}
+/* Home on phones, as drawn in Stitch: the clock, the countdown card, then the day as rows */
+@media (max-width: 48rem) {
   :root[data-palette="rounded"] .sh-next:has(.sh-say) { padding-top: 4.25rem; } /* room for Read aloud above a long prayer name */
   :root[data-palette="rounded"] .sh.sh-list { grid-template-rows: none; grid-auto-rows: auto; align-content: start; gap: .5rem; }
   :root[data-palette="rounded"] .sh-list .sh-mid { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
@@ -662,34 +677,32 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   :root[data-palette="rounded"] .dockbar > a.d-dock-active { background: var(--tint-on); }
 }
 @supports not (color: color-mix(in srgb, red, blue)) { :root[data-palette="rounded"] .sh-next { --line: var(--muted); } }
-/* Settings, Adhkar and Quran on phones: grouped cards, and the chosen tab filled with the accent (ink at Darkest) */
-@media (max-width: 48rem) {
-  :root[data-palette="rounded"] { --sel: var(--hero); --sel-ink: var(--hero-ink); }
-  :root[data-palette="rounded"][data-dim="3"] { --sel: var(--ink); --sel-ink: var(--paper); }
-  :root[data-palette="rounded"] :is(.qp-tabs .d-btn[aria-selected="true"], .ak-two .d-btn-primary, .qp-chips .d-btn-primary) { background: var(--sel); border-color: var(--sel); color: var(--sel-ink); }
-  :root[data-palette="rounded"] .hub-list { border-radius: var(--card-r); }
-  :root[data-palette="rounded"] .hub-group { font-size: .875rem; letter-spacing: 0; text-transform: none; }
-  :root[data-palette="rounded"] .ak-two { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
-  :root[data-palette="rounded"] .au-list { gap: .5rem; border-top: 0; }
-  :root[data-palette="rounded"] .au-list li:not(.au-cat) { background: var(--surface); border: 1px solid var(--line); border-radius: 1.25rem; padding-inline: .875rem; overflow: clip; }
-  :root[data-palette="rounded"] .au-list li:has(.au-toggle[aria-expanded="true"]) { border-color: var(--sel); }
-  :root[data-palette="rounded"] .au-list li:has(.au-toggle[aria-expanded="true"]) .au-row { background: var(--tint-on); margin-inline: -.875rem; padding-inline: .875rem; }
-  :root[data-palette="rounded"] .au-cat h3 { border: 0; padding-inline: .25rem; font: 600 .875rem/1.3 var(--body); color: var(--muted); }
-  :root[data-palette="rounded"] .au-body { padding-inline: 0; }
-  /* a long dua cannot push Listen and the counter out of sight */
-  :root[data-palette="rounded"] .au-acts { position: sticky; bottom: -2rem; /* the list's own bottom padding */ background: var(--surface); padding-block: .5rem; border-top: 1px solid var(--line); }
-  :root[data-palette="rounded"] .qp-pane { background: var(--surface); border: 1px solid var(--line); border-radius: var(--card-r); padding: .5rem .625rem 1rem; }
-  :root[data-palette="rounded"] .qp-h { background: var(--surface); text-transform: none; letter-spacing: 0; font-size: .875rem; }
-  :root[data-palette="rounded"] .qp-acts { gap: .35rem; }
-  :root[data-palette="rounded"] .qp-acts .act-tile { padding-inline: .6rem; gap: .3rem; font-size: .8125rem; }
-  :root[data-palette="rounded"] :is(.qp-row.is-open, .qp-row.is-cur) { background: var(--tint-on); border-radius: 1rem; }
-  /* Alerts: the master switch in its own card, the prayers as one list */
-  :root[data-palette="rounded"] .al-top { background: var(--surface); border: 1px solid var(--line); border-radius: var(--card-r); padding: .875rem 1rem; }
-  :root[data-palette="rounded"] .al-grid { gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--card-r); overflow: clip; }
-  :root[data-palette="rounded"] .al-grid .al-card { border: 0; border-radius: 0; border-top: 1px solid var(--line); }
-  :root[data-palette="rounded"] .al-grid .al-card:first-child { border-top: 0; }
-  :root[data-palette="rounded"] .al-grid .al-card:has(.al-open:focus-visible) { outline-offset: -3px; }
-}
+/* Settings, Adhkar and Quran: grouped cards, and the chosen tab filled with the accent (ink at Darkest) */
+:root[data-palette="rounded"] { --sel: var(--hero); --sel-ink: var(--hero-ink); }
+:root[data-palette="rounded"][data-dim="3"] { --sel: var(--ink); --sel-ink: var(--paper); }
+:root[data-palette="rounded"] :is(.qp-tabs .d-btn[aria-selected="true"], .ak-two .d-btn-primary, .qp-chips .d-btn-primary) { background: var(--sel); border-color: var(--sel); color: var(--sel-ink); }
+:root[data-palette="rounded"] .hub-list { border-radius: var(--card-r); }
+:root[data-palette="rounded"] .hub-group { font-size: .875rem; letter-spacing: 0; text-transform: none; }
+:root[data-palette="rounded"] .ak-two { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+:root[data-palette="rounded"] .au-list { gap: .5rem; border-top: 0; }
+:root[data-palette="rounded"] .au-list li:not(.au-cat) { background: var(--surface); border: 1px solid var(--line); border-radius: 1.25rem; padding-inline: .875rem; overflow: clip; }
+:root[data-palette="rounded"] .au-list li:has(.au-toggle[aria-expanded="true"]) { border-color: var(--sel); }
+:root[data-palette="rounded"] .au-list li:has(.au-toggle[aria-expanded="true"]) .au-row { background: var(--tint-on); margin-inline: -.875rem; padding-inline: .875rem; }
+:root[data-palette="rounded"] .au-cat h3 { border: 0; padding-inline: .25rem; font: 600 .875rem/1.3 var(--body); color: var(--muted); }
+:root[data-palette="rounded"] .au-body { padding-inline: 0; }
+/* a long dua cannot push Listen and the counter out of sight */
+:root[data-palette="rounded"] .au-acts { position: sticky; bottom: -2rem; /* the list's own bottom padding */ background: var(--surface); padding-block: .5rem; border-top: 1px solid var(--line); }
+:root[data-palette="rounded"] .qp-pane { background: var(--surface); border: 1px solid var(--line); border-radius: var(--card-r); padding: .5rem .625rem 1rem; }
+:root[data-palette="rounded"] .qp-h { background: var(--surface); text-transform: none; letter-spacing: 0; font-size: .875rem; }
+:root[data-palette="rounded"] .qp-acts { gap: .35rem; }
+:root[data-palette="rounded"] .qp-acts .act-tile { padding-inline: .6rem; gap: .3rem; font-size: .8125rem; }
+:root[data-palette="rounded"] :is(.qp-row.is-open, .qp-row.is-cur) { background: var(--tint-on); border-radius: 1rem; }
+/* Alerts: the master switch in its own card, the prayers as one list */
+:root[data-palette="rounded"] .al-top { background: var(--surface); border: 1px solid var(--line); border-radius: var(--card-r); padding: .875rem 1rem; }
+:root[data-palette="rounded"] .al-grid { gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--card-r); overflow: clip; }
+:root[data-palette="rounded"] .al-grid .al-card { border: 0; border-radius: 0; border-top: 1px solid var(--line); }
+:root[data-palette="rounded"] .al-grid .al-card:first-child { border-top: 0; }
+:root[data-palette="rounded"] .al-grid .al-card:has(.al-open:focus-visible) { outline-offset: -3px; }
 @media (max-width: 23rem) {
   :root[data-palette="rounded"] .qp-pane { padding-inline: .25rem; }
   :root[data-palette="rounded"] .qp-row .qp-go { display: none; } /* the whole row plays; the name needs the room */
@@ -697,39 +710,52 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   :root[data-palette="rounded"] .app .topbar-actions .tb-btn[data-short] { min-width: 2.75rem; padding-inline: .125rem; font-size: .6875rem; }
   :root[data-palette="rounded"] #tab-title { font-size: 1.375rem; }
 }
-/* Month, Weather, Qibla, Ramadan and the pop-ups on phones: the same cards */
-@media (max-width: 48rem) {
-  :root[data-palette="rounded"] :is(.month-scroll, .wx-now, #tab-weather .wx-grid > div, #tab-weather .table-scroll, .wx-days, .wx-more, .qb-ring, .rt-tonight, .rt-table) { background: var(--surface); border: 1px solid var(--line); border-radius: var(--card-r); }
-  /* Month */
-  :root[data-palette="rounded"] .month-scroll { padding-inline: .375rem; }
-  :root[data-palette="rounded"] #month thead th { background: var(--surface); }
-  :root[data-palette="rounded"] #month tr.today { background: var(--tint-on); }
-  /* Weather */
-  :root[data-palette="rounded"] .wx-now { padding: 1rem; }
-  :root[data-palette="rounded"] #tab-weather .wx-grid { grid-template-columns: 1fr 1fr; gap: .5rem; border-top: 0; }
-  :root[data-palette="rounded"] #tab-weather .wx-grid > div { border-radius: 1.25rem; padding: .625rem .875rem; }
-  :root[data-palette="rounded"] #tab-weather .table-scroll { padding-inline: .375rem; }
-  :root[data-palette="rounded"] .wx-hours ol { gap: .375rem; border: 0; }
-  :root[data-palette="rounded"] .wx-hours li { background: var(--surface); border: 1px solid var(--line); border-radius: 1.25rem; }
-  :root[data-palette="rounded"] .wx-hours li.has-prayer { background: var(--tint-on); border-color: var(--sel); box-shadow: none; }
-  :root[data-palette="rounded"] .wx-days { gap: 0; overflow: clip; }
-  :root[data-palette="rounded"] .wx-days li { background: none; border: 0; border-radius: 0; border-top: 1px solid var(--line); padding-inline: .875rem; }
-  :root[data-palette="rounded"] .wx-days li:first-child { border-top: 0; background: var(--tint-on); }
-  :root[data-palette="rounded"] .wx-more { padding: .25rem 1rem; }
-  /* Qibla: the ring in a card, one full-width button */
-  :root[data-palette="rounded"] .qb-ring { padding: .75rem; }
-  :root[data-palette="rounded"] #qb-live:not([hidden]) { width: 100%; height: 3.25rem; background: var(--hero); border-color: var(--hero); color: var(--hero-ink); }
-  :root[data-palette="rounded"][data-dim="3"] #qb-live:not([hidden]) { background: var(--ink); border-color: var(--ink); color: var(--paper); }
-  /* Ramadan */
-  :root[data-palette="rounded"] :is(.rt-tonight, .rt-table) { padding: .875rem; }
-  /* Pop-ups: larger corners, the main button in the accent */
-  :root[data-palette="rounded"] dialog.fb { border-radius: var(--card-r); }
-  :root[data-palette="rounded"] dialog .d-btn-primary:not([data-short]), :root[data-palette="rounded"] dialog .act-main { background: var(--hero); border-color: var(--hero); color: var(--hero-ink); }
-  :root[data-palette="rounded"][data-dim="3"] dialog .d-btn-primary:not([data-short]), :root[data-palette="rounded"][data-dim="3"] dialog .act-main { background: var(--ink); border-color: var(--ink); color: var(--paper); }
-}
+/* Month, Weather, Qibla, Ramadan and the pop-ups: the same cards */
+:root[data-palette="rounded"] :is(.month-scroll, .wx-now, #tab-weather .wx-grid > div, #tab-weather .table-scroll, .wx-days, .wx-more, .qb-ring, .rt-tonight, .rt-table) { background: var(--surface); border: 1px solid var(--line); border-radius: var(--card-r); }
+/* Month */
+:root[data-palette="rounded"] .month-scroll { padding-inline: .375rem; }
+:root[data-palette="rounded"] #month thead th { background: var(--surface); }
+:root[data-palette="rounded"] #month tr.today { background: var(--tint-on); }
+/* Weather */
+:root[data-palette="rounded"] .wx-now { padding: 1rem; }
+:root[data-palette="rounded"] #tab-weather .wx-grid { gap: .5rem; border-top: 0; }
+:root[data-palette="rounded"] #tab-weather .wx-grid > div { border-radius: 1.25rem; padding: .625rem .875rem; }
+:root[data-palette="rounded"] #tab-weather .table-scroll { padding-inline: .375rem; }
+:root[data-palette="rounded"] .wx-hours ol { gap: .375rem; border: 0; }
+:root[data-palette="rounded"] .wx-hours li { background: var(--surface); border: 1px solid var(--line); border-radius: 1.25rem; }
+:root[data-palette="rounded"] .wx-hours li.has-prayer { background: var(--tint-on); border-color: var(--sel); box-shadow: none; }
+:root[data-palette="rounded"] .wx-days { gap: 0; overflow: clip; }
+:root[data-palette="rounded"] .wx-days li { background: none; border: 0; border-radius: 0; border-top: 1px solid var(--line); padding-inline: .875rem; }
+:root[data-palette="rounded"] .wx-days li:first-child { border-top: 0; background: var(--tint-on); }
+:root[data-palette="rounded"] .wx-more { padding: .25rem 1rem; }
+/* Qibla: the ring in a card, one full-width button */
+:root[data-palette="rounded"] .qb-ring { padding: .75rem; }
+:root[data-palette="rounded"] #qb-live:not([hidden]) { background: var(--hero); border-color: var(--hero); color: var(--hero-ink); }
+:root[data-palette="rounded"][data-dim="3"] #qb-live:not([hidden]) { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+/* Ramadan */
+:root[data-palette="rounded"] :is(.rt-tonight, .rt-table) { padding: .875rem; }
+/* Pop-ups: larger corners, the main button in the accent */
+:root[data-palette="rounded"] dialog.fb { border-radius: var(--card-r); }
+:root[data-palette="rounded"] dialog .d-btn-primary:not([data-short]), :root[data-palette="rounded"] dialog .act-main { background: var(--hero); border-color: var(--hero); color: var(--hero-ink); }
+:root[data-palette="rounded"][data-dim="3"] dialog .d-btn-primary:not([data-short]), :root[data-palette="rounded"][data-dim="3"] dialog .act-main { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 @media (max-width: 23rem) {
   :root[data-palette="rounded"] .month-scroll { padding-inline: 0; }
   :root[data-palette="rounded"] .app #tab-title.is-long { font-size: 1.0625rem; }
   :root[data-palette="rounded"] .wx-days li { padding-inline: .5rem; gap: .3rem; grid-template-columns: 3rem 1.4rem minmax(0, 1fr) auto 2.25rem; font-size: .875rem; }
   :root[data-palette="rounded"] #tab-weather .table-scroll { padding-inline: 0; }
+}
+@media (max-width: 48rem) {
+  :root[data-palette="rounded"] #tab-weather .wx-grid { grid-template-columns: 1fr 1fr; }
+  :root[data-palette="rounded"] #qb-live:not([hidden]) { width: 100%; height: 3.25rem; }
+}
+/* Adhkar on tablets and TVs: two columns, as drawn in Stitch; a category name and the open dua take the full width */
+@media (min-width: 48.01rem) {
+  :root[data-palette="rounded"] .au-list { display: grid; grid-template-columns: 1fr 1fr; align-items: start; max-width: none; }
+  :root[data-palette="rounded"] .au-list :is(.au-cat, li:has(.au-toggle[aria-expanded="true"])) { grid-column: 1 / -1; }
+}
+:root[data-palette="rounded"][data-dim="3"] .sh .sh-tt .nx-col { border-color: var(--clear); } /* the dark fill alone hardly shows on black */
+/* A short screen showing today's times (the Fire 7): tighter cards, so the countdown never covers the prayers */
+@media (orientation: landscape) and (max-height: 42rem) and (min-width: 48.01rem) {
+  :root[data-palette="rounded"] .sh.sh-show :is(.sh-clk, .sh-next, .sh-next:has(.sh-say)) { padding-block: .375rem; }
+  :root[data-palette="rounded"] .sh.sh-show .sh-next { gap: calc(var(--u) * .4); }
 }
