@@ -1726,8 +1726,7 @@ function fillPicker(id, map, current, label, onPick) {
   });
 }
 fillPicker('clock-style', CLOCKS, settings.clock, (k, name) => `class="ck-opt">${CK_THUMB[k] || ''}<span>${name}</span>`, (v) => { settings.clock = v; save(); applyLook(); tick(); });
-fillPicker('palette', LOOKS, settings.look, (k, name) => `class="swatch" style="--a:${SWATCH[k][0]};--b:${SWATCH[k][1]}" aria-label="${name}"><i class="sw-chip" aria-hidden="true">2:10</i><span>${name}</span>`, (v) => { const was = settings.look; settings.look = v; save(); applyLook(); $('bg-group').hidden = !hasSky(v); $('look-name').textContent = LOOKS[v];
-    if (v === 'liquid' && was !== 'liquid' && settings.wxSky === 'real') $('set-wxsky').querySelector('[data-v="off"]')?.click(); }); // the sky would cover the glass's glow; the Weather background setting can bring it back
+fillPicker('palette', LOOKS, settings.look, (k, name) => `class="swatch" style="--a:${SWATCH[k][0]};--b:${SWATCH[k][1]}" aria-label="${name}"><i class="sw-chip" aria-hidden="true">2:10</i><span>${name}</span>`, (v) => { settings.look = v; save(); applyLook(); $('bg-group').hidden = !hasSky(v); $('look-name').textContent = LOOKS[v]; });
 $('look-name').textContent = LOOKS[settings.look];
 // Brightness: the button in the top bar and in full screen steps through the four levels; Settings has the sliders and Auto
 function syncDim() {
