@@ -600,26 +600,65 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 .d-btn.sh-tap { display: none; }
 @media (max-width: 48rem), (orientation: landscape) and (max-height: 42rem) { .d-btn.sh-tap { display: inline-flex; align-self: flex-start; justify-self: start; margin-top: .6rem; } }
 
-/* ---- Rounded: Classic's colours on soft cards, with the phone's bar floating. Fixed tints, not color-mix(), for the old Fire 7 ---- */
-:root[data-palette="rounded"] { --tint-next: #DDE7EE; --tint-dua: #DCEADF; --tint-on: #EBE1C8; --card-r: 1.75rem; }
-:root[data-palette="rounded"][data-dim="1"] { --tint-next: #C4CAC9; --tint-dua: #C4CCBC; --tint-on: #D1C4A9; }
-:root[data-palette="rounded"][data-dim="2"] { --tint-next: #B0A58B; --tint-dua: #AFA783; --tint-on: #B69E74; }
-:root[data-palette="rounded"][data-dim="3"] { --tint-next: #06080B; --tint-dua: #070A05; --tint-on: #100D07; --muted: #957642; }
+/* ---- Rounded: Classic's colours on soft cards, with the phone's bar flat along the bottom. Fixed tints, not color-mix(), for the old Fire 7 ---- */
+:root[data-palette="rounded"] { --tint-dua: #DCEADF; --tint-on: #EBE1C8; --card-r: 1.5rem; --hero: #1B6B52; --hero-ink: #FBF8F1; }
+:root[data-palette="rounded"][data-dim="1"] { --tint-dua: #C4CCBC; --tint-on: #D1C4A9; --hero: #1B5A46; --hero-ink: #F1EBDB; }
+:root[data-palette="rounded"][data-dim="2"] { --tint-dua: #AFA783; --tint-on: #B69E74; --hero: #174A39; --hero-ink: #E3D6B8; }
+:root[data-palette="rounded"][data-dim="3"] { --tint-dua: #070A05; --tint-on: #100D07; --muted: #957642; --hero: #06080B; --hero-ink: #A9803F; }
 :root[data-palette="rounded"] .iq-ask, :root[data-palette="rounded"] .dk, :root[data-palette="rounded"] .al-card, :root[data-palette="rounded"] .al-card:first-child {
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--card-r); padding-inline: 1.125rem; }
 :root[data-palette="rounded"] .al-grid { gap: .75rem; border-bottom: 0; }
 :root[data-palette="rounded"] .tabbar .d-menu a { border-radius: 99px; }
 :root[data-palette="rounded"] .tabbar .d-menu a.d-menu-active { background: var(--tint-on); box-shadow: none; }
-@media (max-width: 48rem) {
-  /* Home's countdown and dua sit on their own cards; opaque, so they need no paper halo over the sky */
-  :root[data-palette="rounded"] .sh-next, :root[data-palette="rounded"] .sh-dua { border: 0; border-radius: var(--card-r); padding: 1.125rem; text-shadow: none; }
-  :root[data-palette="rounded"] .sh-next { background: var(--tint-next); }
+/* Home on phones (app.js SMALL), as drawn in Stitch: the clock, a solid countdown card, then the day as rows */
+@media (max-width: 48rem), (orientation: landscape) and (max-height: 42rem) {
+  :root[data-palette="rounded"] :is(.sh-next, .sh-clk, .sh-dua, .sh-rows) { border: 0; border-radius: var(--card-r); text-shadow: none; }
+  :root[data-palette="rounded"] :is(.sh-clk, .sh-rows) { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+  :root[data-palette="rounded"] .sh-next, :root[data-palette="rounded"] .sh-dua { padding: 1.125rem; }
   :root[data-palette="rounded"] .sh-dua, :root[data-palette="rounded"] #adhkar.dk { background: var(--tint-dua); }
+  /* the countdown card: its own ink, so the name, rule and lines all read on the solid colour (dark at Darkest, no glare) */
+  :root[data-palette="rounded"] .sh-next { background: var(--hero); --ink: var(--hero-ink); --muted: var(--hero-ink); --clear: var(--hero-ink); --line: color-mix(in srgb, var(--hero-ink) 25%, transparent); color: var(--ink); }
+  :root[data-palette="rounded"][data-dim="3"] .sh-next { --clear: #E6B05A; }
+  :root[data-palette="rounded"] .sh-next :is(.sh-nm, .sh-nar, .sh-kind, .sh-n, .sh-at, .sh-at b, .sh-wxat, .sh-wxat b, .sh-rm, i) { color: var(--ink); }
+  :root[data-palette="rounded"] .sh-next :is(.sh-nm, .sh-nar) { color: var(--clear); }
+  :root[data-palette="rounded"] .sh-next .sh-say { top: .75rem; inset-inline-end: .75rem; background: var(--hero-ink); border-color: var(--hero-ink); color: var(--hero); }
   :root[data-palette="rounded"] .sh-next:has(.sh-say) { padding-top: 4.25rem; } /* room for Read aloud above a long prayer name */
-  :root[data-palette="rounded"] .sh-next .sh-say { top: .75rem; inset-inline-end: .75rem; }
-  :root[data-palette="rounded"] .dockbar { width: auto; margin: 0 .5rem max(.5rem, env(safe-area-inset-bottom, 0px)); padding: .25rem; background: var(--surface);
-    border: 1px solid var(--line); border-radius: 99px; box-shadow: 0 6px 20px rgba(28, 25, 20, .14); }
-  :root[data-palette="rounded"] .dockbar > a, :root[data-palette="rounded"] .dockbar > details.more { min-width: 3.75rem; border-radius: 99px; }
-  :root[data-palette="rounded"] .dockbar > a::after { display: none; } /* the tinted pill marks the open tab, not daisyUI's underline */
+  :root[data-palette="rounded"] .sh.sh-list { grid-template-rows: none; grid-auto-rows: auto; align-content: start; gap: .5rem; }
+  :root[data-palette="rounded"] .sh-list .sh-mid { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+  :root[data-palette="rounded"] .sh-list .sh-clk { justify-self: stretch; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1rem; padding: .625rem .875rem; }
+  :root[data-palette="rounded"] .sh-list .sh-foot { display: flex !important; flex-wrap: nowrap; flex-direction: column-reverse; align-items: stretch; gap: .5rem; text-align: center; }
+  :root[data-palette="rounded"] .sh-list .sh-acts { flex: none; justify-content: center; }
+  :root[data-palette="rounded"] .sh-list .sh-acts .sh-month { margin-left: 0; }
+  :root[data-palette="rounded"] .sh-list .sh-time { margin: 0; }
+  :root[data-palette="rounded"] .sh-list .sh-wxnow { flex: 1 1 8rem; margin: 0; gap: 0 .5rem; justify-content: flex-end; text-align: right; }
+  :root[data-palette="rounded"] .sh-list .sh-wxt { font-size: 1.25rem; }
+  :root[data-palette="rounded"] .sh-list :is(.sh-wxc, .sh-wxr) { font-size: .875rem; }
+  :root[data-palette="rounded"] [data-big="count"] .sh-list .sh-hm { font-size: 2rem; }
+  :root[data-palette="rounded"] [data-big="count"] .sh-list .sh-side { font-size: 1rem; padding-top: .25rem; }
+  :root[data-palette="rounded"] [data-big="count"] .sh-list :is(.sh-nm, .sh-nar) { font-size: 2rem; }
+  :root[data-palette="rounded"] [data-big="count"] .sh-list .sh-n { font-size: 4rem; }
+  :root[data-palette="rounded"] [data-big="time"] .sh-list .sh-n { font-size: 2.5rem; }
+  .sh-rows { width: 100%; border-collapse: separate; border-spacing: 0; overflow: hidden; font-variant-numeric: tabular-nums; }
+  .sh-rows :is(th, td) { padding: .25rem .25rem; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+  .sh-rows thead th { font-size: .875rem; color: var(--muted); }
+  .sh-rows tbody tr:last-child :is(th, td) { border-bottom: 0; }
+  .sh-rows tr > :first-child { padding-left: .875rem; }
+  .sh-rows tbody th { font: 600 1rem/1.25 var(--body); }
+  .sh-rows tbody th span { display: block; font: 400 1rem/1.25 var(--ar); color: var(--muted); }
+  .sh-rows .sh-t { color: var(--muted); font-size: .875rem; }
+  .sh-rows em { font-style: normal; }
+  .sh-rows small { display: block; color: var(--muted); }
+  .sh-rows tr.is-past :is(th, td, span) { color: var(--muted); }
+  .sh-rows tr.is-next { background: var(--tint-on); }
+  .sh-rows tr.is-next th:first-child { box-shadow: inset 4px 0 0 var(--hero); }
+  .sh-rows tr.is-next :is(th, td) { font-weight: 700; }
+}
+/* the narrowest phones: smaller type so all five columns stay on screen */
+@media (max-width: 23rem) { .sh-rows :is(th, td), .sh-rows tbody th, .sh-rows .sh-t { font-size: .8125rem; padding-inline: .125rem; } .sh-rows tr > :first-child { padding-left: .5rem; } .sh-rows .sh-bell { min-width: 2rem; } }
+@media (max-width: 48rem) {
+  :root[data-palette="rounded"] .dockbar { background: var(--surface); }
+  :root[data-palette="rounded"] .dockbar > a, :root[data-palette="rounded"] .dockbar > details.more { border-radius: 1rem; }
+  :root[data-palette="rounded"] .dockbar > a::after { display: none; } /* the tinted block marks the open tab, not daisyUI's underline */
   :root[data-palette="rounded"] .dockbar > a.d-dock-active { background: var(--tint-on); }
 }
+@supports not (color: color-mix(in srgb, red, blue)) { :root[data-palette="rounded"] .sh-next { --line: var(--muted); } }

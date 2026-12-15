@@ -574,7 +574,7 @@ function tick() {
   const peekDay = !ahead && peekUntil > Date.now() ? { rows: fridayRows(tomorrow.rows, tomorrow.weekday, shownJumuah()) } : null;
   const fast = eid ? null : fastTimes(ahead ? aheadDay.rows : rows, ahead), shown = timesUntil > Date.now();
   const tmrw = !!(ahead || peekDay), wxRows = weather ? rowsWeather(tmrw ? tomorrow.rows : rows, weather.dayHours, weather.hours, tmrw, tmrw ? tomorrow.sunrise : day.sunrise) : null;
-  const html = renderClock(settings.clock, { wxRows, showTimes: shown, peek: peekDay, noSec: !settings.seconds, bells: bellsNow(), big, sec: c.sec, left, ahead: aheadDay, month: monthName(), now: nowMin, rows, sunrise: day.sunrise, next: ev, jumuah: shownJumuah(), date: today.full, tomorrowFajr: tomorrow.rows[0], wxAt: at, wxNow: wxNow(), wxLink: true, warn: warnLine(), fresh: freshNote(), rm: rmLine, say: canSay(), fast, eid }); // after Isha the sheet shows tomorrow, and so does the band
+  const html = renderClock(settings.clock, { list: settings.look === 'rounded' && SMALL.matches, wxRows, showTimes: shown, peek: peekDay, noSec: !settings.seconds, bells: bellsNow(), big, sec: c.sec, left, ahead: aheadDay, month: monthName(), now: nowMin, rows, sunrise: day.sunrise, next: ev, jumuah: shownJumuah(), date: today.full, tomorrowFajr: tomorrow.rows[0], wxAt: at, wxNow: wxNow(), wxLink: true, warn: warnLine(), fresh: freshNote(), rm: rmLine, say: canSay(), fast, eid }); // after Isha the sheet shows tomorrow, and so does the band
   redraw($('clock'), html);
   paintMark(progressOf(nowMin, prevEventAt(rows, ev, day.sunrise), ev.at), ev, left, rows);
   if (Math.floor(nowMin) !== Math.floor(nowMinute)) syncThemeColor(); // the sky's colour moves through the day
@@ -2089,9 +2089,9 @@ function peek(on) {
   if (on) peekTimer = setTimeout(() => peek(false), 30e3);
   if (was === on) return; // another swipe to the left only starts the 30 seconds again
   tick();
-  slideIn($('clock').querySelector('.sh-tt'), on ? 1 : -1);
+  slideIn($('clock').querySelector('.sh-tt, .sh-rows'), on ? 1 : -1);
 }
-onSwipe($('clock'), (dir) => peek(dir > 0), (t) => !ahead && !!t.closest('.sh-tt'));
+onSwipe($('clock'), (dir) => peek(dir > 0), (t) => !ahead && !!t.closest('.sh-tt, .sh-rows'));
 $('clock').addEventListener('pointercancel', () => { prArmed = null; });
 $('clock').addEventListener('click', (e) => { const b = e.detail === 0 && e.target.closest('[data-bell]'); if (b) openPrayer(b.dataset.bell); });
 

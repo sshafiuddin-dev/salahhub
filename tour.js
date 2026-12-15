@@ -11,6 +11,8 @@ const STEPS = [
     text: 'The countdown runs to the next adhan, then to its iqama. In the last 15 minutes it is marked so you can see it from across the room.' },
   { at: ['#clock .sh-tt', '#today'], title: 'Today’s times',
     text: 'Adhan on the top row, iqama underneath. The next prayer is the dark column, and times that have passed are greyed.' },
+  { at: ['#clock .sh-rows'], title: 'Today’s times', // Rounded on a phone: one row per prayer
+    text: 'Each row is a prayer with its adhan and iqama. The next prayer is tinted, and times that have passed are greyed.' },
   // on a phone held upright the timetable is folded away: point at the button that opens it instead
   { at: ['#clock [data-fold]'], only: () => !document.querySelector('#clock .sh-tt') || !shown(document.querySelector('#clock .sh-tt')), title: 'Today’s times',
     text: 'Tap All prayer times to see the adhan and iqama times for every prayer. Your phone remembers whether you leave them open.' },
