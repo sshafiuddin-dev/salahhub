@@ -111,7 +111,7 @@ export function initFeedback({ details, snapTarget }) {
         || getComputedStyle(n).display === 'contents' || !!n.closest('select');
       // the weather sky is a WebGL canvas, which a copy turns solid black; leave it out so the page colour shows
       const keep = (n) => shown(n) && !(n instanceof Element && n.matches('canvas.sky-real, .sky-live'));
-      const opts = { pixelRatio: 1, backgroundColor: bg, width: node.clientWidth, height: node.clientHeight, filter: keep };
+      const opts = { pixelRatio: 1, backgroundColor: bg, width: node.clientWidth, height: Math.max(node.clientHeight, node.classList.contains('app') ? innerHeight : 0), filter: keep };
       // Drawn on a software canvas (willReadFrequently) instead of h.toJpeg's: the Fire 7's graphics chip gave a black, upside-down,
       // partly drawn picture. shortcut: untested on the Fire 7, so if it still happens the cause is elsewhere.
       const svg = await h.toSvg(node, opts);

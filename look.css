@@ -635,6 +635,12 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   :root[data-palette="rounded"] .sh .sh-tt td.is-next { box-shadow: none; }
   :root[data-palette="rounded"] .tabbar { background: var(--surface); border: 1px solid var(--line); border-radius: var(--card-r); margin: 0 .5rem .375rem; }
 }
+/* The clock and countdown row never gets less than its content needs, so it cannot run into the prayer cards even where
+   app.js fitBoard (page zoom) does not shrink it (Firefox). The page may scroll a little on a short window instead. */
+@media (min-width: 48.01rem) and (min-height: 42.01rem) {
+  :root[data-palette="rounded"] .sh:not(.sh-w) { grid-template-rows: minmax(min-content, 1fr) auto auto auto; }
+  :root[data-palette="rounded"] .sh.sh-w { grid-template-rows: auto minmax(min-content, 1fr) auto auto auto; }
+}
 /* Home on phones, as drawn in Stitch: the clock, the countdown card, then the day as rows */
 @media (max-width: 48rem) {
   :root[data-palette="rounded"] .sh-next:has(.sh-say) { padding-top: 4.25rem; } /* room for Read aloud above a long prayer name */

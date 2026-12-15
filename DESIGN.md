@@ -204,3 +204,5 @@ Settings and its page in the guide (`scripts/guide/chapters`, then `node scripts
 green and blue colours and soft glows, and glass (blur behind a see-through fill) only on the countdown card and the bars, so
 panels that hold times stay nearly solid. Light at Bright and Soft, navy at Dim, and Rounded's amber on black at Darkest. It
 keeps the app's own fonts. Without blur support, or with reduced transparency asked for, the same surfaces are solid.
+
+Rounded Home (tablet/desktop): the clock and countdown row is `minmax(min-content, 1fr)`, so it never runs into the prayer cards; app.js fitBoard also watches the whole board and zooms the cards down when the page would overflow (Firefox did not zoom on the row alone).

@@ -1922,7 +1922,7 @@ function redraw(el, html) {
 function fitBoard(el) {
   const mid = el.querySelector('.sh-mid');
   if (!mid) return;
-  const over = () => mid.scrollHeight - mid.clientHeight > 1;
+  const board = mid.parentElement, over = () => mid.scrollHeight - mid.clientHeight > 1 || board.scrollHeight - board.clientHeight > 1; // Rounded gives the cards their full height, so the board itself overflows instead
   let fit = +el.style.getPropertyValue('--fit') || 1;
   const set = (v) => { fit = Math.round(v * 100) / 100; el.style.setProperty('--fit', fit); };
   if (over()) { while (over() && fit > 0.6) set(fit - 0.05); return; }
