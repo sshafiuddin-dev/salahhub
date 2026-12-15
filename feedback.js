@@ -109,7 +109,9 @@ export function initFeedback({ details, snapTarget }) {
       // so do the options of a closed list, whose chosen one is what the list shows)
       const shown = (n) => !(n instanceof Element) || !n.checkVisibility || n.checkVisibility()
         || getComputedStyle(n).display === 'contents' || !!n.closest('select');
-      const url = await h.toJpeg(node, { quality: 0.82, pixelRatio: 1, backgroundColor: bg, width: node.clientWidth, height: node.clientHeight, filter: shown });
+      // the weather sky is a WebGL canvas, which a copy turns solid black; leave it out so the page colour shows
+      const keep = (n) => shown(n) && !(n instanceof Element && n.matches('canvas.sky-real, .sky-live'));
+      const url = await h.toJpeg(node, { quality: 0.82, pixelRatio: 1, backgroundColor: bg, width: node.clientWidth, height: node.clientHeight, filter: keep });
       return dataUrlToBlob(url);
     } catch (e) {
       console.warn('feedback: screenshot failed', e);
