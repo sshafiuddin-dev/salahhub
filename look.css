@@ -763,16 +763,18 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 /* ---- Liquid Glass: Rounded's layout (the rules above apply) in Stitch's cool colours. Glass, with blur, only on the countdown card
    and the bars; panels that hold times stay nearly solid. Light by day, navy at Dim, and the night's amber on black at Darkest. ---- */
 :root[data-liquid="on"]:not([data-dim="3"]) { --paper: #F6FAF7; --surface: #FFFFFF; --ink: #181D1B; --muted: #3E4945; --line: #BDC9C3; --clear: #00634F; --risk: #93000A;
-  --tint-dua: #E3F4EE; --tint-on: #DCEFE9; --hero: #00634F; --hero-ink: #FFFFFF; --glow-a: #CDEDE2; --glow-b: #CFE7F7; }
-:root[data-liquid="on"][data-dim="1"] { --paper: #D9DFDB; --surface: #E4E9E6; --line: #A9B5AF; --tint-dua: #C9DED6; --tint-on: #C4DAD3; --glow-a: #B9DACE; --glow-b: #BCD3E2; }
+  --tint-dua: #E3F4EE; --tint-on: #DCEFE9; --hero: #00634F; --hero-ink: #FFFFFF; --glow-a: #CDEDE2; --glow-b: #CFE7F7;
+  --glass-hero: rgb(0 99 79 / .82); --glass-bar: rgb(255 255 255 / .62); --glass-line: rgb(189 201 195 / .7); } /* fixed see-through colours: the Fire 7's Chrome 108 cannot mix them */
+:root[data-liquid="on"][data-dim="1"] { --paper: #D9DFDB; --surface: #E4E9E6; --line: #A9B5AF; --tint-dua: #C9DED6; --tint-on: #C4DAD3; --glow-a: #B9DACE; --glow-b: #BCD3E2; --glass-bar: rgb(228 233 230 / .62); --glass-line: rgb(169 181 175 / .7); }
 :root[data-liquid="on"][data-dim="2"] { --paper: #0B1418; --surface: #121E24; --ink: #DFE4E0; --muted: #BDC9C3; --line: #2C424B; --clear: #79D8BB; --risk: #FFB4AB;
-  --tint-dua: #12302B; --tint-on: #163630; --hero: #0A7E66; --hero-ink: #FFFFFF; --glow-a: #123D35; --glow-b: #10324A; color-scheme: dark; }
+  --tint-dua: #12302B; --tint-on: #163630; --hero: #0A7E66; --hero-ink: #FFFFFF; --glow-a: #123D35; --glow-b: #10324A; color-scheme: dark;
+  --glass-hero: rgb(10 126 102 / .82); --glass-bar: rgb(18 30 36 / .62); --glass-line: rgb(44 66 75 / .7); }
 :root[data-liquid="on"]:not([data-dim="3"]) { background: radial-gradient(60vmax 45vmax at 0% 0%, var(--glow-a), transparent 70%), radial-gradient(55vmax 45vmax at 100% 25%, var(--glow-b), transparent 70%) var(--paper); } /* on the root, so the weather sky still draws over it */
 /* the glass itself: see-through only where the browser can blur behind it (the solid colour stays otherwise) */
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root[data-liquid="on"]:not([data-dim="3"]) .sh-next { background: color-mix(in srgb, var(--hero) 82%, transparent); box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 .5rem 1.5rem rgb(0 0 0 / .14); }
+  :root[data-liquid="on"]:not([data-dim="3"]) .sh-next { background: var(--glass-hero); box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 .5rem 1.5rem rgb(0 0 0 / .14); }
   :root[data-liquid="on"]:not([data-dim="3"]) :is(.sh-next, .dockbar, .tabbar) { -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); }
-  :root[data-liquid="on"]:not([data-dim="3"]) :is(.dockbar, .tabbar) { background: color-mix(in srgb, var(--surface) 62%, transparent); border-color: color-mix(in srgb, var(--line) 70%, transparent); box-shadow: inset 0 1px 0 rgb(255 255 255 / .2); }
+  :root[data-liquid="on"]:not([data-dim="3"]) :is(.dockbar, .tabbar) { background: var(--glass-bar); border-color: var(--glass-line); box-shadow: inset 0 1px 0 rgb(255 255 255 / .2); }
 }
 @media (prefers-reduced-transparency: reduce) { :root[data-liquid="on"] :is(.sh-next, .dockbar, .tabbar) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
   :root[data-liquid="on"]:not([data-dim="3"]) .sh-next { background: var(--hero) !important; }
