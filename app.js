@@ -554,13 +554,15 @@ function ramadanCtx() {
     play: (n) => quran.playSurah(n), share,
   };
 }
-// Phones: the page rolls away under the top and bottom bars with a soft edge instead of a hard cut (look.css, --fa and --fb)
+// Phones: the top and bottom bars float over the page. Their heights pad the page (look.css, --bar-t and --bar-b) and --fa, 0 to 1 as the
+// page scrolls, fades the top bar's glass in, so the sky reaches the top of the screen at rest.
 function edgeFade() {
-  for (const t of document.querySelectorAll('.tab:not([hidden])')) {
-    const top = Math.min(t.scrollTop, 40), end = Math.min(Math.max(t.scrollHeight - t.clientHeight - t.scrollTop, 0), 40);
-    if (t.dataset.fa !== String(top | 0) || t.dataset.fb !== String(end | 0)) { t.dataset.fa = top | 0; t.dataset.fb = end | 0; t.style.setProperty('--fa', top + 'px'); t.style.setProperty('--fb', end + 'px'); }
-  }
+  const t = document.querySelector('.tab:not([hidden])'), f = t ? Math.min(t.scrollTop / 48, 1).toFixed(2) : '0';
+  if (f !== edgeFade.f) { edgeFade.f = f; document.documentElement.style.setProperty('--fa', f); }
 }
+const barSizes = () => { const s = document.documentElement.style, h = (q) => document.querySelector(q)?.offsetHeight || 0; s.setProperty('--bar-t', h('.topbar') + 'px'); s.setProperty('--bar-b', h('.dockbar') + 'px'); };
+const barWatch = new ResizeObserver(barSizes);
+for (const el of document.querySelectorAll('.topbar, .dockbar')) barWatch.observe(el);
 document.addEventListener('scroll', (e) => { if (e.target.classList?.contains('tab')) edgeFade(); }, { capture: true, passive: true });
 function tick() {
   edgeFade();
