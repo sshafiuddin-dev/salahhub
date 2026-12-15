@@ -210,7 +210,7 @@ function applyLook() {
   root.dataset.liquid = settings.look === 'liquid' ? 'on' : 'off';
   root.dataset.dim = String(dim);
   root.dataset.black = blackNow() ? '1' : '0';
-  root.dataset.nightsky = skyStyle() === 'real' && dim === 3 && night() ? '1' : '0'; // the realistic night sky is on show
+  root.dataset.nightsky = skyStyle() === 'real' && (dim === 2 || dim === 3 && night()) ? '1' : '0'; // the realistic sky is on show: at Dim, and the night sky at Darkest
   root.dataset.theme = dim === 3 || (dim === 2 && ['contrast', 'liquid'].includes(settings.look)) ? 'dark' : 'light'; // Dim is a warm light page, except in High contrast and Liquid Glass
   root.dataset.clock = settings.clock;
   if (lvl !== shownDim) { shownDim = lvl; try { localStorage.setItem('iqama-dim', String(lvl)); } catch (e) {} }
@@ -600,7 +600,7 @@ function tick() {
   // the Weather tab: by day at Bright, Soft and Dim; at night at Soft and Dim (the printed sky) and at Darkest (the moon and stars)
   wxBand();
   const skyOk = hasSky(settings.look) && (onWeather() ? dim < 3 || (skyStyle() === 'real' && sky.night)
-    : dim < 2 || (skyStyle() === 'real' && (dim === 3 || !sky.night)));
+    : dim < 2 || skyStyle() === 'real');
   const tried = wxTry && previewing() ? skyParams({ kind: wxTry }, { now: nowMin, sunrise: day.sunrise, maghrib: day.rows[3].adhan }, parseInt(today.hijri, 10) || 15) : sky;
   if (previewing()) $('wx-preview-say').textContent = settings.wxSky === 'off' ? 'Off' : wxTry ? `Preview: ${wxTry}` : 'Today';
   updateSky({ ...tried, glass: settings.wxGlass, amount: WX_AMOUNTS[settings.wxAmount] }, skyBack(dim), skyOk && root.dataset.black !== '1', root.dataset.theme === 'dark'); // nothing is drawn under the black cover
