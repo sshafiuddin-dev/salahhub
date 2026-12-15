@@ -619,7 +619,7 @@ assert.equal(pickSet(600, day.map(r => ({ ...r, iqama: null })), 399, 'Tue').key
   assert.throws(() => parseChapterJson('{"no list here": 5'), 'a file with no list still fails');
 }
 // the weather sky belongs to Classic ('paper') and Rounded only
-assert.deepEqual(['paper', 'rounded', 'eink', 'hand', 'contrast'].filter(hasSky), ['paper', 'rounded']);
+assert.deepEqual(['paper', 'rounded', 'liquid', 'eink', 'hand', 'contrast'].filter(hasSky), ['paper', 'rounded', 'liquid']);
 // Rounded on a phone: one row per prayer, the next one marked, and Friday's khutbahs in Dhuhr's row
 const { sheetRows } = await import('../clocks.js');
 const rowDay = { next: { key: 'asr', kind: 'adhan', at: 900 }, now: 800, rows: [{ key: 'fajr', adhan: 350, iqama: 375 }, { key: 'dhuhr', adhan: 715, iqama: 720, jumuah: [720, 790] }, { key: 'asr', adhan: 900, iqama: 900 }, { key: 'maghrib', adhan: 990, iqama: null }, { key: 'isha', adhan: 1074, iqama: 1200 }] };

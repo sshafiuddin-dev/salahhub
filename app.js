@@ -37,7 +37,7 @@ const SOUND_SRC = { beep: URL.createObjectURL(new Blob([beepWav()], { type: 'aud
 const SOUND_KEYS = [...Object.keys(SOUNDS), ...Object.keys(RECORDINGS)];
 const soundName = (t) => t === 'adhan' ? 'Adhan recording' : SOUNDS[t] ? SOUNDS[t].split(',')[0] : `${RECORDINGS[t].replace(/ \(.*/, '')} adhan`;
 const ALERT_KEYS = [...PRAYERS, 'jumuah', 'suhoor', 'eid'];
-const LOOKS = { paper: 'Classic', eink: 'E-ink', hand: 'Handwritten', rounded: 'Rounded', contrast: 'High contrast' };
+const LOOKS = { paper: 'Classic', eink: 'E-ink', hand: 'Handwritten', rounded: 'Rounded', liquid: 'Liquid Glass', contrast: 'High contrast' };
 const AUTO_DIM = ['isha', 'maghrib', 'off'];
 const DEFAULTS = {
   method: 'ISNA', asr: 'Standard', place: null, asked: false, iqama: {}, adhan: 'makkah', fajrAdhan: 'fajr-zahrani', carRide: true, carAdhan: 'full', countdown: true, wall: null, muted: false, alerts: null,
@@ -205,11 +205,13 @@ function setDim(level) {
 }
 function applyLook() {
   const lvl = currentDim(), dim = Math.min(lvl, 3);
-  root.dataset.palette = settings.look;
+  // Liquid Glass is Rounded's layout with its own colours and glass on top (data-liquid, look.css)
+  root.dataset.palette = settings.look === 'liquid' ? 'rounded' : settings.look;
+  root.dataset.liquid = settings.look === 'liquid' ? 'on' : 'off';
   root.dataset.dim = String(dim);
   root.dataset.black = blackNow() ? '1' : '0';
   root.dataset.nightsky = skyStyle() === 'real' && dim === 3 && night() ? '1' : '0'; // the realistic night sky is on show
-  root.dataset.theme = dim === 3 || (dim === 2 && settings.look === 'contrast') ? 'dark' : 'light'; // Dim is a warm light page, except in High contrast
+  root.dataset.theme = dim === 3 || (dim === 2 && ['contrast', 'liquid'].includes(settings.look)) ? 'dark' : 'light'; // Dim is a warm light page, except in High contrast and Liquid Glass
   root.dataset.clock = settings.clock;
   if (lvl !== shownDim) { shownDim = lvl; try { localStorage.setItem('iqama-dim', String(lvl)); } catch (e) {} }
   syncDim();
@@ -574,7 +576,7 @@ function tick() {
   const peekDay = !ahead && peekUntil > Date.now() ? { rows: fridayRows(tomorrow.rows, tomorrow.weekday, shownJumuah()) } : null;
   const fast = eid ? null : fastTimes(ahead ? aheadDay.rows : rows, ahead), shown = timesUntil > Date.now();
   const tmrw = !!(ahead || peekDay), wxRows = weather ? rowsWeather(tmrw ? tomorrow.rows : rows, weather.dayHours, weather.hours, tmrw, tmrw ? tomorrow.sunrise : day.sunrise) : null;
-  const html = renderClock(settings.clock, { list: settings.look === 'rounded' && matchMedia(PHONE_Q).matches, wxRows, showTimes: shown, peek: peekDay, noSec: !settings.seconds, bells: bellsNow(), big, sec: c.sec, left, ahead: aheadDay, month: monthName(), now: nowMin, rows, sunrise: day.sunrise, next: ev, jumuah: shownJumuah(), date: today.full, tomorrowFajr: tomorrow.rows[0], wxAt: at, wxNow: wxNow(), wxLink: true, warn: warnLine(), fresh: freshNote(), rm: rmLine, say: canSay(), fast, eid }); // after Isha the sheet shows tomorrow, and so does the band
+  const html = renderClock(settings.clock, { list: root.dataset.palette === 'rounded' && matchMedia(PHONE_Q).matches, wxRows, showTimes: shown, peek: peekDay, noSec: !settings.seconds, bells: bellsNow(), big, sec: c.sec, left, ahead: aheadDay, month: monthName(), now: nowMin, rows, sunrise: day.sunrise, next: ev, jumuah: shownJumuah(), date: today.full, tomorrowFajr: tomorrow.rows[0], wxAt: at, wxNow: wxNow(), wxLink: true, warn: warnLine(), fresh: freshNote(), rm: rmLine, say: canSay(), fast, eid }); // after Isha the sheet shows tomorrow, and so does the band
   redraw($('clock'), html);
   paintMark(progressOf(nowMin, prevEventAt(rows, ev, day.sunrise), ev.at), ev, left, rows);
   if (Math.floor(nowMin) !== Math.floor(nowMinute)) syncThemeColor(); // the sky's colour moves through the day
@@ -1702,7 +1704,7 @@ stepper($('set-taraweeh'));
 
 // Clock style and theme
 // decorative swatches: the theme's dark paper beside its accent
-const SWATCH = { paper: ['#F3EDE1', '#1C1914'], rounded: ['#DDE7EE', '#1C1914'], eink: ['#F4F2EC', '#3A3A3A'], hand: ['#F6F1E4', '#24345C'], contrast: ['#FFFFFF', '#000000'] }; // each look's paper and ink, for its preview
+const SWATCH = { paper: ['#F3EDE1', '#1C1914'], rounded: ['#DDE7EE', '#1C1914'], liquid: ['#D4EEE6', '#0B1418'], eink: ['#F4F2EC', '#3A3A3A'], hand: ['#F6F1E4', '#24345C'], contrast: ['#FFFFFF', '#000000'] }; // each look's paper and ink, for its preview
 // small line drawings of the six clock styles for the picker (decorative: the names are the labels)
 const T = (body) => `<svg viewBox="0 0 64 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">${body}</svg>`;
 const CK_THUMB = {

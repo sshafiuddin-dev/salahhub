@@ -199,3 +199,8 @@ Settings and its page in the guide (`scripts/guide/chapters`, then `node scripts
 - [ ] Reduce motion: nothing moves; E-ink: nothing animates
 - [ ] `node scripts/selfcheck.mjs` passes; `sw.js` cache name raised; a new file added to `SHELL` and `WATCHED`
 - [ ] Settings notes and the guide match what is on screen
+
+**Liquid Glass** (`look: 'liquid'`) is the Rounded theme's layout (`data-palette="rounded"`) with `data-liquid="on"`: Stitch's
+green and blue colours and soft glows, and glass (blur behind a see-through fill) only on the countdown card and the bars, so
+panels that hold times stay nearly solid. Light at Bright and Soft, navy at Dim, and Rounded's amber on black at Darkest. It
+keeps the app's own fonts. Without blur support, or with reduced transparency asked for, the same surfaces are solid.
