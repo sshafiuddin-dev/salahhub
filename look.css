@@ -662,3 +662,38 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   :root[data-palette="rounded"] .dockbar > a.d-dock-active { background: var(--tint-on); }
 }
 @supports not (color: color-mix(in srgb, red, blue)) { :root[data-palette="rounded"] .sh-next { --line: var(--muted); } }
+/* Settings, Adhkar and Quran on phones: grouped cards, and the chosen tab filled with the accent (ink at Darkest) */
+@media (max-width: 48rem) {
+  :root[data-palette="rounded"] { --sel: var(--hero); --sel-ink: var(--hero-ink); }
+  :root[data-palette="rounded"][data-dim="3"] { --sel: var(--ink); --sel-ink: var(--paper); }
+  :root[data-palette="rounded"] :is(.qp-tabs .d-btn[aria-selected="true"], .ak-two .d-btn-primary, .qp-chips .d-btn-primary) { background: var(--sel); border-color: var(--sel); color: var(--sel-ink); }
+  :root[data-palette="rounded"] .hub-list { border-radius: var(--card-r); }
+  :root[data-palette="rounded"] .hub-group { font-size: .875rem; letter-spacing: 0; text-transform: none; }
+  :root[data-palette="rounded"] .ak-two { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+  :root[data-palette="rounded"] .au-list { gap: .5rem; border-top: 0; }
+  :root[data-palette="rounded"] .au-list li:not(.au-cat) { background: var(--surface); border: 1px solid var(--line); border-radius: 1.25rem; padding-inline: .875rem; overflow: clip; }
+  :root[data-palette="rounded"] .au-list li:has(.au-toggle[aria-expanded="true"]) { border-color: var(--sel); }
+  :root[data-palette="rounded"] .au-list li:has(.au-toggle[aria-expanded="true"]) .au-row { background: var(--tint-on); margin-inline: -.875rem; padding-inline: .875rem; }
+  :root[data-palette="rounded"] .au-cat h3 { border: 0; padding-inline: .25rem; font: 600 .875rem/1.3 var(--body); color: var(--muted); }
+  :root[data-palette="rounded"] .au-body { padding-inline: 0; }
+  /* a long dua cannot push Listen and the counter out of sight */
+  :root[data-palette="rounded"] .au-acts { position: sticky; bottom: -2rem; /* the list's own bottom padding */ background: var(--surface); padding-block: .5rem; border-top: 1px solid var(--line); }
+  :root[data-palette="rounded"] .qp-pane { background: var(--surface); border: 1px solid var(--line); border-radius: var(--card-r); padding: .5rem .625rem 1rem; }
+  :root[data-palette="rounded"] .qp-h { background: var(--surface); text-transform: none; letter-spacing: 0; font-size: .875rem; }
+  :root[data-palette="rounded"] .qp-acts { gap: .35rem; }
+  :root[data-palette="rounded"] .qp-acts .act-tile { padding-inline: .6rem; gap: .3rem; font-size: .8125rem; }
+  :root[data-palette="rounded"] :is(.qp-row.is-open, .qp-row.is-cur) { background: var(--tint-on); border-radius: 1rem; }
+  /* Alerts: the master switch in its own card, the prayers as one list */
+  :root[data-palette="rounded"] .al-top { background: var(--surface); border: 1px solid var(--line); border-radius: var(--card-r); padding: .875rem 1rem; }
+  :root[data-palette="rounded"] .al-grid { gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--card-r); overflow: clip; }
+  :root[data-palette="rounded"] .al-grid .al-card { border: 0; border-radius: 0; border-top: 1px solid var(--line); }
+  :root[data-palette="rounded"] .al-grid .al-card:first-child { border-top: 0; }
+  :root[data-palette="rounded"] .al-grid .al-card:has(.al-open:focus-visible) { outline-offset: -3px; }
+}
+@media (max-width: 23rem) {
+  :root[data-palette="rounded"] .qp-pane { padding-inline: .25rem; }
+  :root[data-palette="rounded"] .qp-row .qp-go { display: none; } /* the whole row plays; the name needs the room */
+  :root[data-palette="rounded"] .app .topbar-actions { gap: 0; }
+  :root[data-palette="rounded"] .app .topbar-actions .tb-btn[data-short] { min-width: 2.75rem; padding-inline: .125rem; font-size: .6875rem; }
+  :root[data-palette="rounded"] #tab-title { font-size: 1.375rem; }
+}
