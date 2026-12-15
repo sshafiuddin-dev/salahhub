@@ -1772,7 +1772,7 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
    orientation readings without a real compass. */
 .qb-more { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); align-content: start; gap: .75rem 1.5rem; width: 100%; margin-top: .25rem; text-align: left; }
 .is-live .qb-more { display: none; }
-@media (max-width: 48rem) { .qb-qr, .get-app-scan { display: none; } }
+@media (max-width: 48rem) { .qb-panel.qb-qr, .get-app-scan { display: none; } }
 @media (min-width: 48.01rem) { .get-app-tap { display: none; } }
 .qb-panel { display: grid; gap: .4rem; align-content: start; min-width: 0; border-top: 1px solid var(--ink); padding-top: .5rem; }
 .qb-panel h3 { margin: 0; font: 600 .8rem/1.2 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
