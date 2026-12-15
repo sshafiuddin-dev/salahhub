@@ -1020,3 +1020,12 @@ assert.equal(addressOf('month', 'iqama'), 'month');
   const t = rowsWeather(rows, day, [{ today: true, min: 840, temp: 50, code: 2 }, { today: false, min: 300, temp: 20, code: 3 }], true, 430);
   assert.deepEqual(Object.keys(t), ['fajr']); assert.equal(t.fajr.temp, 20);
 }
+
+// Hisn al-Muslim text: brackets in the source are cleaned without losing the repeat count
+{
+  const { tidy } = await import('../logic.js');
+  assert.equal(tidy('((سُبْحَانَ اللَّهِ)) (مائة مرَّةٍ).'), 'سُبْحَانَ اللَّهِ (مائة مرَّةٍ).');
+  assert.equal(tidy('(In the name of Allah.’(three times))'), 'In the name of Allah.’(three times)');
+  assert.equal(tidy('(How perfect Allah is and I praise Him.)(one hundred times)'), 'How perfect Allah is and I praise Him. (one hundred times)');
+  console.log('hisn brackets ok');
+}
