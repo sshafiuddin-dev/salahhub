@@ -767,28 +767,47 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   :root[data-palette="rounded"] .sh.sh-show .sh-next { gap: calc(var(--u) * .4); }
 }
 
-/* ---- Liquid Glass: Rounded's layout (the rules above apply) in Stitch's cool colours. Glass, with blur, only on the countdown card
-   and the bars; panels that hold times stay nearly solid. Light by day, navy at Dim, and the night's amber on black at Darkest. ---- */
+/* ---- Liquid Glass: Rounded's layout in soft sage by day and deep teal at Dim. Home is one big frosted sheet (the only blur besides the bars)
+   with see-through cards on it; the next prayer and the countdown are a solid-ish green or teal gradient. Darkest keeps the night's amber on black.
+   Fixed rgb() colours only: the Fire 7 (Chrome 108) cannot mix colours in CSS. ---- */
 :root[data-liquid="on"]:not([data-dim="3"]) { --paper: #F6FAF7; --surface: #FFFFFF; --ink: #181D1B; --muted: #3E4945; --line: #BDC9C3; --clear: #00634F; --risk: #93000A;
-  --tint-dua: #E3F4EE; --tint-on: #DCEFE9; --hero: #00634F; --hero-ink: #FFFFFF; --glow-a: #9FDCC6; --glow-b: #A6D2F2; --glass-card: rgb(255 255 255 / .66);
-  --glass-hero: rgb(0 99 79 / .82); --glass-bar: rgb(255 255 255 / .62); --glass-line: rgb(189 201 195 / .7); } /* fixed see-through colours: the Fire 7's Chrome 108 cannot mix them */
-:root[data-liquid="on"][data-dim="1"] { --paper: #D9DFDB; --surface: #E4E9E6; --line: #A9B5AF; --tint-dua: #C9DED6; --tint-on: #C4DAD3; --glow-a: #98CDB9; --glow-b: #9DC3DC; --glass-card: rgb(228 233 230 / .66); --glass-bar: rgb(228 233 230 / .62); --glass-line: rgb(169 181 175 / .7); }
-:root[data-liquid="on"][data-dim="2"] { --paper: #0B1418; --surface: #121E24; --ink: #DFE4E0; --muted: #BDC9C3; --line: #2C424B; --clear: #79D8BB; --risk: #FFB4AB;
-  --tint-dua: #12302B; --tint-on: #163630; --hero: #0A7E66; --hero-ink: #FFFFFF; --glow-a: #17564A; --glow-b: #135075; --glass-card: rgb(18 30 36 / .66); color-scheme: dark;
-  --glass-hero: rgb(10 126 102 / .82); --glass-bar: rgb(18 30 36 / .62); --glass-line: rgb(44 66 75 / .7); }
-:root[data-liquid="on"]:not([data-dim="3"]) { background: radial-gradient(80vmax 60vmax at 0% 0%, var(--glow-a), transparent 75%), radial-gradient(75vmax 60vmax at 100% 30%, var(--glow-b), transparent 75%), radial-gradient(60vmax 40vmax at 50% 110%, var(--glow-a), transparent 75%) var(--paper); } /* on the root, so the weather sky still draws over it */
-/* the glass itself: see-through only where the browser can blur behind it (the solid colour stays otherwise) */
+  --tint-dua: #E3F4EE; --tint-on: #DCEFE9; --hero: #00634F; --hero-ink: #FFFFFF;
+  --lg-bg: radial-gradient(60vmax 45vmax at 5% 10%, rgb(215 226 210 / .95), transparent 72%), radial-gradient(55vmax 40vmax at 100% 40%, rgb(140 170 150 / .8), transparent 72%), radial-gradient(50vmax 40vmax at 40% 110%, rgb(228 218 192 / .95), transparent 72%), #B3C5B2;
+  --lg-sheet: rgb(255 255 255 / .24); --lg-card: rgb(255 255 255 / .30); --lg-rim: rgb(255 255 255 / .6); --lg-cardrim: rgb(255 255 255 / .75); --lg-hi: rgb(255 255 255 / .85);
+  --lg-shadow: rgb(60 80 60 / .22); --lg-hero: linear-gradient(150deg, rgb(24 140 100 / .92), rgb(10 100 75 / .88)); --lg-heroring: rgb(255 255 255 / .5); --lg-heroglow: rgb(20 90 60 / .3);
+  --lg-tshadow: 0 1px 1px rgb(255 255 255 / .55); }
+:root[data-liquid="on"][data-dim="1"] { --paper: #D9DFDB; --surface: #E4E9E6; --line: #A9B5AF; --tint-dua: #C9DED6; --tint-on: #C4DAD3;
+  --lg-bg: radial-gradient(60vmax 45vmax at 5% 10%, rgb(190 205 188 / .95), transparent 72%), radial-gradient(55vmax 40vmax at 100% 40%, rgb(110 140 120 / .8), transparent 72%), radial-gradient(50vmax 40vmax at 40% 110%, rgb(205 195 170 / .9), transparent 72%), #94A793;
+  --lg-sheet: rgb(255 255 255 / .16); --lg-card: rgb(255 255 255 / .22); --lg-rim: rgb(255 255 255 / .45); --lg-cardrim: rgb(255 255 255 / .55); }
+:root[data-liquid="on"][data-dim="2"] { --paper: #0B1418; --surface: #121E24; --ink: #EAF2F2; --muted: #BDC9C3; --line: #2C424B; --clear: #79D8BB; --risk: #FFB4AB;
+  --tint-dua: #12302B; --tint-on: #163630; --hero: #0A7E66; --hero-ink: #FFFFFF; color-scheme: dark;
+  --lg-bg: radial-gradient(55vmax 40vmax at 8% 12%, rgb(20 150 165 / .75), transparent 70%), radial-gradient(45vmax 35vmax at 95% 20%, rgb(30 90 170 / .6), transparent 70%), radial-gradient(50vmax 40vmax at 70% 105%, rgb(200 110 50 / .45), transparent 70%), radial-gradient(40vmax 30vmax at 20% 100%, rgb(15 120 130 / .6), transparent 70%), #070F14;
+  --lg-sheet: rgb(255 255 255 / .05); --lg-card: rgb(255 255 255 / .07); --lg-rim: rgb(120 220 235 / .3); --lg-cardrim: rgb(120 220 235 / .35); --lg-hi: rgb(255 255 255 / .22);
+  --lg-shadow: rgb(0 0 0 / .4); --lg-hero: linear-gradient(150deg, rgb(20 170 175 / .5), rgb(10 90 110 / .42)); --lg-heroring: rgb(110 235 245 / .6); --lg-heroglow: rgb(30 190 200 / .25);
+  --lg-tshadow: 0 1px 2px rgb(0 0 0 / .45); }
+:root[data-liquid="on"]:not([data-dim="3"]) { background: var(--lg-bg); } /* on the root, so the weather sky (when on) still draws over it */
+/* the glass: see-through only where the browser can blur behind it (the plain colours above stay otherwise) */
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root[data-liquid="on"]:not([data-dim="3"]) .sh-next { background: var(--glass-hero); box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 .5rem 1.5rem rgb(0 0 0 / .14); }
-  :root[data-liquid="on"]:not([data-dim="3"]) :is(.sh-next, .dockbar, .tabbar) { -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); }
-  :root[data-liquid="on"]:not([data-dim="3"]) :is(.dockbar, .tabbar) { background: var(--glass-bar); border-color: var(--glass-line); box-shadow: inset 0 1px 0 rgb(255 255 255 / .2); }
+  :root[data-liquid="on"]:not([data-dim="3"]) #clock .sh { background: var(--lg-sheet); -webkit-backdrop-filter: blur(26px) saturate(1.3); backdrop-filter: blur(26px) saturate(1.3);
+    border-radius: 2.4rem; padding: 1.1rem 1.3rem 1.3rem; box-shadow: inset 0 1px 0 var(--lg-hi), inset 0 0 0 1px var(--lg-rim), 0 24px 60px var(--lg-shadow); }
+  :root[data-liquid="on"]:not([data-dim="3"]) #clock :is(.sh-clk, .sh-rows) { background: var(--lg-card); border-radius: 1.5rem; box-shadow: inset 0 1px 0 var(--lg-hi), inset 0 0 0 1px var(--lg-cardrim); }
+  :root[data-liquid="on"]:not([data-dim="3"]) #clock .sh-next { background: var(--lg-hero); border-radius: 1.5rem; box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), inset 0 0 0 1px var(--lg-heroring), 0 12px 28px var(--lg-heroglow); }
+  :root[data-liquid="on"]:not([data-dim="3"]) #clock :is(.sh-clk, .sh-rows, .sh-tt) { text-shadow: var(--lg-tshadow); }
+  :root[data-liquid="on"]:not([data-dim="3"]) #clock .sh-acts .d-btn { background: var(--lg-card); border-color: var(--lg-cardrim); }
+  :root[data-liquid="on"]:not([data-dim="3"]) :is(.dockbar, .tabbar) { background: var(--lg-card); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px);
+    border-radius: 99px; box-shadow: inset 0 1px 0 var(--lg-hi), inset 0 0 0 1px var(--lg-cardrim); border-color: transparent; }
+  /* the five prayer cards (tablets and up): glass, with no lines between the rows; only the card's own outline */
+  @media (min-width: 48.01rem) {
+    :root[data-liquid="on"]:not([data-dim="3"]) #clock .sh .sh-tt :is(th, td) { border-bottom: 0; border-top: 0; box-shadow: none; }
+    :root[data-liquid="on"]:not([data-dim="3"]) #clock .sh .sh-tt :is(th, td):not(:first-child, .nx-col) { background: var(--lg-card); border-inline: 1px solid var(--lg-cardrim); }
+    :root[data-liquid="on"]:not([data-dim="3"]) #clock .sh .sh-tt thead th:not(:first-child, .nx-col) { border-top: 1px solid var(--lg-cardrim); border-radius: 1.3rem 1.3rem 0 0; }
+    :root[data-liquid="on"]:not([data-dim="3"]) #clock .sh .sh-tt tbody tr:last-child td:not(:first-child, .nx-col) { border-bottom: 1px solid var(--lg-cardrim); border-radius: 0 0 1.3rem 1.3rem; }
+    :root[data-liquid="on"]:not([data-dim="3"]) #clock .sh .sh-tt .nx-col { background: var(--lg-hero) !important; border-inline: 1px solid var(--lg-heroring); border-color: var(--lg-heroring); box-shadow: 0 10px 24px var(--lg-heroglow); }
+  }
+  @media (max-width: 48rem) { :root[data-liquid="on"]:not([data-dim="3"]) #clock .sh { border-radius: 1.8rem; padding: .7rem .7rem .8rem; } }
 }
-/* prayer cards and the clock card: tinted glass without blur (a blur per table cell would show seams), so the glow shows through; the next prayer stays solid green */
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root[data-liquid="on"]:not([data-dim="3"]) :is(.sh-clk, .sh-rows) { background: var(--glass-card); }
-  @media (min-width: 48.01rem) { :root[data-liquid="on"]:not([data-dim="3"]) .sh .sh-tt :is(th, td):not(:first-child, .nx-col) { background: var(--glass-card); } }
-}
-@media (prefers-reduced-transparency: reduce) { :root[data-liquid="on"] :is(.sh-next, .dockbar, .tabbar) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+@media (prefers-reduced-transparency: reduce) { :root[data-liquid="on"] :is(.sh, .dockbar, .tabbar) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  :root[data-liquid="on"]:not([data-dim="3"]) #clock .sh { background: var(--paper) !important; }
   :root[data-liquid="on"]:not([data-dim="3"]) .sh-next { background: var(--hero) !important; }
-  :root[data-liquid="on"]:not([data-dim="3"]) :is(.dockbar, .tabbar, .sh-clk, .sh-rows) { background: var(--surface) !important; }
+  :root[data-liquid="on"]:not([data-dim="3"]) :is(.dockbar, .tabbar, #clock .sh-clk, #clock .sh-rows) { background: var(--surface) !important; }
   @media (min-width: 48.01rem) { :root[data-liquid="on"]:not([data-dim="3"]) .sh .sh-tt :is(th, td):not(:first-child, .nx-col) { background: var(--surface) !important; } } }
