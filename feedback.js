@@ -111,8 +111,16 @@ export function initFeedback({ details, snapTarget }) {
         || getComputedStyle(n).display === 'contents' || !!n.closest('select');
       // the weather sky is a WebGL canvas, which a copy turns solid black; leave it out so the page colour shows
       const keep = (n) => shown(n) && !(n instanceof Element && n.matches('canvas.sky-real, .sky-live'));
-      const url = await h.toJpeg(node, { quality: 0.82, pixelRatio: 1, backgroundColor: bg, width: node.clientWidth, height: node.clientHeight, filter: keep });
-      return dataUrlToBlob(url);
+      const opts = { pixelRatio: 1, backgroundColor: bg, width: node.clientWidth, height: node.clientHeight, filter: keep };
+      // Drawn on a software canvas (willReadFrequently) instead of h.toJpeg's: the Fire 7's graphics chip gave a black, upside-down,
+      // partly drawn picture. shortcut: untested on the Fire 7, so if it still happens the cause is elsewhere.
+      const svg = await h.toSvg(node, opts);
+      const img = await new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => fail(new Error('could not draw the copy')); i.src = svg; });
+      const c = document.createElement('canvas');
+      c.width = opts.width; c.height = opts.height;
+      const g = c.getContext('2d', { willReadFrequently: true });
+      g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      return dataUrlToBlob(c.toDataURL('image/jpeg', 0.82));
     } catch (e) {
       console.warn('feedback: screenshot failed', e);
       return null;
