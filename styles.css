@@ -1412,6 +1412,9 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 .more details[open]::before, details.more[open]::before { content: ""; position: fixed; inset: 0; z-index: -1; background: rgba(0, 0, 0, .35);
   background: color-mix(in srgb, var(--paper) 88%, transparent); animation: mm-dim var(--m-normal) var(--m-ease); }
 @keyframes mm-dim { from { opacity: 0; } }
+.more[open] .more-menu a { animation: mm-rise var(--m-normal) var(--m-ease) backwards; animation-delay: calc(var(--i, 0) * 50ms); } /* the entries rise in, Quran (nearest) first; backwards keeps them hidden until their turn */
+@keyframes mm-rise { from { opacity: 0; translate: 0 .5rem; } }
+@media (prefers-reduced-motion: reduce) { .more[open] .more-menu a { animation: none; } }
 .more-menu { position: absolute; z-index: 20; display: flex; flex-direction: column-reverse; align-items: center; gap: .5rem; padding: 0; background: none; border: 0; box-shadow: none; }
 .tabbar .more-menu { left: 100%; top: 0; margin-left: .6rem; flex-direction: column; align-items: flex-start; }
 .dockbar .more-menu { left: 50%; bottom: calc(100% + .6rem); translate: -50% 0; } /* opens upward, centred over More: Quran, the first item, sits next to it */
