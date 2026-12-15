@@ -574,6 +574,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
    This block comes last so a new screen gets it by using .d-btn (or .act-tile) and nothing else. ---- */
 :root { --btn-h: 2.75rem; --btn-px: 1.1rem; --btn-gap: .45rem; --btn-fs: .875rem; --btn-ic: 1.15rem;
   --btn-line: color-mix(in srgb, var(--ink) 35%, var(--surface)); }
+@supports not (color: color-mix(in srgb, red, blue)) { :root { --btn-line: var(--muted); } } /* Chrome 108 (Fire 7) drops the line above and the buttons lost their border */
 .d-btn:not(.d-join-item, .d-btn-error, [data-short]), .act-tile {
   display: inline-flex; flex-direction: row; align-items: center; justify-content: center; gap: var(--btn-gap);
   width: auto; height: var(--btn-h); min-height: var(--btn-h); min-width: 0; padding: 0 var(--btn-px);
