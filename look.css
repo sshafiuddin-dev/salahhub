@@ -641,6 +641,8 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 @media (min-width: 48.01rem) and (min-height: 42.01rem) {
   :root[data-palette="rounded"] .sh:not(.sh-w) { grid-template-rows: minmax(min-content, 1fr) auto auto auto; }
   :root[data-palette="rounded"] .sh.sh-w { grid-template-rows: auto minmax(min-content, 1fr) auto auto auto; }
+  /* app.js fitBoard adds sh-grow when the board is still too tall at 60%: the sheet then takes the height it needs (the page scrolls), so its rows and buttons stay inside it and the Sync row below sits under it */
+  :root[data-palette="rounded"][data-clock="board"] #tab-today #clock.sh-grow, :root[data-palette="rounded"][data-clock="board"] #tab-today #clock.sh-grow .sh { height: auto; }
 }
 /* Home on phones, as drawn in Stitch: the clock, the countdown card, then the day as rows */
 @media (max-width: 48rem) {
