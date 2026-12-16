@@ -73,7 +73,7 @@ body.g { margin: 0; background: var(--paper); color: var(--ink); font: 400 1.062
 .g-shot { margin-top: 1.25rem; }
 .g-shot-frame { position: relative; display: block; border: var(--rule-w) solid var(--line); background: var(--surface); line-height: 0; }
 .g-shot img { display: block; width: 100%; height: auto; }
-.g-crop { overflow: hidden; }
+.g-crop { overflow: hidden; box-sizing: content-box; } /* the crop shape excludes the border, or thin crops shift */
 .g-pin { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%); width: 1.6rem; height: 1.6rem; display: grid; place-items: center; border-radius: 50%; background: var(--clear); color: #fff; font: 600 .85rem/1 var(--body); box-shadow: 0 0 0 2px var(--paper), 0 1px 4px rgb(0 0 0 / .35); pointer-events: none; }
 @media (max-width: 30rem) { .g-pin { width: 1.3rem; height: 1.3rem; font-size: .72rem; } }
 .g-shot figcaption { margin-top: .5rem; font: italic 400 .95rem/1.4 var(--display); color: var(--muted); }
