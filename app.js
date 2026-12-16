@@ -10,7 +10,7 @@ import { initRemote } from './remote.js';
 import { initCounter, counterHtml, setGroup, isDone as isDoneKey, paint as paintCount } from './counter.js';
 import { fetchWeather, fetchAlerts, weatherHtml } from './weather.js';
 import { showQibla, hideQibla, initQibla } from './qibla.js';
-import { showRamadan, initRamadan } from './ramadan.js';
+import { showRamadan, tickRamadan, initRamadan } from './ramadan.js';
 import { SETS, AUDIO, pickSet, fillSets, hadithDay, dailyDay } from './adhkar.js';
 import { EID, HADITH } from './ramadan-texts.js';
 import { nawawiOfDay } from './nawawi.js';
@@ -41,7 +41,7 @@ const LOOKS = { paper: 'Classic', eink: 'E-ink', hand: 'Handwritten', rounded: '
 const AUTO_DIM = ['isha', 'maghrib', 'off'];
 const DEFAULTS = {
   method: 'ISNA', asr: 'Standard', place: null, asked: false, iqama: {}, adhan: 'makkah', fajrAdhan: 'fajr-zahrani', carRide: true, carAdhan: 'full', countdown: true, wall: null, muted: false, alerts: null,
-  tune: {}, hijriShift: 0, hijriMaghrib: false, ramadan: true, shawwal: true, suhoor: 'imsak', imsak: 10, taraweeh: 20, khatm: 27, readEdits: null, clock: 'board', look: 'paper', autoDim: 'isha', nightStart: 'isha', nightLevel: 3, level: 0, seconds: true, wxSky: 'real', wxMove: true, units: /-US$/i.test(navigator.language || '') ? 'F' : 'C',
+  tune: {}, hijriShift: 0, hijriMaghrib: false, ramadan: true, ramadanCard: true, shawwal: true, suhoor: 'imsak', imsak: 10, taraweeh: 20, khatm: 27, readEdits: null, clock: 'board', look: 'paper', autoDim: 'isha', nightStart: 'isha', nightLevel: 3, level: 0, seconds: true, wxSky: 'real', wxMove: true, units: /-US$/i.test(navigator.language || '') ? 'F' : 'C',
   defIqama: null, big: 'auto', adhkar: true, adhkarCat: 'all', translit: true, arSize: 'm', awake: false, dxLayout: 'auto', dxCard: 'rest', wxSound: false, wxVol: .5, wxPause: false,
 };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -88,6 +88,7 @@ if (![-2, -1, 0, 1, 2].includes(settings.hijriShift)) settings.hijriShift = 0;
 if (!(Number.isInteger(settings.defIqama) && settings.defIqama >= 0 && settings.defIqama <= 60)) settings.defIqama = null;
 settings.hijriMaghrib = settings.hijriMaghrib === true;
 settings.ramadan = settings.ramadan !== false;
+settings.ramadanCard = settings.ramadanCard !== false;
 if (!(Number.isInteger(settings.qiblaFace) && settings.qiblaFace >= 0 && settings.qiblaFace < 360)) settings.qiblaFace = null; // Qibla tab: the way this screen faces
 settings.shawwal = settings.shawwal !== false;
 // Full screen locked for a wall or masjid (settings.wall): on, the name at the top (empty: the masjid's when its times are used) and an optional 4-8 digit PIN to leave
@@ -547,7 +548,7 @@ function ramadanCtx() {
     tonight: s.day ? (s.day < len ? s.day + 1 : null) : s.days === 1 ? 1 : null,
     hday: s.day || (s.after === 1 && s.last === 29 ? 30 : 0), // a 29-day month shows day 30's hadith on Eid
     qadrNow: (() => { const now = clock(new Date(), place().zone).sec / 60, i = day.rows[4]; return (s.day + 1 >= 21 && s.day < len && now >= (i.iqama ?? i.adhan) + 20) || (s.day >= 21 && now < day.rows[0].adhan); })(),
-    fast: today.fast ? fastTimes(day.rows, false) : null, imsak: imsakMin(), taraweeh: settings.taraweeh, finish: Math.min(settings.khatm, len),
+    fast: today.fast ? fastTimes(day.rows, false) : null, card: settings.ramadanCard, suhoor2: today.fast2 ? tomorrow.rows[0].adhan - imsakMin() : null, imsak: imsakMin(), taraweeh: settings.taraweeh, finish: Math.min(settings.khatm, len),
     edits, place: place().name,
     onEdit: (n, range) => { const nights = { ...edits }; if (range) nights[n] = range; else delete nights[n]; settings.readEdits = { year, nights }; save(); showRamadan(ramadanCtx()); },
     onReset: () => { const before = settings.readEdits; settings.readEdits = null; save(); showRamadan(ramadanCtx()); say('Every night is back to the even spread.', { label: 'Undo', fn: () => { settings.readEdits = before; save(); showRamadan(ramadanCtx()); } }); },
@@ -593,6 +594,7 @@ function tick() {
   if (Math.floor(nowMin) !== Math.floor(nowMinute)) syncThemeColor(); // the sky's colour moves through the day
   nowMinute = nowMin;
   if (setHijri(nowMin)) showHijri();
+  if (tab === 'ramadan') tickRamadan(nowMin, (at) => (wallMs(today.y, today.m, today.d, at, place().zone) - nowMs) / 1e3, !settings.seconds);
   if (currentDim() !== shownDim || (root.dataset.black === '1') !== blackNow()) applyLook();
   if (displayOpen) {
     if (timesLayout()) redraw($('dx-small'), renderTimes({ noSec: !settings.seconds, big, sec: c.sec, left, ahead: aheadDay, month: monthName(), now: nowMin, rows, sunrise: day.sunrise, next: ev, jumuah: shownJumuah(), date: today.full, tomorrowFajr: tomorrow.rows[0], wxNow: wxNow(), wxAt: at, warn: warnLine(), fresh: freshNote(), card: dxCardFor(nowMin), fast, eid, showTimes: shown }));
@@ -1691,6 +1693,8 @@ $('hijri-shift').addEventListener('change', () => { settings.hijriShift = +$('hi
 $('set-hijri-maghrib').checked = settings.hijriMaghrib;
 $('set-hijri-maghrib').addEventListener('change', () => { settings.hijriMaghrib = $('set-hijri-maghrib').checked; recalc(); });
 $('set-ramadan').checked = settings.ramadan;
+$('set-ramadan-card').checked = settings.ramadanCard;
+$('set-ramadan-card').addEventListener('change', () => { settings.ramadanCard = $('set-ramadan-card').checked; save(); });
 $('set-ramadan').addEventListener('change', () => { settings.ramadan = $('set-ramadan').checked; recalc(); });
 $('set-shawwal').checked = settings.shawwal;
 $('set-shawwal').addEventListener('change', () => { settings.shawwal = $('set-shawwal').checked; save(); tick(); });

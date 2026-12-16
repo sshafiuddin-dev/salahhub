@@ -1,7 +1,7 @@
 // Ramadan tab (app.js shows it from 15 Shaʿbān to the day after Eid): tonight's Taraweeh and Quran reading, today's Suhoor
 // and Iftar, the last ten nights, and the month's timetable. Built from the approved mockup, December 2026.
 // Night n is the evening before the nth fast; its Taraweeh is that evening's Isha iqama plus the minutes set in Settings.
-import { fmt, esc, readingPlan, ayahOf, ayahId, juzOf } from './logic.js';
+import { fmt, fmtSpan, fmtMins, ramadanNext, esc, readingPlan, ayahOf, ayahId, juzOf } from './logic.js';
 import { SURAH_EN, AYAHS } from './quran-data.js';
 import { SURAH_AR } from './quran-art.js';
 import { HADITH, QADR, THIRDS } from './ramadan-texts.js';
@@ -17,7 +17,21 @@ const name = (id) => SURAH_EN[ayahOf(id)[0] - 1];
 const span = (r) => `${name(r.from)} ${sa(r.from)} – ${ayahOf(r.to)[0] === ayahOf(r.from)[0] ? '' : `${name(r.to)} `}${sa(r.to)}`;
 const juz = (r) => { const a = juzOf(r.from), b = juzOf(r.to); return a === b ? `Juz ${a}` : `Juz ${a}–${b}`; };
 
-let c = null, plan = [], editSheet = null, editing = 0;
+let c = null, plan = [], editSheet = null, editing = 0, times = null; // times: the countdown card's, null when it is off
+
+const NEXT = { suhoor: 'Suhoor ends in', iftar: 'Iftar in', taraweeh: 'Taraweeh in' };
+const col = (label, id, m) => `<p><span class="rt-l">${label}</span><span class="rt-cv" id="rt-${id}">${fmt(m)}</span></p>`;
+// Each tick: what the card counts down to, and Suhoor's column turns to tomorrow's once that is the one counted
+export function tickRamadan(now, secondsTo, wholeMins) {
+  const box = times && $('rt').querySelector('.rt-card');
+  if (!box) return;
+  const next = ramadanNext(now, times);
+  box.querySelector('.rt-count').hidden = !next;
+  if (!next) return;
+  $('rt-cl').textContent = NEXT[next.key];
+  $('rt-cd').textContent = (wholeMins ? fmtMins : fmtSpan)(secondsTo(next.at));
+  $('rt-suhoor').textContent = fmt(next.tomorrow ? times.suhoor2 : times.suhoor);
+}
 
 export function showRamadan(ctx) {
   c = ctx;
@@ -51,7 +65,10 @@ function tonightHtml() {
   const dua = d ? `<div class="rt-text"><span class="rt-l">${d.head}</span><p class="rt-tar-ar" lang="ar" dir="rtl">${d.ar}</p><p class="rt-tr">${d.tr}</p><p class="rt-en">${d.en}</p><p class="rt-src">${d.ref}</p></div>` : '';
   const h = c.hday && HADITH[c.hday - 1];
   const hadith = h ? `<div class="rt-text"><span class="rt-l">Hadith of the day · day ${c.hday}</span><p class="rt-tar-ar" lang="ar" dir="rtl">${h.ar}</p><p class="rt-en">${h.en}</p><p class="rt-src">${h.ref}</p></div>` : '';
-  const band = c.fast ? `<div class="sh-fast"><p><span class="sh-fk">Suhoor ends<span lang="ar" dir="rtl">السحور</span></span><span class="sh-fv">${ap(c.fast.suhoor)}</span><span class="sh-fn">today, ${c.imsak ? 'Imsak' : 'at the Fajr adhan'}</span></p>`
+  times = c.card && c.fast ? { suhoor: c.fast.suhoor, iftar: c.fast.iftar, taraweeh: night ? night.taraweeh : null, suhoor2: c.suhoor2 } : null;
+  if (times) tar = `<div class="rt-card"><div class="rt-count" hidden><span class="rt-l" id="rt-cl"></span><span class="rt-v" id="rt-cd"></span></div><div class="rt-cols">`
+    + col('Suhoor ends', 'suhoor', times.suhoor) + col('Iftar', 'iftar', times.iftar) + (night ? col('Taraweeh', 'tar', night.taraweeh) : '') + '</div></div>';
+  const band = c.fast && !times ? `<div class="sh-fast"><p><span class="sh-fk">Suhoor ends<span lang="ar" dir="rtl">السحور</span></span><span class="sh-fv">${ap(c.fast.suhoor)}</span><span class="sh-fn">today, ${c.imsak ? 'Imsak' : 'at the Fajr adhan'}</span></p>`
     + `<p><span class="sh-fk">Iftar<span lang="ar" dir="rtl">الإفطار</span></span><span class="sh-fv">${ap(c.fast.iftar)}</span><span class="sh-fn">today, at the Maghrib adhan</span></p></div>` : '';
   const last = c.nights.length;
   const ten = c.nights.slice(20).map((x, i) => { const k = 21 + i; return `<li class="${k % 2 ? 'odd' : ''}${k === n ? ' is-now' : ''}"><span>${k}</span>${k % 2 ? STAR : ''}</li>`; }).join('');

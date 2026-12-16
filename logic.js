@@ -172,6 +172,14 @@ export function eidNext(ev, nowMin, times) {
   if (i < 0 || times[i] >= ev.at) return ev;
   return { key: 'eid', kind: '', at: times[i], times, prev: times[i - 1], ...(times.length > 1 ? { n: i + 1, of: times.length } : {}) };
 }
+// The Ramadan tab's countdown card, in minutes of today: Suhoor ends, Iftar, Taraweeh, then tomorrow's Suhoor (suhoor2, null when
+// there is no fast tomorrow; taraweeh null on the last day). Null when nothing is left to count to.
+export function ramadanNext(now, { suhoor, iftar, taraweeh, suhoor2 }) {
+  if (now < suhoor) return { key: 'suhoor', at: suhoor };
+  if (now < iftar) return { key: 'iftar', at: iftar };
+  if (taraweeh != null && now < taraweeh) return { key: 'taraweeh', at: taraweeh };
+  return suhoor2 != null ? { key: 'suhoor', at: suhoor2 + 1440, tomorrow: true } : null;
+}
 export function fastNext(ev, nowMin, imsak) {
   if (ev.key === 'fajr' && ev.kind === 'adhan') {
     if (!(imsak > 0)) return { ...ev, suhoor: true }; // Suhoor ends at the Fajr adhan
