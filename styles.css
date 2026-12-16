@@ -160,7 +160,7 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 .app { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); height: 100vh; height: 100dvh; }
 .tabbar {
   display: flex; flex-direction: column; align-items: center; gap: .35rem; min-height: 0;
-  padding: max(1.25rem, env(safe-area-inset-top, 0px)) .5rem 1rem max(.5rem, env(safe-area-inset-left, 0px));
+  padding: max(1.25rem, max(env(safe-area-inset-top, 0px), var(--sat, 0px))) .5rem 1rem max(.5rem, env(safe-area-inset-left, 0px));
   background: var(--surface); border-right: 1px solid var(--line);
   overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; /* scrolls on screens too short for every tab */
 }
@@ -225,7 +225,7 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 .view { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .topbar {
   flex: none; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem 1.25rem;
-  padding: max(1.25rem, env(safe-area-inset-top, 0px)) max(clamp(1rem, 3vw, 2.5rem), env(safe-area-inset-right, 0px)) 1rem clamp(1rem, 3vw, 2.5rem);
+  padding: max(1.25rem, max(env(safe-area-inset-top, 0px), var(--sat, 0px))) max(clamp(1rem, 3vw, 2.5rem), env(safe-area-inset-right, 0px)) 1rem clamp(1rem, 3vw, 2.5rem);
 }
 .topbar-title { display: grid; gap: .3rem; min-width: 0; }
 .topbar h1 { font: 750 clamp(1.7rem, 3.4vw, 2.3rem)/1 var(--display); font-stretch: 80%; letter-spacing: -.02em; }
@@ -287,7 +287,7 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 .al-top { margin-top: 0; }
 .al-top .iq-note { margin: 0; }
 .toast {
-  position: fixed; left: 50%; bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px)); z-index: 40; max-width: min(34rem, calc(100vw - 2rem));
+  position: fixed; left: 50%; bottom: calc(1.5rem + max(env(safe-area-inset-bottom, 0px), var(--sab, 0px))); z-index: 40; max-width: min(34rem, calc(100vw - 2rem));
   margin: 0; padding: .75rem 1.25rem; border-radius: 1.4rem; background: var(--ink); color: var(--paper); font-size: .95rem;
   transform: translate(-50%, .75rem); opacity: 0; pointer-events: none; transition: opacity .15s ease-out, transform .15s ease-out; /* leaving: quick and small */
 }
@@ -703,7 +703,7 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 /* Full screen display */
 .display {
   position: fixed; inset: 0; z-index: 50; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 1rem;
-  padding: max(1.25rem, env(safe-area-inset-top, 0px)) max(clamp(1rem, 4vw, 3.5rem), env(safe-area-inset-right, 0px)) max(1.25rem, env(safe-area-inset-bottom, 0px)) max(clamp(1rem, 4vw, 3.5rem), env(safe-area-inset-left, 0px));
+  padding: max(1.25rem, max(env(safe-area-inset-top, 0px), var(--sat, 0px))) max(clamp(1rem, 4vw, 3.5rem), env(safe-area-inset-right, 0px)) max(1.25rem, max(env(safe-area-inset-bottom, 0px), var(--sab, 0px))) max(clamp(1rem, 4vw, 3.5rem), env(safe-area-inset-left, 0px));
   background: var(--paper); color: var(--ink); overflow: hidden; isolation: isolate; /* its own weather layers sit just above this paper */
 }
 .display.idle, .display.idle * { cursor: none; }
@@ -839,7 +839,7 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 /* Short landscape screens (a 7-inch tablet with the browser and system bars showing): a tighter side bar so Settings stays in view */
 @media (min-width: 48.01rem) and (max-height: 34rem) {
   .app { grid-template-columns: 5rem minmax(0, 1fr); }
-  .tabbar { gap: .2rem; padding-top: max(.5rem, env(safe-area-inset-top, 0px)); padding-bottom: .5rem; }
+  .tabbar { gap: .2rem; padding-top: max(.5rem, max(env(safe-area-inset-top, 0px), var(--sat, 0px))); padding-bottom: .5rem; }
   .brand { width: 1.6rem; height: 1.6rem; margin-bottom: .35rem; flex: none; }
   .tabbar .d-menu { width: 4.25rem; gap: .1rem; }
   .tabbar .d-menu a, .tabbar .d-menu .more summary { padding: .35rem 0; gap: .1rem; font-size: .7rem; }
@@ -851,7 +851,7 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
   .view { grid-row: 1; }
   .tabbar { display: none; }
   .dockbar { display: flex; grid-row: 2; height: auto; min-height: 4rem; padding-inline: max(.25rem, env(safe-area-inset-left, 0px)) max(.25rem, env(safe-area-inset-right, 0px)); border-top: 1px solid var(--line); font-family: var(--body); }
-  .topbar { flex-wrap: nowrap; padding-top: max(1rem, env(safe-area-inset-top, 0px)); padding-bottom: .6rem; }
+  .topbar { flex-wrap: nowrap; padding-top: max(1rem, max(env(safe-area-inset-top, 0px), var(--sat, 0px))); padding-bottom: .6rem; }
   .topbar-meta { font-size: .85rem; gap: .15rem .7rem; }
   .topbar-actions { flex-wrap: nowrap; }
   #install { display: none; }
@@ -867,7 +867,7 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
   .topbar-actions:has(#wx-snd:not([hidden])) { gap: .2rem; }
   .topbar-actions:has(#wx-snd:not([hidden])) .tb-btn[data-short] { width: 4rem; }
   .topbar-actions:has(#wx-snd:not([hidden])) .tb-btn[data-short]::after { font-size: .7rem; letter-spacing: 0; }
-  .toast { bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
+  .toast { bottom: calc(5.5rem + max(env(safe-area-inset-bottom, 0px), var(--sab, 0px))); }
   .dk { padding: 1rem 1.1rem; }
   .dk-ar { font-size: 1.55rem; }
   .dk[data-size="s"] .dk-ar { font-size: 1.3rem; }
@@ -882,7 +882,7 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
   .view { grid-row: 1; grid-column: 1; }
   .app > .tabbar {
     grid-row: 2; grid-column: 1; flex-direction: row; align-items: stretch; gap: 0; min-height: 2.9rem; overflow: visible;
-    padding: 0 max(clamp(1rem, 3vw, 2.5rem), env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(clamp(1rem, 3vw, 2.5rem), env(safe-area-inset-left, 0px));
+    padding: 0 max(clamp(1rem, 3vw, 2.5rem), env(safe-area-inset-right, 0px)) max(env(safe-area-inset-bottom, 0px), var(--sab, 0px)) max(clamp(1rem, 3vw, 2.5rem), env(safe-area-inset-left, 0px));
     background: var(--paper); border-right: 0; border-top: 1px solid var(--ink);
   }
   .app > .tabbar .brand-link { align-self: center; margin: 0 .6rem 0 -.4rem; } /* the live mark starts the bar (DESIGN.md) */
@@ -897,10 +897,10 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
   .app .tabbar .d-menu a.d-menu-active, .app .tabbar .d-menu .more summary.d-menu-active, .app .tabbar .d-menu a.d-menu-active:hover { background: none; color: var(--ink); box-shadow: inset 0 3px 0 var(--clear); }
   .app .tabbar .d-menu a svg, .app .tb-btn svg { display: none; }
   .topbar-actions {
-    position: fixed; z-index: 20; right: max(clamp(1rem, 3vw, 2.5rem), env(safe-area-inset-right, 0px)); bottom: env(safe-area-inset-bottom, 0px);
+    position: fixed; z-index: 20; right: max(clamp(1rem, 3vw, 2.5rem), env(safe-area-inset-right, 0px)); bottom: max(env(safe-area-inset-bottom, 0px), var(--sab, 0px));
     height: 2.9rem; align-items: center; flex-wrap: nowrap; gap: clamp(.8rem, 1.8vw, 1.6rem);
   }
-  .topbar { padding-top: max(1rem, env(safe-area-inset-top, 0px)); padding-bottom: .75rem; }
+  .topbar { padding-top: max(1rem, max(env(safe-area-inset-top, 0px), var(--sat, 0px))); padding-bottom: .75rem; }
 
   /* Every tab: one line of title, date, place and weather, closed by a double rule. On Today the title is
      only for screen readers, since the bottom bar already says where you are and the sheet needs the room. */
@@ -1177,7 +1177,7 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 
 /* Now playing: a full screen over the app, below the alert Stop button */
 .qp-now { position: fixed; inset: 0; z-index: 39; display: grid; grid-template-columns: minmax(0, 1fr); background: var(--paper); overflow-y: auto; overscroll-behavior: contain; }
-.qp-now-in { width: min(100%, 44rem); min-width: 0; margin-inline: auto; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: .9rem; padding: max(1rem, env(safe-area-inset-top, 0px)) 1.25rem max(1.5rem, env(safe-area-inset-bottom, 0px)); }
+.qp-now-in { width: min(100%, 44rem); min-width: 0; margin-inline: auto; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: .9rem; padding: max(1rem, max(env(safe-area-inset-top, 0px), var(--sat, 0px))) 1.25rem max(1.5rem, max(env(safe-area-inset-bottom, 0px), var(--sab, 0px))); }
 /* the bar can be swiped sideways to close it and up to open Now playing (quran.js), so the browser leaves its drags to the page */
 .qp-player { touch-action: none; }
 /* Now playing as a card: picture, surah, three round buttons, a row of quieter ones. Flat, with outlines, in every look */
@@ -1282,10 +1282,10 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
   .qp-player .qp-track { height: 1.25rem; }
   .qp-ctl { grid-template-columns: minmax(0, 1fr) auto auto; gap: .25rem; }
   .qp-now-in { padding-inline: .9rem; }
-  body:has(#qp-player:not([hidden])) .toast { bottom: calc(10rem + env(safe-area-inset-bottom, 0px)); }
+  body:has(#qp-player:not([hidden])) .toast { bottom: calc(10rem + max(env(safe-area-inset-bottom, 0px), var(--sab, 0px))); }
 }
 /* messages sit above the docked player, not on it */
-@media (min-width: 40.01rem) { body:has(#qp-player:not([hidden])) .toast { bottom: calc(7rem + env(safe-area-inset-bottom, 0px)); } }
+@media (min-width: 40.01rem) { body:has(#qp-player:not([hidden])) .toast { bottom: calc(7rem + max(env(safe-area-inset-bottom, 0px), var(--sab, 0px))); } }
 @media (min-width: 60rem) {
   /* wide screens, such as a small tablet on its side: tabs, search and riwayah share one row so the lists stay tall */
   .qp-top { grid-template-columns: auto minmax(10rem, 1fr) minmax(9rem, 16rem); }
@@ -1617,17 +1617,17 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 .sheet-grab { display: none; }
 @media (max-width: 48rem) {
   dialog.sheet { width: 100%; max-width: none; max-height: 92dvh; margin: auto 0 0; border-bottom: 0; border-radius: 1rem 1rem 0 0;
-    padding-bottom: env(safe-area-inset-bottom, 0px); }
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--sab, 0px)); }
   .qp-dlg.sheet { padding-bottom: 0; }
   .qp-dlg.sheet .qp-dlg-in { max-height: 92dvh; border-bottom: 0; border-radius: 1rem 1rem 0 0; padding-top: 0;
-    padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px)); }
+    padding-bottom: max(1.25rem, max(env(safe-area-inset-bottom, 0px), var(--sab, 0px))); }
   .sheet-grab { display: flex; justify-content: center; align-items: center; min-height: 1.75rem; cursor: grab; touch-action: none; }
   .sheet-grab span { width: 2.5rem; height: .3rem; border-radius: 99px; background: var(--line); }
   .fb.sheet .sheet-grab { position: sticky; top: 0; z-index: 1; background: var(--paper); } /* the form scrolls under it */
   .fb.sheet .fb-form { padding-top: .25rem; }
   .ctf.sheet .ctf-in { padding-top: .25rem; }
   .ctf.sheet { height: 100dvh; max-height: none; border-radius: 0; overscroll-behavior: contain; } /* all the way up, and the same size for every dua */
-  .prs.sheet .prs-in, .shs.sheet .prs-in { padding-top: 0; padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px)); }
+  .prs.sheet .prs-in, .shs.sheet .prs-in { padding-top: 0; padding-bottom: max(1.25rem, max(env(safe-area-inset-bottom, 0px), var(--sab, 0px))); }
   .prs.sheet .sheet-grab, .shs.sheet .sheet-grab { margin-inline: calc(-1 * clamp(1rem, 4vw, 1.5rem)); }
 }
 
