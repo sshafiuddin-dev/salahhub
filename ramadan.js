@@ -71,11 +71,11 @@ function tonightHtml() {
   const band = c.fast && !times ? `<div class="sh-fast"><p><span class="sh-fk">Suhoor ends<span lang="ar" dir="rtl">السحور</span></span><span class="sh-fv">${ap(c.fast.suhoor)}</span><span class="sh-fn">today, ${c.imsak ? 'Imsak' : 'at the Fajr adhan'}</span></p>`
     + `<p><span class="sh-fk">Iftar<span lang="ar" dir="rtl">الإفطار</span></span><span class="sh-fv">${ap(c.fast.iftar)}</span><span class="sh-fn">today, at the Maghrib adhan</span></p></div>` : '';
   const last = c.nights.length;
-  const ten = c.nights.slice(20).map((x, i) => { const k = 21 + i; return `<li class="${k % 2 ? 'odd' : ''}${k === n ? ' is-now' : ''}"><span>${k}</span>${k % 2 ? STAR : ''}</li>`; }).join('');
+  const ten = c.nights.slice(20).map((x, i) => { const k = 21 + i; return `<li class="${k % 2 ? 'odd' : ''}${k === n ? ' is-now' : ''}"><span>${k}</span>${k % 2 ? STAR : ''}<small>${x.label.replace(', ', '<br>')}</small></li>`; }).join('');
   const tenNote = !n || n < 21 ? `They begin on the night of ${c.nights[20]?.label}${n ? `, in ${21 - n} night${21 - n === 1 ? '' : 's'}` : ''}. Seek Laylat al-Qadr in the odd nights.`
     : `Tonight is night ${n} of ${last}. Seek Laylat al-Qadr in the odd nights.`;
   return `<div class="rt-tonight">${head ? `<p class="rt-k">${head}</p>` : ''}${tar}${read}${dua}${hadith}${band}`
-    + (c.nights.length > 20 && !c.season.after ? `<div class="rt-ten"><span class="rt-l">The last ten nights</span><ol style="--n:${c.nights.length - 20}">${ten}</ol><p class="rt-n">${tenNote}</p></div>` : '')
+    + (c.nights.length > 20 && !c.season.after ? `<div class="rt-ten"><span class="rt-l">The last ten nights</span><ol>${ten}</ol><p class="rt-n">${tenNote} Each date is the evening that night begins.</p></div>` : '')
     + '</div>';
 }
 
