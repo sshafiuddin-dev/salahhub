@@ -855,7 +855,11 @@ console.log('qibla ok');
 
 // Ramadan countdown: Suhoor ends at Imsak (or at Fajr), Iftar at the Maghrib adhan, everything else unchanged
 {
-  const { fastNext } = await import('../logic.js');
+  const { fastNext, ramadanNext } = await import('../logic.js');
+  const t = { suhoor: 318, iftar: 1060, taraweeh: 1220, suhoor2: 317 };
+  assert.deepEqual([0, 318, 1060, 1220].map(n => ramadanNext(n, t).key), ['suhoor', 'iftar', 'taraweeh', 'suhoor'], 'card: each phase');
+  assert.equal(ramadanNext(1300, t).at, 317 + 1440, 'card: tomorrow’s Suhoor');
+  assert.equal(ramadanNext(1100, { ...t, taraweeh: null, suhoor2: null }), null, 'card: Eid eve, nothing left');
   const fajr = { key: 'fajr', kind: 'adhan', at: 341 };
   assert.deepEqual(fastNext(fajr, 300, 10), { key: 'suhoor', kind: '', at: 331, fajr: 341 });
   assert.deepEqual(fastNext(fajr, 335, 10), fajr, 'between Imsak and the Fajr adhan: the fast has begun');
