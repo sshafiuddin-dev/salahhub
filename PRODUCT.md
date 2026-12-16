@@ -22,7 +22,7 @@ Success: the screen is set up once and then trusted all day without anyone touch
 - Free, with no account and no ads; settings stay on this device.
 - Runs on old and cheap screens (a 2015 Fire 7, smart TV browsers) as well as new ones.
 - Reads a nearby masjid's real iqama times (the nearest on the MASJIDS list in logic.js within 10 miles; today only ISCJ, via /api/iqama) and calculates adhan times anywhere. A new device starts at its approximate location (/api/where) and asks to confirm it.
-- Looks like a printed masjid timetable rather than a phone app.
+- Classic, the default theme, looks like a printed masjid timetable rather than a phone app; E-ink, Handwritten, Rounded, Liquid Glass and High contrast are optional.
 
 ## Operating Context
 

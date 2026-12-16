@@ -7,11 +7,14 @@ No account, no tracking: settings stay on the device.
 
 - App: https://iqamahub.app
 - Guide: https://iqamahub.app/guide/
+- Android app (a sideloaded app that shows this site, with its own alarms, widgets and Android Auto): https://github.com/sshafiuddin-dev/salahhub-android, latest build at https://iqamahub.app/android
 - Made by [Shafiuddin Syed](https://sshafiuddin.pages.dev)
 
 ## Design
 
-[DESIGN.md](DESIGN.md) is the baseline for every change: colours, shapes, type, motion and the controls to use.
+[DESIGN.md](DESIGN.md) is the baseline for every change: colours, shapes, type, motion and the controls to use. [PRODUCT.md](PRODUCT.md) says who the app is for and what must never break.
+
+Six themes (Settings › Theme and clock): Classic (the default, a printed timetable), E-ink, Handwritten, Rounded, Liquid Glass and High contrast, each at five brightness levels (Bright, Soft, Dim, Darkest, Black). The oldest supported screen is a 2015 Fire 7 (Chrome 108), so new CSS needs a fallback there.
 
 ## How it is built
 
@@ -30,7 +33,7 @@ Cloudflare Pages settings: connect this repo, leave the build command empty, out
 
 ## Tests
 
-`node scripts/selfcheck.mjs`
+`node scripts/selfcheck.mjs` (needs only Node; some lines about iscj.org or open-meteo failing to load are network noise when offline). Raise the cache name in `sw.js` with every change that ships.
 
 ## Data jobs (GitHub Actions)
 
