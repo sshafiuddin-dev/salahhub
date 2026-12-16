@@ -806,6 +806,10 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   :root[data-liquid="on"][data-dim="3"] .dockbar { background: linear-gradient(180deg, rgba(255, 214, 120, .16), rgba(255, 214, 120, .04)), rgba(8, 6, 2, .88) !important; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
     border-radius: 99px; border-color: transparent; box-shadow: inset 0 1px 0 rgba(255, 225, 160, .28), inset 0 0 0 1px rgba(201, 154, 46, .35); }
   :root[data-liquid="on"]:not([data-dim="3"]) .dockbar::before { display: none; } /* Liquid Glass bars are glass already */
+  /* Classic and Rounded get the same amber pill at Darkest, held in from the screen's sides */
+  :root[data-dim="3"]:is([data-palette="paper"], [data-palette="rounded"]):not([data-liquid="on"]) .dockbar { background: linear-gradient(180deg, rgba(255, 214, 120, .16), rgba(255, 214, 120, .04)), rgba(8, 6, 2, .88) !important; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+    width: calc(100% - 1.2rem); min-width: 0; justify-self: center; border-radius: 99px; border-color: transparent; box-shadow: inset 0 1px 0 rgba(255, 225, 160, .28), inset 0 0 0 1px rgba(201, 154, 46, .35); }
+  :root[data-dim="3"]:is([data-palette="paper"], [data-palette="rounded"]) .dockbar::before { display: none; }
   .app .tab, :root[data-tab="today"][data-clock="board"] #tab-today { padding-top: var(--bar-t, 9rem); padding-bottom: calc(var(--bar-b, 5rem) + var(--sab, 0px) + 1.5rem); }
 }
 /* no blur on a browser as old as the Fire 7's: a plain tint instead */
