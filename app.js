@@ -657,7 +657,7 @@ function go(t, s) {
 // The Help button opens the guide's chapter for the screen in view (guide/, built by scripts/guide/build.mjs)
 const HELP_TAB = { today: 'today', ramadan: 'ramadan', weather: 'weather', qibla: 'qibla', adhkar: 'adhkar', quran: 'quran', month: 'adhkar' };
 const PHONE_Q = '(max-width: 48rem)';
-const SUB_NAMES = { location: 'Location', iqama: 'Iqama times', alerts: 'Adhan and alerts', ramadan: 'Ramadan and Hijri', look: 'Theme and clock', night: 'Brightness and night', weather: 'Weather background', screen: 'Full screen', backup: 'Back up and restore', about: 'About', ready: 'App permissions', silence: 'Silence for salah', countdown: 'Status bar countdown', car: 'Android Auto' };
+const SUB_NAMES = { location: 'Location', iqama: 'Iqama times', alerts: 'Adhan and alerts', ramadan: 'Ramadan', look: 'Theme and clock', night: 'Brightness and night', weather: 'Weather background', screen: 'Full screen', backup: 'Back up and restore', about: 'About', ready: 'App permissions', silence: 'Silence for salah', countdown: 'Status bar countdown', car: 'Android Auto' };
 // The sections only the Android app has, and whether this one has them
 const hasAlarms = () => typeof window.IqamaApp?.setAlarms === 'function';
 const APP_SUBS = { ready: () => typeof window.IqamaApp?.ready === 'function', silence: () => typeof window.IqamaApp?.silenceAccess === 'function', countdown: hasAlarms, car: hasAlarms };
@@ -671,10 +671,10 @@ const quiet = () => { const on = PRAYERS.map(k => settings.alerts[k]).filter(a =
 function fillHub() {
   const on = PRAYERS.filter(k => settings.alerts[k].on).length;
   const vals = {
-    location: placeKnown() ? `${place().name} · ${settings.method} · ${settings.asr} Asr` : 'Not set yet',
+    location: (placeKnown() ? `${place().name} · ${settings.method} · ${settings.asr} Asr` : 'Not set yet') + (settings.hijriShift ? ` · Hijri ${settings.hijriShift > 0 ? '+' : '−'}${Math.abs(settings.hijriShift)} day` : ''),
     iqama: masjidTimes() && !masjid.failed ? 'From your masjid' : 'Your own times',
     alerts: settings.muted ? 'Off' : quiet() ? 'On · message only, no sound' : on === PRAYERS.length ? 'On for all five prayers' : on ? `On for ${on} of 5 prayers` : 'Off for every prayer',
-    ramadan: `${settings.hijriShift ? `Hijri date ${settings.hijriShift > 0 ? '+' : '−'}${Math.abs(settings.hijriShift)} day` : 'Umm al-Qura'}${settings.ramadan ? ' · Ramadan on Home' : ''}`,
+    ramadan: settings.ramadan ? 'On Home' : 'Off',
     look: `${LOOKS[settings.look] || ''} · ${CLOCKS[settings.clock] || ''}`,
     night: `${DIM_NAMES[settings.level]} · ${settings.autoDim === 'off' ? 'same at night' : `${DIM_NAMES[settings.nightLevel]} after ${settings.nightStart === 'maghrib' ? 'Maghrib' : 'Isha'}`}`,
     weather: `${{ real: 'Realistic sky', print: 'Printed', off: 'Off' }[settings.wxSky] || 'Realistic sky'}${settings.wxSound ? ' · Sound on' : ''}`,
@@ -1167,7 +1167,7 @@ function alertCard(k) {
     + (part === 'adhan' ? '' : `<span class="al-min"><input class="d-input d-input-sm" type="number" id="${id(`${part}-min`)}" data-k="${k}" min="1" max="60" step="1" inputmode="numeric" value="${a[part].min}" aria-label="${name}, ${label.toLowerCase()}, minutes"><span>min</span></span>`)
     + '</div>';
   const body = k === 'suhoor'
-    ? `${step('before', 'Before Suhoor ends')}<p class="al-note">Ramadan only. Suhoor ends at Imsak or the Fajr adhan, as set in Settings, Ramadan and Hijri.</p>`
+    ? `${step('before', 'Before Suhoor ends')}<p class="al-note">Ramadan only. Suhoor ends at Imsak or the Fajr adhan, as set in Settings, Ramadan.</p>`
     : k === 'jumuah'
     ? `${step('before', 'Before khutbah')}<div class="al-row al-times"><label for="al-jumuah-time-0">Khutbah times</label><span class="al-time-list" id="al-jumuah-times">${khutbahRows(a.times)}</span></div>`
       + `<div class="al-row"><button class="act-tile" type="button" data-add-khutbah aria-label="Add another khutbah">${icon('plus')}<span>Add khutbah</span></button></div><p class="al-note" id="al-jumuah-note"></p>`
