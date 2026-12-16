@@ -112,9 +112,9 @@ function nextLine(d) {
   if (d.next.key === 'suhoor') return `<p class="sh-at">Imsak <b>${fmt(d.next.at % 1440)}</b>${d.next.at >= 1440 ? ' tomorrow' : ''} &nbsp;·&nbsp; Fajr adhan <b>${fmt(d.next.fajr % 1440)}</b></p>`;
   const row = d.next.at >= 1440 ? d.tomorrowFajr : d.rows.find(r => r.key === d.next.key);
   if (!row) return `<p class="sh-at">${nextAt(d)}</p>`; // sunrise
-  const low = row.jumuah ? (d.next.of > 1 && !d.isAhead ? `${khutbahWord(d.next).replace(/^k/, 'K')} <b>${fmt(d.next.at)}</b>` : `Khutbah <b>${khutbahs(row.jumuah)}</b>`) : `Iqama <b>${row.iqama == null ? 'not set' : row.iqama === row.adhan ? 'on time' : fmt(row.iqama)}</b>${row.def ? ' (default)' : ''}`;
+  const low = '<span class="nb">' + (row.jumuah ? (d.next.of > 1 && !d.isAhead ? `${khutbahWord(d.next).replace(/^k/, 'K')} <b>${fmt(d.next.at)}</b>` : `Khutbah <b>${khutbahs(row.jumuah)}</b>`) : `Iqama <b>${row.iqama == null ? 'not set' : row.iqama === row.adhan ? 'on time' : fmt(row.iqama)}</b>${row.def ? ' (default)' : ''}`) + '</span>'; // a span that never breaks inside: on a narrow phone the line wraps between Adhan and Iqama, not inside one
   const when = d.next.at >= 1440 || d.isAhead ? ' tomorrow' : ''; // after Isha this is tomorrow's Fajr
-  return `<p class="sh-at">Adhan <b>${fmt(row.adhan)}</b>${when} &nbsp;·&nbsp; ${low}</p>`;
+  return `<p class="sh-at"><span class="nb">Adhan <b>${fmt(row.adhan)}</b>${when}</span> &nbsp;·&nbsp; ${low}</p>`;
 }
 // "At Dhuhr: 45°, rain likely (80%)", from d.wxAt = { name, temp, words, pop }
 const wxAt = (w) => (w ? `<p class="sh-wxat">At ${w.name}: <b>${Math.round(w.temp)}°${w.words ? `, ${esc(w.words)}` : ''}</b>${w.pop != null ? ` (${Math.round(w.pop)}%)` : ''}</p>` : '');
