@@ -793,7 +793,9 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   .app { grid-template-rows: minmax(0, 1fr); }
   .view, .dockbar { grid-column: 1; grid-row: 1; }
   .view { position: relative; }
-  .dockbar { align-self: end; position: relative; z-index: 20; }
+  .dockbar { align-self: end; position: relative; z-index: 20; margin-bottom: var(--sab, 0px); } /* the Android app's navigation bar: the dock sits above it, the page shows below */
+  .qp-player { margin-bottom: calc(var(--bar-b, 5rem) + var(--sab, 0px)); } /* the docked Quran player rests on the dock, not under it */
+  body:has(#qp-player:not([hidden])) .app .tab { padding-bottom: 1.5rem; }
   .topbar { position: absolute; inset: 0 0 auto; z-index: 6; isolation: isolate; }
   .topbar::before, .dockbar::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--paper); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
   .topbar::before { opacity: calc(.85 * var(--fa, 0)); -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent); }
@@ -801,7 +803,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   :root[data-liquid="on"] .dockbar::before { display: none; } /* the glass pill alone, with the page behind it, not a square band as well */
   :root:not([data-liquid="on"]) .dockbar, :root[data-liquid="on"][data-dim="3"] .dockbar { background: none !important; }
   :root[data-liquid="on"]:not([data-dim="3"]) .dockbar::before { display: none; } /* Liquid Glass bars are glass already */
-  .app .tab, :root[data-tab="today"][data-clock="board"] #tab-today { padding-top: var(--bar-t, 9rem); padding-bottom: calc(var(--bar-b, 5rem) + 1.5rem); }
+  .app .tab, :root[data-tab="today"][data-clock="board"] #tab-today { padding-top: var(--bar-t, 9rem); padding-bottom: calc(var(--bar-b, 5rem) + var(--sab, 0px) + 1.5rem); }
 }
 /* no blur on a browser as old as the Fire 7's: a plain tint instead */
 @supports not (color: color-mix(in srgb, red, blue)) { .topbar::before, .dockbar::before { -webkit-backdrop-filter: none; backdrop-filter: none; } }
