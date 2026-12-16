@@ -100,8 +100,8 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 :root:not([data-tab="today"]):not([data-tab="weather"]) > body > .sky-live, :root:not([data-tab="today"]):not([data-tab="weather"]) .sky-tint { display: none; } /* the full screen view keeps its sky: there it is mounted inside #display */
 /* The Weather tab shows the weather it describes: the sky sits behind the current weather and scrolls away with it
    (app.js sets --sky-y), so the details, the hours and the days below stay on plain paper */
-:root[data-tab="weather"] > body > .sky-live, :root[data-tab="weather"] .sky-tint, :root[data-tab="weather"] .sky-print { transform: translateY(calc(var(--sky-y, 0px) * -1)); }
-:root[data-tab="weather"] .sky-real, :root[data-tab="weather"] .sky-printed, :root[data-tab="weather"] .sky-print {
+:root[data-tab="weather"] > body > .sky-live, :root[data-tab="weather"] > body > .sky-drops, :root[data-tab="weather"] .sky-tint, :root[data-tab="weather"] .sky-print { transform: translateY(calc(var(--sky-y, 0px) * -1)); }
+:root[data-tab="weather"] .sky-real, :root[data-tab="weather"] .sky-drops, :root[data-tab="weather"] .sky-printed, :root[data-tab="weather"] .sky-print {
   -webkit-mask-image: linear-gradient(#000 0, #000 calc(var(--wx-band, 260px) - 90px), transparent var(--wx-band, 260px));
   mask-image: linear-gradient(#000 0, #000 calc(var(--wx-band, 260px) - 90px), transparent var(--wx-band, 260px)); }
 :root[data-tab="weather"] .sky-tint { background: linear-gradient(var(--sky), var(--paper) var(--wx-band, 260px)); }
@@ -111,7 +111,7 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 .sky-drops { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 25; pointer-events: none; } /* the drops run in front of the page (below the bars); skyfx.js */
 .display > .sky-drops { z-index: 5; }
 .wx-preview > .sky-drops { position: absolute; z-index: 0; }
-:root:not([data-tab="today"]) > body > .sky-drops { display: none; } /* only on Home and full screen: the other screens keep their text clear */
+:root:not([data-tab="today"]):not([data-tab="weather"]) > body > .sky-drops { display: none; } /* Home, Weather and full screen only: the other screens keep their text clear */
 .sky-printed { position: absolute; inset: 0; -webkit-mask-image: linear-gradient(#000 0, #000 16%, transparent 48%); mask-image: linear-gradient(#000 0, #000 16%, transparent 48%); }
 .sky-printed > * { position: absolute; }
 .pm-tile, .pm-rain, .pm-cloud, .pm-fog { will-change: transform; }
@@ -1805,8 +1805,9 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 }
 
 /* Design review, December 2026 */
+.sh-at .nb { white-space: nowrap; }
 .sh-at b { white-space: nowrap; } /* "2:24 PM" never leaves its PM alone on the next line */
-@media (max-width: 26rem) { .sh:not(.sh-show) .sh-at { font-size: max(1rem, calc(var(--u) * 4.4)); white-space: nowrap; } } /* Adhan and Iqama on one line on a narrow phone */
+@media (max-width: 26rem) { .sh:not(.sh-show) .sh-at { font-size: max(1rem, calc(var(--u) * 4.4)); } } /* on a narrow phone the Iqama goes to a second line, not off the edge: each time keeps its AM/PM, the line may break after the dot */
 .sh-rm { display: flex; align-items: center; gap: .45rem; margin: .5rem 0 0; font-size: 1rem; }
 .sh-rm svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2; }
 @media (max-width: 48rem) {
