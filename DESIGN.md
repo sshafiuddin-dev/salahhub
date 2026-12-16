@@ -19,13 +19,15 @@ Never mix them up: no rounded cards around timetable rows, no square or underlin
 **Exception: the Rounded theme** (`data-palette="rounded"`, saved as `look: 'rounded'`). It keeps Classic's colours and fonts
 but draws panels as soft cards (`--card-r` 1.5rem). On phones Home follows the Stitch screens: clock and weather card, a
 solid countdown card (`--hero`, dark at Darkest), the day as one row per prayer (`.sh-rows`, always open), the dua
-(`--tint-dua`), and a flat bottom bar. The open tab is tinted `--tint-on`. Settings, Adhkar and Quran group into
+(`--tint-dua`), and a bottom bar whose open tab is a pill (`--tint-on`) drawn behind it, inset so it never reaches the bar's ends. Settings, Adhkar and Quran group into
 cards, their chosen tabs filled `--hero` (ink at Darkest), and an open dua keeps Listen and its counter pinned. Month, Weather, Qibla,
 Ramadan and the pop-ups use the same cards; the main button in a pop-up and Live compass are filled `--hero`. On tablets and TVs Home is a clock card beside the countdown card, then one card per prayer, over a floating tab bar;
 Adhkar lists in two columns. Short landscape screens (42rem or less, such as the Fire 7) still hide the prayer cards until
 tapped, as in every theme. The tints are fixed colours at each brightness level
 (no `color-mix()`, no blur) so the old Fire 7 shows them. Every rule is scoped to `data-palette="rounded"`: the other
 themes must not change.
+
+Rounded Home (tablet/desktop): the clock and countdown row is `minmax(min-content, 1fr)`, so it never runs into the prayer cards; app.js `fitBoard` also watches the whole board and zooms the cards down when the page would overflow (Firefox did not zoom on the row alone).
 
 ## The mark
 
@@ -49,7 +51,7 @@ The app's mark is the **countdown ring**: a small mihrab arch inside a ring that
 
 ## Colour
 
-All colours live in `look.css`, per theme (Classic, Handwritten, High contrast, E-ink; Rounded takes Classic's colours plus its own card tints) and per brightness level
+All colours live in `look.css`, per theme (Classic, Handwritten, High contrast, E-ink; Rounded takes Classic's colours plus its own card tints; Liquid Glass adds the `--lg-*` tokens) and per brightness level
 (Bright, Soft, Dim, Darkest). Never write a new hex colour anywhere else; use the tokens.
 
 | Token | Use |
@@ -61,6 +63,7 @@ All colours live in `look.css`, per theme (Classic, Handwritten, High contrast, 
 | `--line` | borders and rules |
 | `--clear` | the look's accent (red ink in Classic): the next prayer, the player's progress, links |
 | `--risk` | warnings and errors |
+| `--alert-txt` | the countdown's alert colour (digits only, never a box): `--risk` on a light page, bright yellow on a dark one, a dimmer amber at Darkest; Rounded and Liquid Glass use yellow on the solid countdown card |
 | `--on` | anything switched on: switch track, tick box, radio dot, slider fill, stepper focus. Green (`#1B6B52`) by day, the soft accent at night (no glow), ink in E-ink and High contrast |
 
 At Darkest nothing may be bright: use the tokens and the level's colours follow.
@@ -101,6 +104,8 @@ Every duration, easing and distance comes from `motion.js` (`T`) or its CSS copi
   Every new animation needs its `@media (prefers-reduced-motion: reduce)` rule, or goes through `motion.js`, which
   handles it.
 - **E-ink look**: nothing animates at all (one rule in `look.css` turns off every transition and animation).
+- The countdown's alert has no box: in the last 15 minutes before an adhan or iqama its digits take `--alert-txt`, and in the last 3 they
+  blink once a second between that colour and the normal one (`ck-hl`, `ck-blink`, `clocks.js` `soon`). E-ink keeps its box and never blinks.
 - Nothing moves on its own on a screen left running all day, except the clock, the countdown, the realistic sky and
   the mark in the last 15 minutes before a prayer.
 
@@ -138,9 +143,11 @@ Use these; do not build a second version of any of them.
 | Settings list (phones) | `#set-hub`, `fillHub()` | app.js (`route`), index.html, styles.css (`.set-hub`, `.hub-tile`) | on a phone plain `#settings` is a list of the five sections, each with its current value; a section (`#settings/<sub>`) gets its name as the title with Back and *Settings / …* above. Tablets and TVs keep the row of section tabs, and plain `#settings` goes to the last section. Crossing the phone width redraws the screen |
 | Swipe | `onSwipe(el, fn, ok)`, `slideIn(el, dir)` | controls.js | a clear sideways one-finger swipe (60px or more, mostly sideways, under 0.8 s). Never from a control, a sideways-scrolling row, an open window or the outer 24px (the system's back gesture); it also listens where the touch began, as a redraw can remove it. Phones: Settings sections (in place, so Back still goes to the list), Adhkar categories and the Quran library tabs, with the new view sliding in from that side. Any touch screen: Today's table to tomorrow's ("Tomorrow" in its corner) for 30 s, or until a swipe back. A remote and a mouse use the tabs and Month as before |
 | Bar actions | `.tb-btn[data-short]` | index.html, look.css (Action tiles) | the top bar's own actions (Brightness, Screen on, Full screen, Exit) look like the tabs beside them: an icon over a short word, no box. Only these; everything else is a Button |
-| Through a window and Amount | `#set-wxglass` switch (`settings.wxGlass`), `#set-wxamount` (`settings.wxAmount` 0–4 → `WX_AMOUNTS` .4/.7/1/1.5/2.2) | app.js, sky.js (`amount`, `pAmt`), skyfx.js (glass section, `AMT()`), index.html | the window has its own glass per weather: rain drops that run down, snow crystals that stick then melt into drops, hail that bounces and leaves drops, fog that mists it, clean dry glass otherwise. Amount scales only what falls (rain, snow, hail), in the sky and on the glass, in the realistic and printed skies; clouds and fog stay real. Five named stops under the slider; greyed out while the weather background is off |
+| Through a window and Amount | `#set-wxglass` switch (`settings.wxGlass`), `#set-wxamount` (`settings.wxAmount` 0–4 → `WX_AMOUNTS` .4/.7/1/1.5/2.2) | app.js, sky.js (`amount`, `pAmt`), skyfx.js (glass section, `AMT()`), index.html | the window has its own glass per weather: rain drops that run down, snow crystals that stick then melt into drops, hail that bounces and leaves drops, fog that mists it, clean dry glass otherwise. Amount scales only what falls (rain, snow, hail), in the sky and on the glass, in the realistic and printed skies; clouds and fog stay real. Five named stops under the slider; greyed out while the weather background is off. The glass is its own canvas in front of the page (`.sky-drops`, `fxHost` in skyfx.js, the full height of the screen, drawing only see-through marks); the sky stays behind |
+| Weather background note | `#wxback-note`, `skyWhy()` | app.js, sky.js | the line under the Picture says "The realistic sky is running." or why it is not: no WebGL, the device looked slow (the printed sky is kept for a week), reduce motion, no sky for this theme or brightness |
 | Qibla ring | `#tab-qibla`, `showQibla(place, units)` / `hideQibla()` | qibla.js, styles.css (`.qb`) | the sheet's ring with a green (`--on`) arc from north to a small mihrab at the Qibla; with a live compass the ring turns with the device (painted once a frame, no transitions) and closes in green, the mihrab at the top, when facing within 3°. The button shows only on an iPhone or a device that has sent a compass reading; the compass stops when the tab is left |
-| Tab bars | `fitBar(nav)`, `markMore()` | app.js, index.html (`[data-slot]`), look.css (Tab bars) | phones (bottom bar) and tablets and TVs (the bottom line) hold Home, Adhkar, Quran, Weather, Qibla, Settings, Month, Feedback and Help in that order, each an icon over its name. As many as fit stay (a phone tab is at least 4.5rem wide; on the bottom line they stop 16px before the screen's buttons); the rest go under More, which shows only when it holds something and lights up while its screen is open. Refitted on any resize, a turn, the fonts loading or the buttons changing width. The More menu lists its entries top to bottom in the same order |
+| Tab bars | `fitBar(nav)`, `markMore()` | app.js, index.html (`[data-slot]`), look.css (Tab bars) | phones (bottom bar) and tablets and TVs (the bottom line) hold Home, Adhkar, Quran, Weather, Qibla, Settings, Month, Feedback and Help in that order, each an icon over its name. As many as fit stay (a phone tab is at least 4.5rem wide; on the bottom line they stop 16px before the screen's buttons); the rest go under More, which shows only when it holds something and lights up while its screen is open. Refitted on any resize, a turn, the fonts loading or the buttons changing width. The More menu lists its entries top to bottom in the same order. On phones both bars float over the page (see Floating bars) |
+| Floating bars (phones) | `.topbar`, `.dockbar`; `barSizes()`, `edgeFade()` | app.js, look.css (before the Liquid Glass section) | the page runs under the top bar and the bottom bar, which float over it; their heights pad the page (`--bar-t`, `--bar-b`). The top bar's glass fades in as the page scrolls (`--fa`, 0 to 1), so at rest the sky reaches the top of the screen; the bottom bar is a blurred, translucent veil (Liquid Glass keeps its own glass). The blur is dropped where `color-mix()` is missing (the Fire 7's Chrome 108): a plain tint instead. The open tab is an inset pill behind it (`::before`; a clear glass lens in Liquid Glass) |
 | Dialog | `.qp-dlg` › `.qp-dlg-in`, `.fb`, `.ctf`, each opened and closed through `sheet()` | styles.css | rounded card, ink primary button on the right |
 
 ## Buttons
@@ -188,6 +195,16 @@ Plain words that explain themselves (no one is there to help): "this device", ne
 says what it does ("Before iqama", "Tap − for earlier or + for later"). When a control changes, update its note in
 Settings and its page in the guide (`scripts/guide/chapters`, then `node scripts/guide/build.mjs`).
 
+## Liquid Glass
+
+`look: 'liquid'` is the Rounded theme's layout (`data-palette="rounded"`) with `data-liquid="on"`: Stitch's green and blue colours and soft glows, and glass (blur
+behind a see-through fill). Home is one frosted sheet (`#clock .sh`, the only blur besides the bars) holding see-through cards (clock, five prayer cards, phone
+rows) with no lines between rows; the countdown and next prayer are a green (light) or teal (Dim) gradient. Light by day (sage), navy at Dim; Darkest stays amber
+on black with no glass. The colours are the `--lg-*` tokens in look.css, fixed `rgb()` values so the Fire 7's Chrome 108 reads them (no `color-mix()` after the
+Liquid Glass comment; selfcheck fails if one appears). It keeps the app's own fonts and the weather background (choosing the theme leaves it as it was). Full screen:
+the Board clock style gets the same sheet and backdrop (`#dx-clock`); the other five clock styles keep their plain look on the glass backdrop. The open tab in the
+bottom bar is a clear glass lens. Without blur support, or with reduced transparency asked for, the same surfaces are solid.
+
 ## Before you open a PR
 
 - [ ] Uses the components and tokens above; no new hex colours, radii or durations
@@ -195,17 +212,8 @@ Settings and its page in the guide (`scripts/guide/chapters`, then `node scripts
 - [ ] Controls are rounded, the sheet stays printed
 - [ ] 44px targets, visible focus, labelled for screen readers
 - [ ] Every new control reachable with the arrow keys alone (TV remote), and a new window opens with the focus inside it
-- [ ] Checked by day and at Darkest, in the Classic, E-ink and Rounded themes, at phone (390px) and Fire 7 (1024×648) sizes
+- [ ] Checked by day and at Darkest, in the Classic, E-ink, Rounded and Liquid Glass themes, at phone (390px) and Fire 7 (1024×648) sizes
+- [ ] Nothing the Fire 7's Chrome 108 lacks outside an `@supports` fallback: no `color-mix()` after the Liquid Glass comment, no `@starting-style`
 - [ ] Reduce motion: nothing moves; E-ink: nothing animates
 - [ ] `node scripts/selfcheck.mjs` passes; `sw.js` cache name raised; a new file added to `SHELL` and `WATCHED`
 - [ ] Settings notes and the guide match what is on screen
-
-**Liquid Glass** (`look: 'liquid'`) is the Rounded theme's layout (`data-palette="rounded"`) with `data-liquid="on"`: Stitch's
-green and blue colours and soft glows, and glass (blur behind a see-through fill) only on the countdown card and the bars, so
-panels that hold times stay nearly solid. Light at Bright and Soft, navy at Dim, and Rounded's amber on black at Darkest. It
-keeps the app's own fonts. Without blur support, or with reduced transparency asked for, the same surfaces are solid.
-
-Rounded Home (tablet/desktop): the clock and countdown row is `minmax(min-content, 1fr)`, so it never runs into the prayer cards; app.js fitBoard also watches the whole board and zooms the cards down when the page would overflow (Firefox did not zoom on the row alone).
-
-Liquid Glass (single sheet): Home is one frosted sheet (`#clock .sh`, the only blur besides the bars) holding see-through cards (clock, five prayer cards, phone rows) with no lines between rows; the countdown and next prayer are a green (light) or teal (Dim) gradient. Light by day (sage), dark at Dim; Darkest stays amber on black with no glass. Colours live in the --lg-* tokens in look.css, fixed rgb() so the Fire 7's Chrome 108 reads them. Choosing the theme switches the Weather background from Realistic sky to Off (the sky would cover the glow); Settings can bring it back. Reduced transparency or no blur support gives solid cards.
-Liquid Glass full screen: the Board clock style in full screen gets the same sheet, glass cards and backdrop (`#dx-clock`); the other five clock styles keep their plain look on the glass backdrop.
