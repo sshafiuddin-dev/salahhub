@@ -340,6 +340,7 @@ assert.equal(nameFrom(null), null);
   assert.equal(asked.length, 1, 'a second fix in the same square comes from the cache');
   assert.equal((await ask('?lat=abc&lng=1'))[0], 400); assert.equal((await ask('?lat=91&lng=1'))[0], 400); assert.equal((await ask(''))[0], 400);
   assert.equal((await ask('?lat=10&lng=10', async () => new Response(JSON.stringify({ address: {} }))))[0], 404, 'open sea: no name');
+  const n0 = asked.length; await ask('?lat=10&lng=10'); assert.equal(asked.length, n0, 'open sea: the no-name answer is cached too');
   assert.equal((await ask('?lat=11&lng=11', async () => { throw new Error('offline'); }))[0], 502);
   assert.equal((await ask('?lat=12&lng=12', async () => new Response('x', { status: 429 })))[0], 502, 'rate-limited: no name, nothing cached');
 }
