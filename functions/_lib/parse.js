@@ -1,7 +1,7 @@
 // Reads iqama times out of iscj.org's home page. Shared by the live /api/iqama function and the daily GitHub job.
 // Throws if the page no longer looks as expected, so a bad scrape never ships.
 // [key, name on the page, afternoon?, earliest and latest plausible iqama in minutes after midnight]
-const PRAYERS = [
+export const PRAYERS = [
   ['fajr', 'Fajr', false, 180, 480],
   ['dhuhr', '(?:Dhuhr|Zuhr|Duhr)', true, 690, 900],
   ['asr', 'Asr', true, 780, 1200],

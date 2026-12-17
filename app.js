@@ -1,6 +1,6 @@
 import { dayRows } from './daytimes.js';
 import { CalculationMethods } from './lib/CalculationMethods.js';
-import { tidy, rowsWeather, parseAddress, addressOf, SETTINGS_SUBS, MASJIDS, NEAR_MILES, nearestMasjid, bellState, pastKeys, cleanKhutbahTimes, cleanMasjids, khutbahsBefore, wallMs, safeToReload, cleanSilence, silenceWindows, PRAYERS, NAMES, DIM_NAMES, isNight, dimLevel, hijri, hijriNow, hijriParts, ramadan, ramadanSeason, ramadanText, fastNext, shawwalDay, eidNext, cleanTune, parseHM, iqamaAt, fmt, nextEvent, fridayRows, km, alertsBetween, alertMoments, cleanStep, cardWindow, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, WEATHER_WORDS, progressOf, prevEventAt, countDay, hasSky } from './logic.js';
+import { tidy, rowsWeather, parseAddress, addressOf, SETTINGS_SUBS, MASJIDS, NEAR_MILES, nearestMasjid, masjidsNear, pickMasjid, bellState, pastKeys, cleanKhutbahTimes, cleanMasjids, khutbahsBefore, wallMs, safeToReload, cleanSilence, silenceWindows, PRAYERS, NAMES, DIM_NAMES, isNight, dimLevel, hijri, hijriNow, hijriParts, ramadan, ramadanSeason, ramadanText, fastNext, shawwalDay, eidNext, cleanTune, parseHM, iqamaAt, fmt, nextEvent, fridayRows, km, alertsBetween, alertMoments, cleanStep, cardWindow, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, WEATHER_WORDS, progressOf, prevEventAt, countDay, hasSky } from './logic.js';
 import { skyTop, updateSky, mountSky, redrawSky, skyWhy } from './sky.js';
 import { CLOCKS, renderClock, renderTimes, AR, AR_JUM } from './clocks.js';
 import { animate, swap, fade, rows, lift, turn } from './motion.js';
@@ -54,6 +54,8 @@ try { settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('iqama-settin
 if (!CalculationMethods[settings.method]) settings.method = DEFAULTS.method;
 if (!settings.iqama || typeof settings.iqama !== 'object') settings.iqama = {};
 settings.masjids = cleanMasjids(settings.masjids);
+// A device that was getting ISCJ's times before other masjids were listed keeps them, even if another one is closer
+settings.masjid ??= settings.place && nearestMasjid(settings.place, [MASJIDS[0]]) ? MASJIDS[0].id : '';
 const p = settings.place;
 settings.place = p && typeof p === 'object' && Number.isFinite(p.lat) && Number.isFinite(p.lng)
   ? { lat: p.lat, lng: p.lng, zone: validZone(p.zone) ? p.zone : DEVICE_ZONE, name: typeof p.name === 'string' && p.name ? p.name.slice(0, 80) : 'Your location', ...(p.approx === true ? { approx: true } : {}) }
@@ -257,8 +259,8 @@ applyLook();
 let masjid = { id: '', iqama: {}, sunday: {}, jumuah: [], updated: '', checked: 0, stale: false, failed: false };
 const placeKnown = () => !!settings.place;
 const place = () => settings.place || START;
-// The masjid whose iqama times apply here: the nearest on the list within NEAR_MILES, else none (the visitor sets their own)
-const nearMasjid = () => (placeKnown() ? nearestMasjid(place()) : null);
+// The masjid whose iqama times apply here: the person's pick or the nearest within NEAR_MILES, else none (the visitor sets their own)
+const nearMasjid = () => (placeKnown() ? pickMasjid(place(), settings.masjid) : null);
 const near = () => !!nearMasjid();
 // the loaded timetable belongs to the masjid that applies here (it may be another one's after a move)
 const masjidTimes = () => near() && masjid.id === nearMasjid().id;
@@ -1548,6 +1550,8 @@ function msjList() {
     html += msjCard(m.name, `Within ${NEAR_MILES} miles · updates itself`, rows.map(r => (r.iqama == null ? '–' : fmt(r.iqama))), jumuahMins().map(fmt),
       !Object.keys(settings.iqama).length, 'data-msj="auto"');
   } else html += `<p class="msj-note">${m ? `${esc(m.name)}’s times could not be loaded just now.` : `No masjid with automatic times within ${NEAR_MILES} miles of here.`}</p>`;
+  // the others in reach: their times are read only once picked, so their sites are not fetched just to fill this list
+  if (m) html += masjidsNear(place()).filter(x => x.id !== m.id).map(x => msjCard(x.full, `${esc(x.town)} · ${x.miles.toFixed(1)} miles · updates itself`, null, [], false, `data-msj="auto" data-id="${x.id}"`)).join('');
   html += settings.masjids.map((x, i) => msjCard(x.name, `Typed by you on ${typedOn(x)}${typedOld(x) ? ' · check they are still right' : ''}`,
     PRAYERS.map(k => hm12(x.iqama[k])), x.jumuah.map(t => fmt(parseHM(t))), x === mine, `data-msj="use" data-i="${i}"`,
     `${x.url ? `<a class="link-btn" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Website</a>` : ''}<button class="d-btn d-btn-outline" type="button" data-msj="edit" data-i="${i}">Edit</button><button class="act-tile act-danger" type="button" data-msj="del" data-i="${i}">Remove</button>`)).join('');
@@ -1588,7 +1592,13 @@ $('msj-in').addEventListener('click', (e) => {
   if (act === 'add') return msjShow(msjForm(-1));
   if (act === 'edit') return msjShow(msjForm(i));
   if (act === 'ask') return msjAsk(b);
-  if (act === 'auto') msjApply(null);
+  if (act === 'auto') {
+    if (b.dataset.id) { // another listed masjid: read its times, then draw them
+      settings.masjid = b.dataset.id;
+      loadIqama().then(() => { if (today) loadDay(today); if ($('msj').open) msjShow(msjList()); });
+    }
+    msjApply(null);
+  }
   if (act === 'use') msjApply(settings.masjids[i]);
   if (act === 'del') {
     const [gone] = settings.masjids.splice(i, 1); // its times stay on the screen until others are chosen
@@ -2516,7 +2526,7 @@ addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEven
 $('install').addEventListener('click', async () => { installEvent.prompt(); await installEvent.userChoice; $('install').hidden = true; });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
-// Iqama times come from the nearby masjid's source on MASJIDS (for ISCJ, our own /api/iqama, which reads iscj.org live);
+// Iqama times come from the nearby masjid's source on MASJIDS (our own /api/iqama, which reads that masjid's site live);
 // its daily copy (iqama.json) is the fallback. Returns true when the masjid itself answered, or when no masjid is near (nothing to read).
 // fresh asks the server to skip its 5 minute cache. The weather is refreshed every 15 minutes. The masjid is read at start,
 // on a new day, on Sync now, when the connection returns, and about hourly (its times change only when it publishes, so this
@@ -2535,11 +2545,12 @@ async function loadIqama(fresh) {
   if (!m) return true;
   if (masjid.id !== m.id) masjid = { id: m.id, iqama: {}, sunday: {}, jumuah: [], updated: '', checked: 0, stale: false, failed: false };
   let j = null, live = false;
-  try { const r = await fetch(`${m.source}${fresh ? '?fresh=1' : ''}`); if (r.ok) { j = await r.json(); live = !j.stale; } } catch (e) { /* fall back below */ }
+  try { const r = await fetch(`${m.source}${fresh ? `${m.source.includes('?') ? '&' : '?'}fresh=1` : ''}`); if (r.ok) { j = await r.json(); live = !j.stale; } } catch (e) { /* fall back below */ }
   if ((!j || !j.iqama) && m.daily) {
     live = false;
     try { const r = await fetch(m.daily, { cache: 'no-cache' }); if (r.ok) j = await r.json(); } catch (e) { j = null; }
   }
+  if (nearMasjid()?.id !== m.id) return true; // another masjid was picked while this one was loading
   if (!j || !j.iqama || typeof j.iqama !== 'object') { masjid.failed = !Object.keys(masjid.iqama).length; return false; }
   masjid = { id: m.id, iqama: j.iqama, sunday: j.sunday && typeof j.sunday === 'object' ? j.sunday : {}, jumuah: Array.isArray(j.jumuah) ? j.jumuah : [], updated: /^\d{4}-\d{2}-\d{2}$/.test(j.updated) ? j.updated : '', checked: Number.isFinite(j.fetched) ? j.fetched : 0, stale: !!j.stale, failed: false };
   return live;
