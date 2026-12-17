@@ -1545,8 +1545,8 @@ function msjList() {
   let html = `<h2 id="msj-title" tabindex="-1">Masjids</h2>`;
   if (m && !masjid.failed) {
     const rows = dayRows({ ...place(), method: settings.method, asr: settings.asr, tune: settings.tune, iqama: {}, useMasjid: true }, today.y, today.m, today.d, masjid).rows;
-    html += msjCard(m.name, `Within ${NEAR_MILES} miles · updates itself`, rows.map(r => (r.iqama == null ? '–' : fmt(r.iqama))), jumuahMins().map(fmt),
-      !Object.keys(settings.iqama).length, 'data-msj="auto"');
+    html += msjCard(m.name, `Within ${NEAR_MILES} miles · updates itself · IqamaHub is not affiliated with ${esc(m.name)}`, rows.map(r => (r.iqama == null ? '–' : fmt(r.iqama))), jumuahMins().map(fmt),
+      !Object.keys(settings.iqama).length, 'data-msj="auto"', `<a class="link-btn" href="${m.site}" target="_blank" rel="noopener noreferrer">Website</a>`);
   } else html += `<p class="msj-note">${m ? `${esc(m.name)}’s times could not be loaded just now.` : `No masjid with automatic times within ${NEAR_MILES} miles of here.`}</p>`;
   html += settings.masjids.map((x, i) => msjCard(x.name, `Typed by you on ${typedOn(x)}${typedOld(x) ? ' · check they are still right' : ''}`,
     PRAYERS.map(k => hm12(x.iqama[k])), x.jumuah.map(t => fmt(parseHM(t))), x === mine, `data-msj="use" data-i="${i}"`,
@@ -2518,9 +2518,9 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 
 // Iqama times come from the nearby masjid's source on MASJIDS (for ISCJ, our own /api/iqama, which reads iscj.org live);
 // its daily copy (iqama.json) is the fallback. Returns true when the masjid itself answered, or when no masjid is near (nothing to read).
-// fresh asks the server to skip its 5 minute cache. The weather is refreshed every 15 minutes. The masjid is read at start,
+// fresh asks the server to skip its 5 hour cache. The weather is refreshed every 15 minutes. The masjid is read at start,
 // on a new day, on Sync now, when the connection returns, and about hourly (its times change only when it publishes, so this
-// costs it almost nothing: the server keeps a copy for 5 minutes).
+// costs the masjid little: the server keeps a copy for 5 hours).
 const SYNC_EVERY = 15 * 60e3, IQAMA_EVERY = 55 * 60e3;
 let lastSync = 0, lastIqama = 0, syncedAt = 0, syncFailed = false;
 // "Last synced 2:14 PM" beside Sync now; in the warning colour when the last try failed or the last good sync is over a day old

@@ -47,15 +47,26 @@ assert.equal(safeToReload({ audio: false, alert: false, idleMs: 90e3, minToEvent
   let calls = 0, ok = true;
   const get = async () => { calls++; return ok ? new Response(page) : new Response('no', { status: 503 }); };
   const at = (q, t) => handle('https://x.test/api/iqama' + q, cache, get, t).then(async r => [r.status, await r.json()]);
-  const [s1, b1] = await at('', 1e6);
-  assert.deepEqual([s1, calls, b1.iqama.fajr, b1.fetched], [200, 1, '05:45', 1e6]);
-  await at('', 1e6 + 299e3); assert.equal(calls, 1, 'cached for 5 minutes');
-  await at('?fresh=1', 1e6 + 30e3); assert.equal(calls, 1, 'Sync now is held to once a minute');
-  await at('?fresh=1', 1e6 + 90e3); assert.equal(calls, 2, 'Sync now reads iscj.org again');
-  await at('', 1e6 + 90e3 + 301e3); assert.equal(calls, 3, 'refetched after 5 minutes');
+  const T0 = Date.parse('2026-12-17T06:00:00-05:00'); // early in a New York day, so the 5 hours do not cross midnight
+  const [s1, b1] = await at('', T0);
+  assert.deepEqual([s1, calls, b1.iqama.fajr, b1.fetched], [200, 1, '05:45', T0]);
+  const H = 3600e3;
+  await at('', T0 + 5 * H - 1e3); assert.equal(calls, 1, 'cached for 5 hours');
+  await at('?fresh=1', T0 + 30e3); assert.equal(calls, 1, 'Sync now is held to once a minute');
+  await at('?fresh=1', T0 + 90e3); assert.equal(calls, 2, 'Sync now reads iscj.org again');
+  await at('', T0 + 90e3 + 5 * H + 1e3); assert.equal(calls, 3, 'refetched after 5 hours');
   ok = false;
-  const [s2, b2] = await at('', 1e6 + 90e3 + 700e3);
+  const t = T0 + 90e3 + 11 * H;
+  const [s2, b2] = await at('', t);
   assert.deepEqual([s2, b2.stale, b2.iqama.fajr], [200, true, '05:45'], 'last good copy when iscj.org fails');
+  const tried = calls;
+  assert.equal((await at('', t + H - 1e3))[1].stale, true); assert.equal(calls, tried, 'no retry within an hour of a failure');
+  await at('', t + H + 1e3); assert.ok(calls > tried, 'tries again after an hour');
+  ok = true;
+  await at('?fresh=1', T0 + 17 * 3600e3); // 11 PM
+  const before = calls;
+  await at('', T0 + 18 * 3600e3 + 60e3); assert.equal(calls, before + 1, 'an hour later it is a new day, so it reads again');
+  ok = false;
   const [s3] = await handle('https://x.test/api/iqama', { match: async () => undefined, put: async () => {} }, get, 1e6).then(async r => [r.status]);
   assert.equal(s3, 502, 'no copy and no iscj.org is an error');
 }
