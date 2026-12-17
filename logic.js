@@ -331,6 +331,20 @@ export function nearestMasjid(place, list = MASJIDS, maxKm = NEAR_KM) {
   return best;
 }
 
+// Masjids the person typed in themselves (Masjids window). Kept in settings, so a restored backup is checked here too:
+// all five iqama rules are needed, so one masjid's times are never mixed with another's; the link must be a web address.
+export function cleanMasjids(list) {
+  if (!Array.isArray(list)) return [];
+  const rule = (v) => typeof v === 'string' && (/^\+\d{1,3}$/.test(v) ? +v <= 180 : parseHM(v) != null);
+  return list.filter(m => m && typeof m.name === 'string' && m.name.trim() && PRAYERS.every(k => rule(m.iqama?.[k]))).slice(0, 10).map(m => ({
+    name: m.name.trim().slice(0, 60),
+    url: /^https?:\/\/\S+$/i.test(m.url) ? String(m.url).slice(0, 200) : '',
+    iqama: Object.fromEntries(PRAYERS.map(k => [k, m.iqama[k]])),
+    jumuah: cleanKhutbahTimes(m.jumuah),
+    typed: /^\d{4}-\d{2}-\d{2}$/.test(m.typed) ? m.typed : '',
+  }));
+}
+
 // Alert moments that fall in (fromSec, toSec]; anything over 90 s late is dropped.
 // cfg[key] = { on, adhan: type, before: { type, min }, iqama: { type, min } }; type 'off' or a missing part is silent.
 // One alert step is { on, type, min? }. Older saves held a bare type for the adhan and type 'off' for a step that was switched off.

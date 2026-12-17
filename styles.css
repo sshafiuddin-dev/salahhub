@@ -516,6 +516,24 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 .sh-kind { flex-basis: 100%; font: italic 400 max(1rem, calc(var(--u) * 3.2))/1.3 var(--display); color: var(--muted); }
 .sh-fresh { color: var(--muted); }
 .sh-fresh.late { color: var(--clear); font-style: normal; font-weight: 600; }
+button.sh-fresh { min-height: 2.75rem; padding: 0; border: 0; background: none; font: inherit; font-style: inherit; text-align: start; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+button.sh-fresh.late { font-style: normal; font-weight: 600; }
+button.sh-fresh:disabled { text-decoration: none; cursor: default; }
+/* Masjids window */
+.msj-card { display: grid; gap: .5rem; padding: .9rem 0; border-top: 1px solid var(--line); }
+.msj-card h3 { font: 500 1.2rem/1.2 var(--display); }
+.msj-note { color: var(--muted); font-size: .9rem; }
+.msj-note.iq-warn { color: var(--clear); font-weight: 600; }
+.msj-note.iq-warn:empty { display: none; }
+.msj-acts { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.msj-used { color: var(--clear); }
+.msj-form { display: grid; gap: .55rem; }
+.msj-form > .d-input { width: 100%; max-width: none; }
+.msj-form .iq-rule { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) minmax(0, 1fr); margin-top: 0; }
+.msj-form .iq-rule > * { width: 100%; min-width: 0; }
+h2 + .msj-card { border-top: 0; padding-top: 0; }
+.msj-card .prs-times { grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); }
+.msj-card .prs-times dd { font-size: 1.1rem; white-space: nowrap; }
 .sh-n { font: 500 calc(var(--u) * 17)/1 var(--display); letter-spacing: -.02em; }
 .sh-n i { font-size: .48em; font-weight: 400; color: var(--muted); margin-left: .04em; }
 .sh-at { font: 400 max(1rem, calc(var(--u) * 3.6))/1.3 var(--display); color: var(--muted); }

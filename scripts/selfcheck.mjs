@@ -1003,6 +1003,15 @@ assert.deepEqual(parseAddress(''), { tab: '', sub: null });
 assert.equal(addressOf('settings', 'iqama'), 'settings/iqama');
 assert.equal(addressOf('month', 'iqama'), 'month');
 
+// Typed masjids: all five rules or not kept, unsafe links and odd values dropped (also from a restored backup)
+{
+  const { cleanMasjids } = await import('../logic.js');
+  const five = { fajr: '05:45', dhuhr: '13:30', asr: '15:00', maghrib: '+5', isha: '20:00' };
+  const [a, ...rest] = cleanMasjids([{ name: ' Al-Noor ', url: 'javascript:alert(1)', iqama: five, jumuah: ['13:15', 'x'], typed: 'soon' }, { name: 'Partial', iqama: { fajr: '05:45' } }, { name: 'Bad', iqama: { ...five, maghrib: '+500' } }, null]);
+  assert.deepEqual(a, { name: 'Al-Noor', url: '', iqama: five, jumuah: ['13:15'], typed: '' });
+  assert.equal(rest.length, 0);
+}
+
 // The calendar feed: settings from the link are checked, and each prayer runs from its adhan to its iqama as the app says
 {
   const { readConfig, calendar, DAYS } = await import('../functions/_lib/ics.js');
