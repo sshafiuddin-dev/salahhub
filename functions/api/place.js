@@ -26,12 +26,12 @@ export async function handle(url, cache, get) {
   const la = lat.toFixed(2), lo = lng.toFixed(2);
   const key = new Request(`https://place.invalid/${la},${lo}`); // the position is the cache key, never a visitor's address
   const hit = await cache.match(key);
-  if (hit) return json(await hit.json(), 200, { 'cache-control': 'public, max-age=86400' });
+  if (hit) { const b = await hit.json(); return b.name ? json(b, 200, { 'cache-control': 'public, max-age=86400' }) : json({ error: 'No place name here' }, 404, { 'cache-control': 'public, max-age=3600' }); }
   try {
     const r = await get(`${NOMINATIM}?format=jsonv2&zoom=12&addressdetails=1&accept-language=en&lat=${la}&lon=${lo}`, { headers: { 'user-agent': USER_AGENT } });
     if (!r.ok) throw new Error(`nominatim ${r.status}`);
     const name = nameFrom((await r.json()).address);
-    if (!name) return json({ error: 'No place name here' }, 404, { 'cache-control': 'public, max-age=3600' });
+    if (!name) { await cache.put(key, new Response('{}', { headers: { 'cache-control': 'max-age=3600' } })); return json({ error: 'No place name here' }, 404, { 'cache-control': 'public, max-age=3600' }); }
     const body = { name };
     await cache.put(key, new Response(JSON.stringify(body), { headers: { 'cache-control': `max-age=${KEEP_S}` } }));
     return json(body, 200, { 'cache-control': 'public, max-age=86400' });

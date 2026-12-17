@@ -341,6 +341,7 @@ assert.equal(nameFrom(null), null);
   assert.equal((await ask('?lat=12&lng=12', async () => new Response('x', { status: 429 })))[0], 502, 'rate-limited: no name, nothing cached');
 }
 
+  const n0 = asked.length; await ask('?lat=10&lng=10'); assert.equal(asked.length, n0, 'open sea: the no-name answer is cached too');
 // Per-prayer alerts: Dhuhr adhan 11:40, iqama 12:00; adhan recording, beep 10 min before adhan, message 5 min before iqama
 const dhuhr = [{ key: 'dhuhr', adhan: 700, iqama: 720 }];
 const cfg = { dhuhr: { on: true, adhan: 'adhan', before: { type: 'beep', min: 10 }, iqama: { type: 'message', min: 5 } } };
