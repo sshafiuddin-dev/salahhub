@@ -2536,9 +2536,9 @@ async function loadIqama(fresh) {
   if (masjid.id !== m.id) masjid = { id: m.id, iqama: {}, sunday: {}, jumuah: [], updated: '', checked: 0, stale: false, failed: false };
   let j = null, live = false;
   try { const r = await fetch(`${m.source}${fresh ? '?fresh=1' : ''}`); if (r.ok) { j = await r.json(); live = !j.stale; } } catch (e) { /* fall back below */ }
-  if ((!j || !j.iqama) && m.daily) {
+  if ((!j || !j.iqama || j.stale) && m.daily) { // a stale live copy is older than the daily file; keep it only if that fails too
     live = false;
-    try { const r = await fetch(m.daily, { cache: 'no-cache' }); if (r.ok) j = await r.json(); } catch (e) { j = null; }
+    try { const r = await fetch(m.daily, { cache: 'no-cache' }), d = r.ok && await r.json(); if (d && d.iqama) j = d; } catch (e) { if (!j || !j.iqama) j = null; }
   }
   if (!j || !j.iqama || typeof j.iqama !== 'object') { masjid.failed = !Object.keys(masjid.iqama).length; return false; }
   masjid = { id: m.id, iqama: j.iqama, sunday: j.sunday && typeof j.sunday === 'object' ? j.sunday : {}, jumuah: Array.isArray(j.jumuah) ? j.jumuah : [], updated: /^\d{4}-\d{2}-\d{2}$/.test(j.updated) ? j.updated : '', checked: Number.isFinite(j.fetched) ? j.fetched : 0, stale: !!j.stale, failed: false };
