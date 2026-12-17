@@ -93,6 +93,7 @@ export async function handle(request, env, cache, send) {
     if (!r.ok) throw new Error(`Resend answered ${r.status}: ${(await r.text()).slice(0, 200)}`);
   } catch (e) {
     console.error('feedback:', e); // the detail goes to the Worker log, not to visitors
+    await cache.put(key, new Response(String(count), { headers: { 'cache-control': 'max-age=3600' } })); // nothing was delivered: give the try back
     return json({ error: 'It could not be sent just now. Please try again in a few minutes.' }, 502);
   }
   return json({ ok: true }, 200);
