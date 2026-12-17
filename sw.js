@@ -63,6 +63,6 @@ self.addEventListener('fetch', (e) => {
   // browser's own cache unchecked, so a new page can never run with an old script after an update
   const net = req.mode === 'navigate' ? req : new Request(req, { cache: 'no-cache' });
   e.respondWith(caches.open(CACHE).then(cache =>
-    fetch(net).then(r => { if (r.status === 200) cache.put(req, r.clone()); return r; })
+    fetch(net).then(r => { if (r.status === 200) e.waitUntil(cache.put(req, r.clone())); return r; })
       .catch(() => cache.match(req, { ignoreSearch: true }).then(hit => hit || Response.error()))));
 });
