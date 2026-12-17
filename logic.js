@@ -322,9 +322,23 @@ export const pointOf = (deg) => WAYS[Math.round(deg / 45) % 8];
 // the visitor sets their own. To add a masjid: one entry here, plus a reader for its timetable at its own source.
 export const NEAR_MILES = 10;
 export const NEAR_KM = NEAR_MILES * 1.609344;
+export const MILE_CHOICES = [5, 10, 25, 50]; // the Masjids window's distance filter
 export const MASJIDS = [
   { id: 'iscj', name: 'ISCJ', full: 'Islamic Society of Central Jersey', town: 'Monmouth Junction, NJ', lat: 40.384, lng: -74.563, zone: 'America/New_York', source: '/api/iqama', daily: 'iqama.json' },
+  { id: 'iceb', name: 'East Brunswick', full: 'Islamic Center of East Brunswick', town: 'East Brunswick, NJ', lat: 40.4154, lng: -74.4104, zone: 'America/New_York', source: '/api/iqama?masjid=iceb' },
+  { id: 'nbic', name: 'NBIC', full: 'New Brunswick Islamic Center', town: 'North Brunswick, NJ', lat: 40.462, lng: -74.4772, zone: 'America/New_York', source: '/api/iqama?masjid=nbic' },
+  { id: 'mcmc', name: 'MCMC', full: 'Muslim Center of Middlesex County', town: 'Piscataway, NJ', lat: 40.5297, lng: -74.4681, zone: 'America/New_York', source: '/api/iqama?masjid=mcmc' },
+  { id: 'alfalah', name: 'Al Falah', full: 'Al Falah Center', town: 'Bridgewater, NJ', lat: 40.6166, lng: -74.627, zone: 'America/New_York', source: '/api/iqama?masjid=alfalah' },
+  { id: 'ismc', name: 'ISMC', full: 'Islamic Society of Monmouth County', town: 'Middletown, NJ', lat: 40.3701, lng: -74.1499, zone: 'America/New_York', source: '/api/iqama?masjid=ismc' },
 ];
+// Every listed masjid within reach, nearest first, and the one in use: the person's choice while it is within the distance
+// it was picked at (never under NEAR_MILES), else the nearest within NEAR_MILES
+export const masjidsNear = (place, list = MASJIDS, maxKm = NEAR_KM) => list.map(m => ({ ...m, miles: km(place, m) / 1.609344 }))
+  .filter(m => m.miles * 1.609344 <= maxKm).sort((a, b) => a.miles - b.miles);
+export function pickMasjid(place, chosen, miles = NEAR_MILES, list = MASJIDS) {
+  const reach = MILE_CHOICES.includes(miles) ? Math.max(miles, NEAR_MILES) : NEAR_MILES;
+  return masjidsNear(place, list, reach * 1.609344).find(m => m.id === chosen) || masjidsNear(place, list)[0] || null;
+}
 export function nearestMasjid(place, list = MASJIDS, maxKm = NEAR_KM) {
   let best = null, bestKm = Infinity;
   for (const m of list) { const d = km(place, m); if (d <= maxKm && d < bestKm) { best = m; bestKm = d; } }

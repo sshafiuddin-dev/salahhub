@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { parse, fromSchedule, read } from '../functions/_lib/parse.js';
 import { handle } from '../functions/api/iqama.js';
+import { MASJID_SOURCES, tidy as tidyMasjid } from '../functions/_lib/masjids.js';
 import { handle as alertsHandle, pick as pickAlerts } from '../functions/api/alerts.js';
 import { handle as feedbackHandle } from '../functions/api/feedback.js';
 import { where as whereFrom, handle as whereHandle } from '../functions/api/where.js';
@@ -9,7 +10,7 @@ import { nameFrom, handle as placeHandle, NOMINATIM } from '../functions/api/pla
 import { HISN, HISN_CATS } from '../hisn.js';
 import { normalizeItem, normalizeChapter, check, parseLoose, repairJson, parseChapterJson } from './fetch-hisn.mjs';
 import { fetchWeather, weatherHtml } from '../weather.js';
-import { cleanSilence, silenceWindows, parseAddress, addressOf, MASJIDS, NEAR_MILES, NEAR_KM, nearestMasjid, wallMs, safeToReload, PRAYERS, cardWindow, fridayRows, outlook, dayName, parseHM, iqamaAt, fmt, fmtSpan, nextEvent, km, alertsBetween, alertMoments, cleanStep, weatherKind, dayKind, uvLevel, aqiLevel, compass, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, cleanKhutbahTimes, pastKeys, prevEventAt, progressOf, bellState, hasSky } from '../logic.js';
+import { cleanSilence, silenceWindows, parseAddress, addressOf, MASJIDS, NEAR_MILES, NEAR_KM, nearestMasjid, pickMasjid, wallMs, safeToReload, PRAYERS, cardWindow, fridayRows, outlook, dayName, parseHM, iqamaAt, fmt, fmtSpan, nextEvent, km, alertsBetween, alertMoments, cleanStep, weatherKind, dayKind, uvLevel, aqiLevel, compass, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, cleanKhutbahTimes, pastKeys, prevEventAt, progressOf, bellState, hasSky } from '../logic.js';
 
 // Page parser, against markup shaped like iscj.org's prayer times block
 const page = `<nav>Fajr Institute</nav><style>.x{}</style><div><span>Fajr</span><b>5:12 AM</b><i>Iqama</i> 5:45</div>
@@ -284,16 +285,60 @@ assert.deepEqual(nextEvent(rows, 313, 320, 400), { key: 'fajr', kind: 'iqama', a
 assert.deepEqual(nextEvent(rows, 313, 400, 400), { key: 'isha', kind: 'adhan', at: 1090 });
 assert.deepEqual(nextEvent(rows, 313, 1100), { key: 'fajr', kind: 'adhan', at: 1753 });
 
+// The other listed masjids: each reader against the markup its site served on 17 Dec 2026
+{
+  const read = (id, page, day) => tidyMasjid(MASJID_SOURCES[id].parse(page, day));
+  const five = (a) => Object.fromEntries(['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].map((k, i) => [k, a[i]]));
+  const iceb = '<head></head><body>' + [['Fajr', '6:30 AM'], ['Zuhr', '1:30 PM'], ['Asr', '3:15 PM'], ['Magrib', '4:38 PM'], ['Isha', '8:00 PM']]
+    .map(([n, t]) => `<li><span class="">${n}</span> <span class = "ntime">1:00 PM</span><i>Iqamah: ${t}</i></li>`).join('')
+    + '<p>First Jummah Khutbah: 12:25 pm Iqamah: 12:30 pm Second Jummah Khutbah: 1:25 pm</p></body>';
+  assert.deepEqual(read('iceb', iceb), { iqama: five(['06:30', '13:30', '15:15', '16:38', '20:00']), jumuah: ['12:25', '13:25'] });
+  const nbic = '<table class="prayertimes"><tr><th>Fajr</th></tr><tr>' + [['Fajr', '6:30'], ['Dhuhr', '12:15'], ['Asr', '3:00'], ['Maghrib', 'On Time'], ['Isha', '7:00']]
+    .map(([n, t]) => `<td><span class='mobile-head'>${n}</span>${t}</td>`).join('') + '</tr></table><p><span> Juma  </span><span>12:40 &amp; 1:40</span></p>';
+  assert.deepEqual(read('nbic', nbic), { iqama: five(['06:30', '12:15', '15:00', '+0', '19:00']), jumuah: ['12:40', '13:40'] });
+  const mcmc = JSON.stringify({ selectedDay: { date: '2026-12-17', jumuah: [{ time: '12:05 PM' }, { time: '12:55 PM' }, { time: '1:45 PM' }],
+    prayers: [['Fajr', '6:15 AM'], ['Dhuhr', '1:15 PM'], ['Asr', '3:15 PM'], ['Maghrib', '4:39 PM'], ['Isha', '8:00 PM']].map(([name, iqamah]) => ({ name, iqamah })) } });
+  assert.deepEqual(read('mcmc', mcmc, '2026-12-17'), { iqama: five(['06:15', '13:15', '15:15', '16:39', '20:00']), jumuah: ['12:05', '12:55', '13:45'] });
+  assert.throws(() => read('mcmc', mcmc, '2026-12-18'), /not 2026-12-18/, 'another day is refused');
+  const falah = [['Fajr', '06:30 AM'], ['Dhuhr', '01:15 PM'], ['Asr', '03:15 PM'], ['Maghrib', '04:38 PM'], ['Isha', '08:00 PM']]
+    .map(([n, t]) => `<h3 class="elementor-image-box-title">${n}</h3><p class="elementor-image-box-description">05:00 AM   |   ${t}</p>`).join('')
+    + '<h4 class="t">Jumu\'ah</h4></div><div><h4 class="t">01:00 PM</h4>';
+  assert.deepEqual(read('alfalah', falah), { iqama: five(['06:30', '13:15', '15:15', '16:38', '20:00']), jumuah: ['13:00'] });
+  const ismc = '<table class="pryr">' + [['FAJR', '06:00 AM'], ['DHUHR', '12:15 PM'], ['ASR', '03:00 PM'], ['MAGHRIB', '04:37 PM'], ['ISHA', '07:30 PM']]
+    .map(([n, t]) => `<tr><th class="pryr-side-th">${n}</th><td>\n<script>x()</script>\n05:00 AM</td>\n<td>\n<script>x()</script>\n${t}</td></tr>`).join('')
+    + '</table><tr><th class="pryr-side-th">1ST JUMU&#8217;AH</th><td>11:30 AM</td></tr><tr><th class="pryr-side-th">2ND JUMU&#8217;AH</th><td>01:00 PM</td></tr>';
+  assert.deepEqual(read('ismc', ismc), { iqama: five(['06:00', '12:15', '15:00', '16:37', '19:30']), jumuah: ['11:30', '13:00'] });
+  for (const id of Object.keys(MASJID_SOURCES)) assert.throws(() => read(id, id === 'mcmc' ? '{}' : '<body>changed</body>', '2026-12-17'), `${id} throws on a page it does not know`);
+
+  // the live function reads and caches each masjid on its own
+  const store = new Map(), cache = { match: async (r) => (store.has(r.url) ? new Response(store.get(r.url)) : undefined), put: async (r, res) => { store.set(r.url, await res.text()); } };
+  const at = (q) => handle('https://x.test/api/iqama' + q, cache, async () => new Response(nbic), 1e6).then(async r => [r.status, await r.json()]);
+  const [s1, b1] = await at('?masjid=nbic&fresh=1');
+  assert.deepEqual([s1, b1.source, b1.iqama.fajr, [...store.keys()]], [200, 'https://www.nbic.org/', '06:30', ['https://x.test/api/iqama?masjid=nbic']]);
+  assert.equal((await at('?masjid=nope'))[0], 404);
+  assert.equal((await at('?masjid=__proto__'))[0], 404);
+
+  // the list: every masjid the server can read, and the choice holds only while it is in reach
+  assert.deepEqual(MASJIDS.slice(1).map(m => m.id), Object.keys(MASJID_SOURCES));
+  assert.equal(pickMasjid(MASJIDS[0], '').id, 'iscj');
+  assert.equal(pickMasjid(MASJIDS[0], 'iceb').id, 'iceb');
+  assert.equal(pickMasjid(MASJIDS[0], 'ismc').id, 'iscj', 'a pick that is out of reach falls back to the nearest');
+  assert.equal(pickMasjid({ lat: 34, lng: -118 }, 'iscj'), null);
+  assert.equal(pickMasjid(MASJIDS[0], 'ismc', 25).id, 'ismc', 'a pick made with a wider filter is kept');
+  assert.equal(pickMasjid(MASJIDS[0], 'iceb', 5).id, 'iceb', 'a narrow filter never drops a pick within 10 miles');
+  assert.equal(pickMasjid(MASJIDS[0], 'ismc', 9999).id, 'iscj', 'a distance that is not a choice is ignored');
+}
+
 // Distance rule for a masjid's iqama times: the nearest masjid on the list within 10 miles (16.1 km)
 assert.equal(NEAR_MILES, 10);
 assert.ok(Math.abs(NEAR_KM - 16.09) < 0.01, '10 miles is 16.09 km');
 const iscj = MASJIDS.find(m => m.id === 'iscj');
 assert.ok(iscj && iscj.source === '/api/iqama' && iscj.daily === 'iqama.json', 'ISCJ is on the list with its timetable sources');
-assert.equal(nearestMasjid({ lat: 40.388, lng: -74.531 })?.id, 'iscj', 'Dayton (about 2 miles) is near ISCJ');
-assert.equal(nearestMasjid({ lat: 40.454, lng: -74.482 })?.id, 'iscj', 'North Brunswick (about 6 miles) is near ISCJ');
-assert.equal(nearestMasjid({ lat: 40.486, lng: -74.452 })?.id, 'iscj', 'New Brunswick (about 9 miles) is near ISCJ');
-assert.equal(nearestMasjid({ lat: 40.518, lng: -74.412 }), null, 'Edison (about 12 miles) is outside 10 miles');
-assert.equal(nearestMasjid({ lat: 40.222, lng: -74.762 }), null, 'Trenton (about 15 miles) is outside 10 miles');
+assert.equal(nearestMasjid({ lat: 40.388, lng: -74.531 }, [iscj])?.id, 'iscj', 'Dayton (about 2 miles) is near ISCJ');
+assert.equal(nearestMasjid({ lat: 40.454, lng: -74.482 }, [iscj])?.id, 'iscj', 'North Brunswick (about 6 miles) is near ISCJ');
+assert.equal(nearestMasjid({ lat: 40.486, lng: -74.452 }, [iscj])?.id, 'iscj', 'New Brunswick (about 9 miles) is near ISCJ');
+assert.equal(nearestMasjid({ lat: 40.518, lng: -74.412 }, [iscj]), null, 'Edison (about 12 miles) is outside 10 miles');
+assert.equal(nearestMasjid({ lat: 40.222, lng: -74.762 }, [iscj]), null, 'Trenton (about 15 miles) is outside 10 miles');
 assert.equal(nearestMasjid({ lat: 40.713, lng: -74.006 }), null, 'Manhattan is not near any masjid');
 const two = [{ id: 'far', lat: 40.45, lng: -74.45 }, { id: 'close', lat: 40.39, lng: -74.55 }];
 assert.equal(nearestMasjid({ lat: 40.384, lng: -74.563 }, two)?.id, 'close', 'with two masjids in range, the nearest one is used');
