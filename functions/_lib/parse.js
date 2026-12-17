@@ -11,7 +11,7 @@ const PRAYERS = [
 const two = (n) => String(n).padStart(2, '0');
 export const SOURCE = 'https://iscj.org/';
 // how this site's fetches introduce themselves to iscj.org and hisnmuslim.com
-export const USER_AGENT = 'Mozilla/5.0 (iqama-times; +https://salahhub.pages.dev/)';
+export const USER_AGENT = 'Mozilla/5.0 (IqamaHub; +https://iqamahub.app/)';
 
 // iscj.org is built ahead of time with ONE schedule in its HTML (whichever was current at the last build), and a script in the page
 // picks the schedule for today's date in the visitor's browser. Reading only the HTML therefore shows old times until ISCJ rebuilds.

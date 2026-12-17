@@ -323,7 +323,7 @@ export const pointOf = (deg) => WAYS[Math.round(deg / 45) % 8];
 export const NEAR_MILES = 10;
 export const NEAR_KM = NEAR_MILES * 1.609344;
 export const MASJIDS = [
-  { id: 'iscj', name: 'ISCJ', full: 'Islamic Society of Central Jersey', town: 'Monmouth Junction, NJ', lat: 40.384, lng: -74.563, zone: 'America/New_York', source: '/api/iqama', daily: 'iqama.json' },
+  { id: 'iscj', name: 'ISCJ', full: 'Islamic Society of Central Jersey', town: 'Monmouth Junction, NJ', lat: 40.384, lng: -74.563, zone: 'America/New_York', source: '/api/iqama', daily: 'iqama.json', site: 'https://iscj.org/' },
 ];
 export function nearestMasjid(place, list = MASJIDS, maxKm = NEAR_KM) {
   let best = null, bestKm = Infinity;
