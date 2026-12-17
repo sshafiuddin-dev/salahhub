@@ -27,7 +27,7 @@ export function pick(features, now = Date.now()) {
 // cache: a Cache-like (match/put); get: fetch. Both are passed in so the self-check can run this without a network.
 export async function handle(url, cache, get, now = Date.now()) {
   const q = new URL(url).searchParams, lat = Number(q.get('lat')), lng = Number(q.get('lng'));
-  if (!q.has('lat') || !q.has('lng') || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+  if (!q.get('lat') || !q.get('lng') || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
     return json({ error: 'lat and lng are needed' }, 400, { 'cache-control': 'no-store' });
   }
   const point = `${lat.toFixed(2)},${lng.toFixed(2)}`;

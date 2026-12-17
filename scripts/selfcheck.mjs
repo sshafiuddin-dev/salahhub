@@ -225,6 +225,7 @@ assert.deepEqual(pickAlerts([nwsF('Wind Advisory', 'Moderate', null, { descripti
   console.error = quiet;
 }
 // /api/feedback: checks the form, sends one email through Resend with the screenshot attached, limits bursts
+  assert.equal((await ask('?lat=&lng='))[0], 400, 'empty lat and lng are refused');
 {
   const store = new Map(), cache = { match: async (k) => store.get(k.url)?.clone(), put: async (k, r) => { store.set(k.url, r); } };
   const env = { RESEND_API_KEY: 're_test', FEEDBACK_TO: 'owner@example.com' };
