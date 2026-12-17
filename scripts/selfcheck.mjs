@@ -222,10 +222,10 @@ assert.deepEqual(pickAlerts([nwsF('Wind Advisory', 'Moderate', null, { descripti
   assert.deepEqual((await ask('?lat=51.5&lng=-0.12', async () => new Response('{}', { status: 400 })))[1], { alerts: [], outside: true });
   const quiet = console.error; console.error = () => {};
   assert.deepEqual((await ask('?lat=1&lng=1', async () => { throw new Error('offline'); }))[1], { alerts: [], unavailable: true });
+  assert.equal((await ask('?lat=&lng='))[0], 400, 'empty lat and lng are refused');
   console.error = quiet;
 }
 // /api/feedback: checks the form, sends one email through Resend with the screenshot attached, limits bursts
-  assert.equal((await ask('?lat=&lng='))[0], 400, 'empty lat and lng are refused');
 {
   const store = new Map(), cache = { match: async (k) => store.get(k.url)?.clone(), put: async (k, r) => { store.set(k.url, r); } };
   const env = { RESEND_API_KEY: 're_test', FEEDBACK_TO: 'owner@example.com' };
