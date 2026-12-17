@@ -282,7 +282,7 @@ export function updateSky(p, setting, ok, isDark) {
   root.toggleAttribute('data-night', p.night);
   // After Maghrib, until the page turns to its dark look (Brightness at night: after Maghrib or after Isha), the
   // realistic sky stays on as a late-evening sky, still light enough for ink, rather than giving way to the printed one
-  if (isDark && !p.night) p = { ...p, night: true, sun: null }; // Dim by day: a dark sky for the dark look, so the rain and drops still show
+  if (isDark && !p.night) p = { ...p, night: true }; // Dim by day: a dark sky for the dark look, so the rain and drops still show; the sun stays, dimmed
   if (p.night && !isDark) p = { ...p, night: false, day: Math.max(p.day, .6), sun: null };
   scene = p;
   const key = JSON.stringify(p);
