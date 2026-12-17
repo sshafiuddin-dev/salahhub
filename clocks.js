@@ -217,7 +217,7 @@ function board(real) {
     + (d.list ? '' : `<button class="d-btn d-btn-outline sh-tap" type="button" data-times aria-expanded="${d.showTimes ? 'true' : 'false'}">${d.showTimes ? 'Hide today’s times' : 'Today’s prayer times'}</button>`)
     + `</div>${d.eid ? eidBand(d.eid) : fastBand(d.fast)}</div>`
     + body
-    + `<p class="sh-foot"><span>Sunrise ${fmt(d.sunrise)}${jum}</span>${d.fresh ? `<span class="sh-fresh${d.fresh.late ? ' late' : ''}">${esc(d.fresh.text)}</span>` : ''}${d.big || d.month ? `<span class="sh-acts">${d.big ? swapBtn(d.big) : ''}${d.month ?`<a class="sh-month act-tile" href="#month" data-go="month" aria-label="${esc(d.month)} timetable">${IC_MONTH}<span>${esc(d.month)}</span></a>` : ''}</span>` : ''}</p></div>`;
+    + `<p class="sh-foot"><span>Sunrise ${fmt(d.sunrise)}${jum}</span>${d.fresh ? `<${d.freshLink ? 'button type="button" data-masjids' : 'span'} class="sh-fresh${d.fresh.late ? ' late' : ''}">${esc(d.fresh.text)}</${d.freshLink ? 'button' : 'span'}>` : ''}${d.big || d.month ? `<span class="sh-acts">${d.big ? swapBtn(d.big) : ''}${d.month ?`<a class="sh-month act-tile" href="#month" data-go="month" aria-label="${esc(d.month)} timetable">${IC_MONTH}<span>${esc(d.month)}</span></a>` : ''}</span>` : ''}</p></div>`;
 }
 
 function timeline(d) {

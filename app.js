@@ -1,6 +1,6 @@
 import { dayRows } from './daytimes.js';
 import { CalculationMethods } from './lib/CalculationMethods.js';
-import { tidy, rowsWeather, parseAddress, addressOf, SETTINGS_SUBS, MASJIDS, NEAR_MILES, nearestMasjid, bellState, pastKeys, cleanKhutbahTimes, khutbahsBefore, wallMs, safeToReload, cleanSilence, silenceWindows, PRAYERS, NAMES, DIM_NAMES, isNight, dimLevel, hijri, hijriNow, hijriParts, ramadan, ramadanSeason, ramadanText, fastNext, shawwalDay, eidNext, cleanTune, parseHM, iqamaAt, fmt, nextEvent, fridayRows, km, alertsBetween, alertMoments, cleanStep, cardWindow, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, WEATHER_WORDS, progressOf, prevEventAt, countDay, hasSky } from './logic.js';
+import { tidy, rowsWeather, parseAddress, addressOf, SETTINGS_SUBS, MASJIDS, NEAR_MILES, nearestMasjid, bellState, pastKeys, cleanKhutbahTimes, cleanMasjids, khutbahsBefore, wallMs, safeToReload, cleanSilence, silenceWindows, PRAYERS, NAMES, DIM_NAMES, isNight, dimLevel, hijri, hijriNow, hijriParts, ramadan, ramadanSeason, ramadanText, fastNext, shawwalDay, eidNext, cleanTune, parseHM, iqamaAt, fmt, nextEvent, fridayRows, km, alertsBetween, alertMoments, cleanStep, cardWindow, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, WEATHER_WORDS, progressOf, prevEventAt, countDay, hasSky } from './logic.js';
 import { skyTop, updateSky, mountSky, redrawSky, skyWhy } from './sky.js';
 import { CLOCKS, renderClock, renderTimes, AR, AR_JUM } from './clocks.js';
 import { animate, swap, fade, rows, lift, turn } from './motion.js';
@@ -53,6 +53,7 @@ try { firstRun = localStorage.getItem('iqama-settings') === null; } catch (e) {}
 try { settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('iqama-settings') || '{}') }; } catch (e) {}
 if (!CalculationMethods[settings.method]) settings.method = DEFAULTS.method;
 if (!settings.iqama || typeof settings.iqama !== 'object') settings.iqama = {};
+settings.masjids = cleanMasjids(settings.masjids);
 const p = settings.place;
 settings.place = p && typeof p === 'object' && Number.isFinite(p.lat) && Number.isFinite(p.lng)
   ? { lat: p.lat, lng: p.lng, zone: validZone(p.zone) ? p.zone : DEVICE_ZONE, name: typeof p.name === 'string' && p.name ? p.name.slice(0, 80) : 'Your location', ...(p.approx === true ? { approx: true } : {}) }
@@ -513,8 +514,15 @@ const alertRows = () => {
     ...eid.map((m, i) => ({ key: 'eid', adhan: m, iqama: null, ...(eid.length > 1 ? { n: i + 1, of: eid.length } : {}) }))];
 };
 
+// The added masjid whose times are on the screen now: all five own rules match what was typed for it
+const usedMasjid = () => settings.masjids.find(m => PRAYERS.every(k => settings.iqama[k] === m.iqama[k]));
+const typedOn = (m) => (m.typed ? `${MONTHS[+m.typed.slice(5, 7) - 1]} ${+m.typed.slice(8)}` : 'an unknown date');
+const typedOld = (m) => !m.typed || Date.now() - new Date(`${m.typed}T12:00`) > 30 * 864e5; // typed times do not follow the seasons
+
 // One line for the wall display: where iqama comes from and how fresh it is. Turns "late" after a day without a check.
 const freshNote = () => {
+  const mine = usedMasjid();
+  if (mine) return { text: typedOld(mine) ? `${mine.name} times typed ${typedOn(mine)}: still right?` : `Iqama from ${mine.name}, typed by you`, late: typedOld(mine) };
   if (!near() || masjid.failed) return null;
   if (!masjid.checked) return { text: `Iqama from ${masjidName()}`, late: false };
   const t = new Date(masjid.checked).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -588,7 +596,7 @@ function tick() {
   const peekDay = !ahead && peekUntil > Date.now() ? { rows: fridayRows(tomorrow.rows, tomorrow.weekday, shownJumuah()) } : null;
   const fast = eid ? null : fastTimes(ahead ? aheadDay.rows : rows, ahead), shown = timesUntil > Date.now();
   const tmrw = !!(ahead || peekDay), wxRows = weather ? rowsWeather(tmrw ? tomorrow.rows : rows, weather.dayHours, weather.hours, tmrw, tmrw ? tomorrow.sunrise : day.sunrise) : null;
-  const html = renderClock(settings.clock, { list: root.dataset.palette === 'rounded' && matchMedia(PHONE_Q).matches, wxRows, showTimes: shown, peek: peekDay, noSec: !settings.seconds, bells: bellsNow(), big, sec: c.sec, left, ahead: aheadDay, month: monthName(), now: nowMin, rows, sunrise: day.sunrise, next: ev, jumuah: shownJumuah(), date: today.full, tomorrowFajr: tomorrow.rows[0], wxAt: at, wxNow: wxNow(), wxLink: true, warn: warnLine(), fresh: freshNote(), rm: rmLine, say: canSay(), fast, eid }); // after Isha the sheet shows tomorrow, and so does the band
+  const html = renderClock(settings.clock, { list: root.dataset.palette === 'rounded' && matchMedia(PHONE_Q).matches, wxRows, showTimes: shown, peek: peekDay, noSec: !settings.seconds, bells: bellsNow(), big, sec: c.sec, left, ahead: aheadDay, month: monthName(), now: nowMin, rows, sunrise: day.sunrise, next: ev, jumuah: shownJumuah(), date: today.full, tomorrowFajr: tomorrow.rows[0], wxAt: at, wxNow: wxNow(), wxLink: true, warn: warnLine(), fresh: freshNote(), rm: rmLine, say: canSay(), freshLink: true, fast, eid }); // after Isha the sheet shows tomorrow, and so does the band
   redraw($('clock'), html);
   paintMark(progressOf(nowMin, prevEventAt(rows, ev, day.sunrise), ev.at), ev, left, rows);
   if (Math.floor(nowMin) !== Math.floor(nowMinute)) syncThemeColor(); // the sky's colour moves through the day
@@ -599,7 +607,7 @@ function tick() {
   if (displayOpen) {
     if (timesLayout()) redraw($('dx-small'), renderTimes({ noSec: !settings.seconds, big, sec: c.sec, left, ahead: aheadDay, month: monthName(), now: nowMin, rows, sunrise: day.sunrise, next: ev, jumuah: shownJumuah(), date: today.full, tomorrowFajr: tomorrow.rows[0], wxNow: wxNow(), wxAt: at, warn: warnLine(), fresh: freshNote(), card: dxCardFor(nowMin), fast, eid, showTimes: shown }));
     else {
-      redraw($('dx-clock'), html);
+      redraw($('dx-clock'), html.replace('data-masjids', 'disabled data-masjids'));
       if (c.sec % 10 === 0) fitDisplay(); // re-fit after late font loads or a change in what the clock shows
     }
   }
@@ -674,7 +682,7 @@ function fillHub() {
   const on = PRAYERS.filter(k => settings.alerts[k].on).length;
   const vals = {
     location: (placeKnown() ? `${place().name} · ${settings.method} · ${settings.asr} Asr` : 'Not set yet') + (settings.hijriShift ? ` · Hijri ${settings.hijriShift > 0 ? '+' : '−'}${Math.abs(settings.hijriShift)} day` : ''),
-    iqama: masjidTimes() && !masjid.failed ? 'From your masjid' : 'Your own times',
+    iqama: usedMasjid()?.name || (masjidTimes() && !masjid.failed ? 'From your masjid' : 'Your own times'),
     alerts: settings.muted ? 'Off' : quiet() ? 'On · message only, no sound' : on === PRAYERS.length ? 'On for all five prayers' : on ? `On for ${on} of 5 prayers` : 'Off for every prayer',
     ramadan: settings.ramadan ? 'On Home' : 'Off',
     look: `${LOOKS[settings.look] || ''} · ${CLOCKS[settings.clock] || ''}`,
@@ -1524,6 +1532,121 @@ $('iqama-form').addEventListener('change', (e) => {
   loadDay(today);
 });
 
+// Masjids: the ones near here and the ones the person typed in. Opened from the "Iqama from" line and Settings.
+const msjSheet = sheet($('msj'));
+const msjFocus = () => $('msj-in').querySelector('h2').focus();
+const hm12 = (rule) => (rule[0] === '+' ? `+${rule.slice(1)} min` : fmt(parseHM(rule)));
+const msjCard = (name, note, times, jumuahList, used, button, extra = '') => `<article class="msj-card"><h3>${esc(name)}</h3><p class="msj-note">${note}</p>`
+  + (times ? `<dl class="prs-times">${PRAYERS.map((k, i) => `<div><dt>${NAMES[k]}</dt><dd>${times[i]}</dd></div>`).join('')}</dl>` : '')
+  + (jumuahList.length ? `<p class="msj-note">Jumu&rsquo;ah ${jumuahList.join(', ')}</p>` : '')
+  + `<p class="msj-acts">${used ? '<strong class="msj-used">In use</strong>' : `<button class="d-btn d-btn-outline" type="button" ${button}>Use these times</button>`}${extra}</p></article>`;
+function msjList() {
+  const m = nearMasjid(), mine = usedMasjid();
+  let html = `<h2 id="msj-title" tabindex="-1">Masjids</h2>`;
+  if (m && !masjid.failed) {
+    const rows = dayRows({ ...place(), method: settings.method, asr: settings.asr, tune: settings.tune, iqama: {}, useMasjid: true }, today.y, today.m, today.d, masjid).rows;
+    html += msjCard(m.name, `Within ${NEAR_MILES} miles · updates itself`, rows.map(r => (r.iqama == null ? '–' : fmt(r.iqama))), jumuahMins().map(fmt),
+      !Object.keys(settings.iqama).length, 'data-msj="auto"');
+  } else html += `<p class="msj-note">${m ? `${esc(m.name)}’s times could not be loaded just now.` : `No masjid with automatic times within ${NEAR_MILES} miles of here.`}</p>`;
+  html += settings.masjids.map((x, i) => msjCard(x.name, `Typed by you on ${typedOn(x)}${typedOld(x) ? ' · check they are still right' : ''}`,
+    PRAYERS.map(k => hm12(x.iqama[k])), x.jumuah.map(t => fmt(parseHM(t))), x === mine, `data-msj="use" data-i="${i}"`,
+    `${x.url ? `<a class="link-btn" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Website</a>` : ''}<button class="d-btn d-btn-outline" type="button" data-msj="edit" data-i="${i}">Edit</button><button class="act-tile act-danger" type="button" data-msj="del" data-i="${i}">Remove</button>`)).join('');
+  return html + '<button class="d-btn d-btn-primary" type="button" data-msj="add">Add a masjid</button><button class="d-btn d-btn-outline" type="button" data-msj="close">Close</button>';
+}
+function msjForm(i) {
+  const x = settings.masjids[i];
+  const field = (k) => {
+    const rule = x?.iqama[k] || '', off = rule[0] === '+';
+    return `<div class="iq-rule"><label for="msj-${k}">${NAMES[k]}</label><select class="d-select d-select-sm" data-mode="${k}" aria-label="${NAMES[k]}: how it is set"><option value="time">Fixed time</option><option value="offset"${off ? ' selected' : ''}>Minutes after adhan</option></select>`
+      + `<input class="d-input d-input-sm" id="msj-${k}" name="${k}" ${off ? `type="number" min="0" max="180" value="${rule.slice(1)}"` : `type="time" value="${rule && rule.padStart(5, '0')}"`}></div>`;
+  };
+  return `<h2 id="msj-title" tabindex="-1">${x ? 'Edit masjid' : 'Add a masjid'}</h2>`
+    + `<form class="msj-form" id="msj-form" data-i="${x ? i : ''}" novalidate><label class="iq-label" for="msj-name">Name</label><input class="d-input" id="msj-name" maxlength="60" autocomplete="off" value="${esc(x?.name || '')}">`
+    + `<label class="iq-label" for="msj-url">Website or iqama page <span class="fb-opt">(optional)</span></label><input class="d-input" id="msj-url" type="url" maxlength="200" placeholder="https://" autocomplete="off" value="${esc(x?.url || '')}">`
+    + PRAYERS.map(field).join('')
+    + `<div class="iq-rule"><label for="msj-j1">Jumu&rsquo;ah <span class="fb-opt">(optional)</span></label>${[1, 2].map(n => `<input class="d-input d-input-sm" type="time" id="msj-j${n}" name="jumuah" aria-label="Jumu’ah khutbah ${n}" value="${x?.jumuah[n - 1] || ''}">`).join('')}</div>`
+    + '<p class="msj-note">Typed times are saved on this device only. They do not change by themselves, so check them when the masjid changes its times.</p>'
+    + '<p class="msj-note iq-warn" id="msj-status" role="status"></p><button class="d-btn d-btn-primary" type="submit">Save and use these times</button>'
+    + '<button class="d-btn d-btn-outline" type="button" data-msj="ask">Ask for automatic updates</button>'
+    + '<p class="msj-note">Asking sends the name and link to IqamaHub. Automatic updates appear only if the site can be read.</p>'
+    + '<button class="d-btn d-btn-outline" type="button" data-msj="list">Back</button></form>';
+}
+function msjShow(html) { $('msj-in').innerHTML = html; msjFocus(); }
+function openMasjids() { if (!today) return; msjShow(msjList()); msjSheet.open(); msjFocus(); }
+function msjApply(x) { // x: an added masjid, or null for the nearby masjid's own times
+  const theirs = settings.alerts.jumuah.times.join();
+  if (x?.jumuah.length) settings.alerts.jumuah.times = [...x.jumuah];
+  else if (settings.masjids.some(m => m.jumuah.join() === theirs)) settings.alerts.jumuah.times = []; // drop another added masjid's khutbahs
+  settings.iqama = x ? { ...x.iqama } : {};
+  save(); fillForm(); loadDay(today);
+}
+$('msj-in').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-msj]');
+  if (!b) return;
+  const i = +b.dataset.i, act = b.dataset.msj;
+  if (act === 'close') return msjSheet.close();
+  if (act === 'add') return msjShow(msjForm(-1));
+  if (act === 'edit') return msjShow(msjForm(i));
+  if (act === 'ask') return msjAsk(b);
+  if (act === 'auto') msjApply(null);
+  if (act === 'use') msjApply(settings.masjids[i]);
+  if (act === 'del') {
+    const [gone] = settings.masjids.splice(i, 1); // its times stay on the screen until others are chosen
+    save(); tick();
+    say(`${gone.name} removed.`, { label: 'Undo', fn: () => { settings.masjids.splice(i, 0, gone); save(); tick(); if ($('msj').open) msjShow(msjList()); } });
+  }
+  msjShow(msjList());
+});
+$('msj-in').addEventListener('change', (e) => {
+  const k = e.target.dataset.mode;
+  if (!k) return;
+  const inp = $(`msj-${k}`), off = e.target.value === 'offset';
+  inp.value = '';
+  inp.type = off ? 'number' : 'time';
+  if (off) { inp.min = 0; inp.max = 180; inp.value = 10; }
+});
+$('msj-in').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const fail = (text, id) => { $('msj-status').textContent = text; $(id).focus(); };
+  const iqama = {};
+  for (const k of PRAYERS) {
+    const inp = $(`msj-${k}`), v = inp.type === 'number' ? (inp.value === '' ? '' : `+${Math.round(+inp.value)}`) : inp.value;
+    if (!v) return fail(`Enter the ${NAMES[k]} iqama.`, `msj-${k}`);
+    iqama[k] = v;
+  }
+  if (!$('msj-name').value.trim()) return fail('Enter the masjid’s name.', 'msj-name');
+  const url = $('msj-url').value.trim();
+  if (url && !/^https?:\/\/\S+$/i.test(url)) return fail('The website must start with https://', 'msj-url');
+  const now = new Date(), p2 = (n) => String(n).padStart(2, '0');
+  const [x] = cleanMasjids([{ name: $('msj-name').value, url, iqama, jumuah: [$('msj-j1').value, $('msj-j2').value], typed: `${now.getFullYear()}-${p2(now.getMonth() + 1)}-${p2(now.getDate())}` }]);
+  if (!x) return fail('Minutes after adhan must be between 0 and 180.', 'msj-fajr');
+  const at = e.target.dataset.i;
+  if (at !== '') settings.masjids[+at] = x;
+  else if (settings.masjids.length >= 10) return fail('Ten masjids is the most. Remove one first.', 'msj-name');
+  else settings.masjids.push(x);
+  msjApply(x);
+  msjShow(msjList());
+  say(`Iqama times are now from ${x.name}.`, null, true);
+});
+// Sends the name and link through the feedback form's server, so the owner can see whether that site can be read
+async function msjAsk(btn) {
+  const name = $('msj-name').value.trim(), url = $('msj-url').value.trim(), status = (t) => { $('msj-status').textContent = t; };
+  if (!name || !/^https?:\/\/\S+$/i.test(url)) { status('Enter the masjid’s name and its website first.'); return $(name ? 'msj-url' : 'msj-name').focus(); }
+  const fd = new FormData();
+  fd.set('kind', 'idea');
+  fd.set('message', `Automatic iqama times request\nMasjid: ${name}\nPage: ${url}`);
+  btn.disabled = true; status('Sending…');
+  try {
+    const r = await fetch('/api/feedback', { method: 'POST', body: fd });
+    const j = await r.json().catch(() => ({}));
+    status(r.ok ? 'Sent. Type the times too, to use them now.' : j.error || 'It could not be sent. Please try again.');
+    if (r.ok) return;
+  } catch (e) { status('It could not be sent. Check the internet connection.'); }
+  btn.disabled = false;
+}
+$('clock').addEventListener('click', (e) => { if (e.target.closest('[data-masjids]')) openMasjids(); });
+$('msj-open').addEventListener('click', openMasjids);
+
 // Location
 function setPlace(pl) {
   settings.place = pl;
@@ -2356,7 +2479,7 @@ document.addEventListener('fullscreenchange', () => { if (document.fullscreenEle
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && displayOpen && !settings.wall.on && !$('pin-dlg').open) closeDisplay(); });
 
 // ---- Full screen locked for a wall or masjid (Settings, Theme and clock, Full screen options): opens at start and stays, buttons hidden, a name at the top, an optional PIN to leave ----
-const wallName = () => settings.wall.name.trim() || (masjidTimes() ? nearMasjid().name : '');
+const wallName = () => settings.wall.name.trim() || usedMasjid()?.name || (masjidTimes() ? nearMasjid().name : '');
 function wallApply() {
   root.dataset.wall = settings.wall.on ? 'on' : 'off'; // styles.css: the display without its buttons
   $('wall-on').checked = settings.wall.on; $('wall-more').hidden = !settings.wall.on;
