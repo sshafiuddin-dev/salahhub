@@ -61,7 +61,10 @@ assert.equal(safeToReload({ audio: false, alert: false, idleMs: 90e3, minToEvent
   assert.deepEqual([s2, b2.stale, b2.iqama.fajr], [200, true, '05:45'], 'last good copy when iscj.org fails');
   const tried = calls;
   assert.equal((await at('', t + H - 1e3))[1].stale, true); assert.equal(calls, tried, 'no retry within an hour of a failure');
-  await at('', t + H + 1e3); assert.ok(calls > tried, 'tries again after an hour');
+  await at('?fresh=1', t + 5e3); assert.equal(calls, tried, 'Sync now does not hammer iscj.org during a failure');
+  await at('?fresh=1', t + 70e3); assert.ok(calls > tried, 'Sync now tries again after a minute');
+  const tried2 = calls;
+  await at('', t + H + 71e3); assert.ok(calls > tried2, 'tries again after an hour');
   ok = true;
   await at('?fresh=1', T0 + 17 * 3600e3); // 11 PM
   const before = calls;
