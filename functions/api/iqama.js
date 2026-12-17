@@ -16,7 +16,7 @@ export async function handle(url, cache, get, now = Date.now()) {
   // a copy from before midnight in New York holds yesterday's schedule, so it is never served as current
   if (saved && saved.day === newYorkDay(now) && (wantFresh ? age < MIN_GAP_MS : age < FRESH_MS)) return json(saved, 200, { 'cache-control': 'public, max-age=60' });
   // after a failed read, leave iscj.org alone for an hour instead of retrying on every request
-  if (saved && !wantFresh && now - saved.failed < RETRY_MS) return json({ ...saved, stale: true }, 200, { 'cache-control': 'no-store' });
+  if (saved && now - saved.failed < (wantFresh ? MIN_GAP_MS : RETRY_MS)) return json({ ...saved, stale: true }, 200, { 'cache-control': 'no-store' });
   const keep = (copy) => cache.put(key, new Response(JSON.stringify(copy), { headers: { 'cache-control': `max-age=${KEEP_S}` } }));
   try {
     const fresh = { source: SOURCE, fetched: now, day: newYorkDay(now), ...await read(get, now) };
