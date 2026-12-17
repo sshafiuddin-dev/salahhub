@@ -527,6 +527,8 @@ button.sh-fresh:disabled { text-decoration: none; cursor: default; }
 .msj-note.iq-warn:empty { display: none; }
 .msj-acts { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
 .msj-used { color: var(--clear); }
+.msj-filter { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: space-between; padding: .9rem 0; border-top: 1px solid var(--line); }
+.msj-filter select { width: auto; }
 .msj-form { display: grid; gap: .55rem; }
 .msj-form > .d-input { width: 100%; max-width: none; }
 .msj-form .iq-rule { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) minmax(0, 1fr); margin-top: 0; }

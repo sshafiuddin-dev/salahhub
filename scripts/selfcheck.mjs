@@ -324,6 +324,9 @@ assert.deepEqual(nextEvent(rows, 313, 1100), { key: 'fajr', kind: 'adhan', at: 1
   assert.equal(pickMasjid(MASJIDS[0], 'iceb').id, 'iceb');
   assert.equal(pickMasjid(MASJIDS[0], 'ismc').id, 'iscj', 'a pick that is out of reach falls back to the nearest');
   assert.equal(pickMasjid({ lat: 34, lng: -118 }, 'iscj'), null);
+  assert.equal(pickMasjid(MASJIDS[0], 'ismc', 25).id, 'ismc', 'a pick made with a wider filter is kept');
+  assert.equal(pickMasjid(MASJIDS[0], 'iceb', 5).id, 'iceb', 'a narrow filter never drops a pick within 10 miles');
+  assert.equal(pickMasjid(MASJIDS[0], 'ismc', 9999).id, 'iscj', 'a distance that is not a choice is ignored');
 }
 
 // Distance rule for a masjid's iqama times: the nearest masjid on the list within 10 miles (16.1 km)
