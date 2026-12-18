@@ -4,6 +4,7 @@
 import { read, newYorkDay, SOURCE } from '../_lib/parse.js';
 
 const FRESH_MS = 5 * 3600e3, RETRY_MS = 3600e3, MIN_GAP_MS = 60e3, KEEP_S = 86400;
+const DOWN = { error: 'ISCJ iqama times are not available right now.' };
 const json = (body, status, extra = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*', ...extra } });
 
 // cache: a Cache-like (match/put); get: fetch. Both are passed in so the self-check can run this without a network.
@@ -16,19 +17,18 @@ export async function handle(url, cache, get, now = Date.now()) {
   // a copy from before midnight in New York holds yesterday's schedule, so it is never served as current
   if (saved && saved.day === newYorkDay(now) && (wantFresh ? age < MIN_GAP_MS : age < FRESH_MS)) return json(saved, 200, { 'cache-control': 'public, max-age=60' });
   // after a failed read, leave iscj.org alone for an hour instead of retrying on every request
-  if (saved && now - saved.failed < (wantFresh ? MIN_GAP_MS : RETRY_MS)) return json({ ...saved, stale: true }, 200, { 'cache-control': 'no-store' });
+  // a failure with no copy is remembered too (just { failed }), so a down iscj.org is not asked 9 times by every request
+  if (saved && now - saved.failed < (wantFresh ? MIN_GAP_MS : RETRY_MS)) return saved.iqama ? json({ ...saved, stale: true }, 200, { 'cache-control': 'no-store' }) : json(DOWN, 502, { 'cache-control': 'no-store' });
   const keep = (copy) => cache.put(key, new Response(JSON.stringify(copy), { headers: { 'cache-control': `max-age=${KEEP_S}` } }));
   try {
     const fresh = { source: SOURCE, fetched: now, day: newYorkDay(now), ...await read(get, now) };
     await keep(fresh);
     return json(fresh, 200, { 'cache-control': 'public, max-age=60' });
   } catch (e) {
-    if (saved) {
-      await keep({ ...saved, failed: now });
-      return json({ ...saved, stale: true }, 200, { 'cache-control': 'no-store' });
-    }
+    await keep({ ...saved, failed: now });
+    if (saved?.iqama) return json({ ...saved, stale: true }, 200, { 'cache-control': 'no-store' });
     console.error('iqama: no copy and iscj.org failed:', e); // the detail goes to the Worker log, not to visitors
-    return json({ error: 'ISCJ iqama times are not available right now.' }, 502, { 'cache-control': 'no-store' });
+    return json(DOWN, 502, { 'cache-control': 'no-store' });
   }
 }
 
