@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
   update:
@@ -17,11 +18,17 @@ jobs:
       - run: node scripts/selfcheck.mjs
       - run: node scripts/fetch-hisn.mjs
       - run: node scripts/selfcheck.mjs # again: the Today tab's duas must still point at the right entries in the new text
-      - name: Commit if the text changed
+      # Religious text is never published unseen (PRODUCT.md, principle 6): a changed text waits in a pull request for review.
+      - name: Open a pull request if the text changed
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git add hisn-text.json
           git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c hisn-update
           git commit -m "Update Hisn al-Muslim text"
-          git push
+          git push --force origin hisn-update
+          [ "$(gh api "repos/$GITHUB_REPOSITORY/pulls?head=$GITHUB_REPOSITORY_OWNER:hisn-update&state=open" --jq length)" = 0 ] || exit 0 # one is open already: the push updated it
+          gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="Update Hisn al-Muslim text" -f head=hisn-update -f base=main -f body="Monthly copy from hisnmuslim.com. Read the diff before merging."
