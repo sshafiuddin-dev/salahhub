@@ -774,7 +774,16 @@ console.log('random reciters ok');
 
 // CSP reports: both browser formats are read, other report types are skipped
 {
-  const { summarize } = await import('../functions/api/csp-report.js');
+  const { summarize, onRequestPost } = await import('../functions/api/csp-report.js');
+  const post = (body) => onRequestPost({ request: new Request('https://x.test/api/csp-report', { method: 'POST', body }) });
+  const lines = [], log = console.log; console.log = (...a) => lines.push(a.join(' '));
+  const report = { 'csp-report': { 'document-uri': 'https://x/', 'violated-directive': 'script-src' } };
+  assert.equal((await post(JSON.stringify(Array.from({ length: 9 }, () => ({ type: 'csp-violation', body: { documentURL: 'https://x/' } }))))).status, 204);
+  assert.equal(lines.length, 5, 'at most 5 log lines per report');
+  assert.equal((await post(JSON.stringify(report))).status, 204);
+  assert.equal((await post('x'.repeat(20000))).status, 413, 'a body over 16 KB is refused while it is read');
+  assert.equal((await post('not json')).status, 400);
+  console.log = log;
   assert.deepEqual(summarize({ 'csp-report': { 'document-uri': 'https://x/', 'violated-directive': 'script-src', 'blocked-uri': 'inline' } }),
     [{ page: 'https://x/', directive: 'script-src', blocked: 'inline', where: '' }]);
   assert.deepEqual(summarize([{ type: 'deprecation', body: {} }, { type: 'csp-violation', body: { documentURL: 'https://x/iqama/', effectiveDirective: 'media-src', blockedURL: 'https://y/a.mp3', sourceFile: 'https://x/iqama/app.js', lineNumber: 9 } }]),

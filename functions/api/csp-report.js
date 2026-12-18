@@ -16,10 +16,14 @@ export function summarize(data) {
 
 export async function onRequestPost({ request }) {
   if (+(request.headers.get('content-length') || 0) > MAX) return new Response(null, { status: 413 });
-  const text = await request.text();
-  if (text.length > MAX) return new Response(null, { status: 413 });
+  let text = '';
+  const decoder = new TextDecoder();
+  for await (const chunk of request.body ?? []) { // stop reading at the cap, so a body with no Content-Length cannot be read whole
+    text += decoder.decode(chunk, { stream: true });
+    if (text.length > MAX) return new Response(null, { status: 413 });
+  }
   let data = null;
   try { data = JSON.parse(text); } catch (e) { return new Response(null, { status: 400 }); }
-  for (const r of summarize(data).slice(0, 20)) console.log('csp', JSON.stringify(r));
+  for (const r of summarize(data).slice(0, 5)) console.log('csp', JSON.stringify(r)); // a real report holds one or two; shortcut: the request rate is limited in Cloudflare's dashboard, not here
   return new Response(null, { status: 204 });
 }
