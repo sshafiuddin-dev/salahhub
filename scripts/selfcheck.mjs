@@ -72,6 +72,12 @@ assert.equal(safeToReload({ audio: false, alert: false, idleMs: 90e3, minToEvent
   ok = false;
   const [s3] = await handle('https://x.test/api/iqama', { match: async () => undefined, put: async () => {} }, get, 1e6).then(async r => [r.status]);
   assert.equal(s3, 502, 'no copy and no iscj.org is an error');
+  store.clear(); // an edge location that has never held a copy
+  const none = (q, t) => handle('https://x.test/api/iqama' + q, cache, get, t).then(r => r.status);
+  assert.equal(await none('', T0), 502); const asked = calls;
+  assert.equal(await none('', T0 + 5 * 60e3), 502); assert.equal(calls, asked, 'with no copy, a failure is not retried on every request');
+  assert.equal(await none('?fresh=1', T0 + 70e3), 502); assert.ok(calls > asked, 'Sync now tries again after a minute');
+  ok = true; assert.equal(await none('', T0 + H + 71e3), 200, 'it recovers once iscj.org answers');
 }
 for (const q of ['&#8217;', '&rsquo;', '&#039;']) assert.deepEqual(parse(page.replace("Jumu'ah", `Jumu${q}ah`)).jumuah, ['12:00', '13:10'], `apostrophe written as ${q}`);
 assert.deepEqual(parse(`<a>Jumu'ah</a><p>Friday Jumu&rsquo;ah prayer with a weekly khutbah</p>` + page).jumuah, ['12:00', '13:10'], 'menu mentions of Jumuah come first');
