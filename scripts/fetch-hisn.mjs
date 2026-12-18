@@ -34,6 +34,11 @@ export function normalizeChapter(json) {
   return list.map(normalizeItem).filter(i => i.ar || i.en);
 }
 
+// A chapter that could not be read this time keeps its last good copy, so a bad night at the source never removes duas.
+export function keepSkipped(chapters, old, skipped) {
+  for (const id of skipped) if (old?.[id]) chapters[id] = old[id];
+}
+
 export function check(chapters, min = { chapters: 100, duas: 200 }) {
   const items = Object.values(chapters).flatMap(c => c.items);
   const withAr = items.filter(i => i.ar).length;
@@ -112,6 +117,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     await new Promise(r => setTimeout(r, 150));
   }
   if (skipped.length > 5) throw new Error(`Too many chapters could not be read (${skipped.join(', ')}), so nothing was saved.`);
+  keepSkipped(chapters, existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')).chapters : {}, skipped);
   const stats = check(chapters, process.env.HISN_MIN ? JSON.parse(process.env.HISN_MIN) : undefined);
   console.log('Hisn al-Muslim text:', JSON.stringify({ ...stats, skipped }));
   const body = JSON.stringify({ source: INDEX, chapters }, null, 1) + '\n';
