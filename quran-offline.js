@@ -50,23 +50,24 @@ export function initOffline() {
     if (r.status !== 200) throw new Error(`answered ${r.status}`);
     job.total = Number(r.headers.get('Content-Length')) || 0;
     await makeRoom(job.total || GUESS);
-    let body = r;
-    if (r.body && r.body.getReader) { // read it here, so the page can show how far it has come
-      const reader = r.body.getReader(), parts = [];
-      let shown = 0;
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        parts.push(value); job.got += value.length;
-        if (Date.now() - shown > 250) { shown = Date.now(); emit(url, meta.id, 'progress'); }
-      }
-      const blob = new Blob(parts, { type: r.headers.get('Content-Type') || 'audio/mpeg' });
-      if (job.total && blob.size !== job.total) throw new Error('cut short');
-      body = new Response(blob, { headers: { 'Content-Type': blob.type, 'Content-Length': String(blob.size) } });
-    }
     const c = await caches.open(CACHE);
-    await c.put(url, body);
-    const bytes = job.total || (await (await c.match(url)).blob()).size; // with no Content-Length, the size is only known now
+    if (r.body && r.body.tee) { // one branch goes to the cache as it arrives, the other is counted so the page can show how far it has come
+      // shortcut: if the cache writes slower than the download, the written branch queues in memory, so keep one download at a time
+      const [counted, stored] = r.body.tee(), reader = counted.getReader();
+      let shown = 0;
+      const count = async () => {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) return;
+          job.got += value.length;
+          if (Date.now() - shown > 250) { shown = Date.now(); emit(url, meta.id, 'progress'); }
+        }
+      };
+      const put = c.put(url, new Response(stored, { headers: r.headers })).catch(e => { if (job.ctrl) job.ctrl.abort(); throw e; }); // a failed write stops the download
+      await Promise.all([put, count()]);
+      if (job.total && job.got !== job.total) { await c.delete(url); throw new Error('cut short'); }
+    } else await c.put(url, r);
+    const bytes = job.got || job.total || (await (await c.match(url)).blob()).size; // with no Content-Length and no stream, the size is only known now
     saved[url] = { ...meta, bytes, at: Date.now(), kind };
     write();
     if (!asked && navigator.storage && navigator.storage.persist) { asked = true; navigator.storage.persist().catch(() => {}); } // ask the browser not to clear it
