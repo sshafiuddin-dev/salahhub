@@ -7,7 +7,7 @@ import { handle as feedbackHandle } from '../functions/api/feedback.js';
 import { where as whereFrom, handle as whereHandle } from '../functions/api/where.js';
 import { nameFrom, handle as placeHandle, NOMINATIM } from '../functions/api/place.js';
 import { HISN, HISN_CATS } from '../hisn.js';
-import { normalizeItem, normalizeChapter, check, parseLoose, repairJson, parseChapterJson } from './fetch-hisn.mjs';
+import { normalizeItem, normalizeChapter, check, keepSkipped, parseLoose, repairJson, parseChapterJson } from './fetch-hisn.mjs';
 import { fetchWeather, weatherHtml } from '../weather.js';
 import { cleanSilence, silenceWindows, parseAddress, addressOf, MASJIDS, NEAR_MILES, NEAR_KM, nearestMasjid, wallMs, safeToReload, PRAYERS, cardWindow, fridayRows, outlook, dayName, parseHM, iqamaAt, fmt, fmtSpan, nextEvent, km, alertsBetween, alertMoments, cleanStep, weatherKind, dayKind, uvLevel, aqiLevel, compass, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, cleanKhutbahTimes, pastKeys, prevEventAt, progressOf, bellState, hasSky } from '../logic.js';
 
@@ -610,6 +610,10 @@ assert.equal(pickSet(600, day.map(r => ({ ...r, iqama: null })), 399, 'Tue').key
   const ch = (n) => ({ items: Array.from({ length: n }, () => ({ ar: 'x', tr: '', en: 'y' })) });
   assert.throws(() => check({ 1: ch(3) }), /does not look as expected/, 'a bad download is refused');
   assert.equal(check({ 1: ch(3), 2: ch(2) }, { chapters: 2, duas: 5 }).duas, 5);
+  const now = { 1: ch(3) }, was = { 1: ch(9), 2: ch(2), 3: ch(4) };
+  keepSkipped(now, was, ['2']);
+  assert.deepEqual(Object.keys(now), ['1', '2'], 'a chapter that failed to download keeps its last good copy');
+  assert.equal(now[1].items.length, 3, 'a chapter that downloaded is the new one');
 }
 // A raw line break inside a text value (as in one of their chapter files) is read, and kept as a line break
 {
