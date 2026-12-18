@@ -2662,7 +2662,7 @@ async function appUpdate(force = false) {
   try {
     const r = await fetch('https://api.github.com/repos/sshafiuddin-dev/salahhub-android/releases/latest', { cache: 'no-store' });
     if (!r.ok) throw new Error(r.status);
-    const rel = await r.json(), tag = String(rel.tag_name || ''), apk = (rel.assets || []).find(a => /\.apk$/i.test(a.name));
+    const rel = await r.json(), tag = String(rel.tag_name || ''), apk = (rel.assets || []).find(a => a.name === 'IqamaHub.apk'); // the file /android serves; a release may hold other APKs
     if (apk) { try { localStorage.setItem('iqama-apk-latest', JSON.stringify({ tag, url: apk.browser_download_url })); } catch (e) {} appStatus(); }
     if (!apk || !newer(tag, info.version)) { if (force) say(`You have the latest version (${info.version}).`, null, true); return; }
     let seen = ''; try { seen = localStorage.getItem('iqama-apk-told') || ''; } catch (e) {}
