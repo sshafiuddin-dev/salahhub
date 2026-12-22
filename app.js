@@ -1464,6 +1464,7 @@ document.addEventListener('click', (e) => { if (e.target.closest('[data-kahf]'))
 // Jumu'ah, Suhoor and Eid follow the same rules as the page, plus what it needs to go on with the adhan and "before adhan"
 // alerts by itself after that (carry), should the app stay closed. In a browser there is no window.IqamaApp and nothing happens.
 const APP_DAYS = 7;
+const CARRY_DAYS = 30; // as AlarmPlan.CARRY_DAYS in the Android app: how far past APP_DAYS it carries the prayers
 // The widget's two cards for a date: the dua for today (as the page picks it) and the hadith of the day, Ramadan's for
 // that day of Ramadan, else an-Nawawi's in turn. The dua waits for the Hisn al-Muslim text to load (queueAlarms then).
 function cardsFor(y, m, d) {
@@ -1493,6 +1494,12 @@ function pushAlarms() {
   const sound = (a) => a.type === 'adhan' ? (a.key === 'fajr' ? settings.fajrAdhan : settings.adhan) : a.type === 'message' ? null : a.type;
   const text = (a, fast) => a.kind === 'adhan' && a.key === 'maghrib' && fast ? 'Time for Maghrib and Iftar.' : MESSAGES[a.kind](alertName(a.key), a.min, a.key, a);
   const many = (key, mins) => mins.map((at, j) => ({ key, adhan: at, iqama: null, ...(mins.length > 1 ? { n: j + 1, of: mins.length } : {}) }));
+  const ring = (y, m, d, rows, fast) => {
+    for (const a of alertMoments(rows, settings.alerts)) {
+      const at = wallMs(y, m, d, a.sec / 60, zone);
+      if (at > now) events.push({ at, text: text(a, fast), sound: sound(a), kind: a.kind, key: a.key }); // kind and key: the car says an adhan aloud
+    }
+  };
   const days = []; // the home-screen widgets: each day's prayers as the page shows them (Jumu'ah on Fridays), muted or not
   const quiet = []; // when the app quiets the phone for salah, whether alerts are on or not
   for (let i = 0; placeKnown() && i < APP_DAYS; i++) {
@@ -1509,10 +1516,12 @@ function pushAlarms() {
     const list = t.getUTCDay() === 5 ? khutbahsBefore([...shownJumuah()].sort((a, b) => a - b), rows.find(r => r.key === 'asr')?.adhan) : [];
     const eid = settings.ramadan && shawwalDay(y, m, d, settings.hijriShift) === 1 ? eidTimes() : [];
     const all = [...(fast ? [{ key: 'suhoor', adhan: rows[0].adhan - imsakMin(), iqama: null }] : []), ...extraRows(y, m, d, before, v), ...rows, ...many('jumuah', list), ...many('eid', eid)];
-    for (const a of alertMoments(all, settings.alerts)) {
-      const at = wallMs(y, m, d, a.sec / 60, zone);
-      if (at > now) events.push({ at, text: text(a, fast), sound: sound(a), kind: a.kind, key: a.key }); // kind and key: the car says an adhan aloud
-    }
+    ring(y, m, d, all, fast);
+  }
+  // The app cannot work the More times alerts out itself, so they go as far ahead as it carries the prayers
+  for (let i = APP_DAYS; on && i < APP_DAYS + CARRY_DAYS; i++) {
+    const t = new Date(Date.UTC(today.y, today.m - 1, today.d + i)), p = new Date(t - 864e5), y = t.getUTCFullYear(), m = t.getUTCMonth() + 1, d = t.getUTCDate();
+    ring(y, m, d, extraRows(y, m, d, dayTimes(p.getUTCFullYear(), p.getUTCMonth() + 1, p.getUTCDate()), dayTimes(y, m, d)), false);
   }
   // each prayer's adhan and "before adhan" steps, as minutes from its adhan; iqama needs the masjid's times, so it waits for the page
   const steps = on ? alertMoments(PRAYERS.map(key => ({ key, adhan: 0, iqama: null })), settings.alerts).map(a => ({ key: a.key, kind: a.kind, offset: a.sec / 60, text: text(a, false), sound: sound(a) })) : [];
