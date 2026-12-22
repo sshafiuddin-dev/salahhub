@@ -2,6 +2,7 @@
 // so the iPhone calendar always says what the app says.
 import PrayTimes from './lib/PrayTimes.js';
 import { PRAYERS, clock, iqamaAt } from './logic.js';
+import { CalculationMethods } from './lib/CalculationMethods.js';
 
 // c: { lat, lng, zone, method, asr, tune, iqama (the visitor's own rules), defIqama, useMasjid }; masjid: { iqama, sunday }
 export function dayRows(c, y, m, d, masjid) {
@@ -14,6 +15,7 @@ export function dayRows(c, y, m, d, masjid) {
   const sunday = new Date(Date.UTC(y, m - 1, d)).getUTCDay() === 0; // the masjid's Sunday times (at ISCJ, Dhuhr is later) replace its weekday ones
   return {
     sunrise: min('sunrise'),
+    noon: Math.round(t.dhuhr * 60) - (CalculationMethods[c.method]?.methodOffsets.dhuhr || 0), // the sun's noon, without the method's or visitor's minutes
     rows: PRAYERS.map(key => {
       const adhan = min(key), own = c.iqama?.[key] != null;
       const iqama = iqamaAt(own ? c.iqama[key] : c.useMasjid ? (sunday && masjid?.sunday?.[key]) || masjid?.iqama?.[key] : null, adhan);

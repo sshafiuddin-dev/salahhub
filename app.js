@@ -1,6 +1,6 @@
 import { dayRows } from './daytimes.js';
 import { CalculationMethods } from './lib/CalculationMethods.js';
-import { tidy, rowsWeather, parseAddress, addressOf, SETTINGS_SUBS, MASJIDS, NEAR_MILES, nearestMasjid, bellState, pastKeys, cleanKhutbahTimes, cleanMasjids, khutbahsBefore, wallMs, safeToReload, cleanSilence, silenceWindows, PRAYERS, NAMES, DIM_NAMES, isNight, dimLevel, hijri, hijriNow, hijriParts, ramadan, ramadanSeason, ramadanText, fastNext, shawwalDay, eidNext, cleanTune, parseHM, iqamaAt, fmt, nextEvent, fridayRows, km, alertsBetween, alertMoments, cleanStep, cardWindow, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, WEATHER_WORDS, progressOf, prevEventAt, countDay, hasSky } from './logic.js';
+import { tidy, rowsWeather, parseAddress, addressOf, SETTINGS_SUBS, MASJIDS, NEAR_MILES, nearestMasjid, bellState, pastKeys, cleanKhutbahTimes, cleanMasjids, khutbahsBefore, wallMs, safeToReload, cleanSilence, silenceWindows, PRAYERS, NAMES, DIM_NAMES, isNight, dimLevel, hijri, hijriNow, hijriParts, ramadan, ramadanSeason, ramadanText, fastNext, shawwalDay, eidNext, cleanTune, parseHM, iqamaAt, fmt, nextEvent, fridayRows, km, alertsBetween, alertMoments, cleanStep, cardWindow, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, WEATHER_WORDS, progressOf, prevEventAt, countDay, hasSky, cleanExtra, extraTimes } from './logic.js';
 import { skyTop, updateSky, mountSky, redrawSky, skyWhy } from './sky.js';
 import { CLOCKS, renderClock, renderTimes, AR, AR_JUM } from './clocks.js';
 import { animate, swap, fade, rows, lift, turn } from './motion.js';
@@ -143,6 +143,8 @@ settings.awake = settings.awake === true;
 if (!['rest', 'duas'].includes(settings.dxCard)) settings.dxCard = DEFAULTS.dxCard;
 if (!['auto', 'times', 'full'].includes(settings.dxLayout)) settings.dxLayout = DEFAULTS.dxLayout;
 settings.silence = cleanSilence(settings.silence); // Silence the phone for salah: off unless chosen
+
+settings.extra = cleanExtra(settings.extra);
 
 // Alerts for each prayer and for Jumu'ah
 const blankAlert = (key) => key === 'suhoor' ? { on: false, before: { on: true, type: 'beep', min: 15 } }
@@ -402,7 +404,7 @@ function showHijri() {
   if (tab === 'ramadan') { if (today.season) showRamadan(ramadanCtx()); else go('today'); }
 }
 
-let today = null, day = null, tomorrow = null, lastSec = null, weather = null;
+let today = null, day = null, tomorrow = null, yesterday = null, dayAfter = null, lastSec = null, weather = null;
 let sayLeft = 0; // seconds to the next event, for sayNext
 // Read aloud: the app's own voice (IqamaApp.speak; Android's WebView has none), else the browser's
 const canSay = () => typeof window.IqamaApp?.speak === 'function' || 'speechSynthesis' in window;
@@ -457,6 +459,8 @@ function loadDay(c) {
   const n = new Date(Date.UTC(c.y, c.m - 1, c.d + 1));
   tomorrow = dayTimes(n.getUTCFullYear(), n.getUTCMonth() + 1, n.getUTCDate());
   Object.assign(tomorrow, { y: n.getUTCFullYear(), m: n.getUTCMonth() + 1, d: n.getUTCDate(), weekday: WEEKDAYS[n.getUTCDay()] });
+  const around = (i) => { const t = new Date(Date.UTC(c.y, c.m - 1, c.d + i)); return dayTimes(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()); };
+  yesterday = around(-1); dayAfter = around(2); // the nights on either side, for More times
   ahead = isAhead(c.sec / 60);
   today.long = new Intl.DateTimeFormat('en-US', { timeZone: place().zone, weekday: 'long', month: 'long', day: 'numeric' }).format(new Date());
   setHijri(c.sec / 60);
@@ -472,6 +476,13 @@ const shownJumuah = () => { const own = ownKhutbahs(); return own.length ? own :
 const jumuah = () => shownJumuah().map(fmt).join(', ');
 // Rows the clocks show: on a Friday with khutbah times, Dhuhr is shown as Jumu'ah
 const shownRows = () => fridayRows(day.rows, today.weekday, shownJumuah());
+
+// The More times band for the day the sheet shows. Before Fajr the night shown is the one now running (last night's Maghrib).
+function extraFor(nowMin) {
+  const v = ahead ? tomorrow : day, early = !ahead && nowMin < day.rows[0].adhan;
+  const [from, to] = ahead ? [tomorrow, dayAfter] : early ? [yesterday, day] : [day, tomorrow];
+  return extraTimes(settings.extra, { sunrise: v.sunrise, noon: v.noon, sunset: v.rows[3].adhan, maghrib: from.rows[3].adhan, nextFajr: to.rows[0].adhan, nightShift: early ? -1440 : 0, now: ahead ? nowMin - 1440 : nowMin });
+}
 
 function renderDay() {
   const sheet = ahead ? tomorrow : today, v = ahead ? tomorrow : day;
@@ -596,7 +607,7 @@ function tick() {
   const peekDay = !ahead && peekUntil > Date.now() ? { rows: fridayRows(tomorrow.rows, tomorrow.weekday, shownJumuah()) } : null;
   const fast = eid ? null : fastTimes(ahead ? aheadDay.rows : rows, ahead), shown = timesUntil > Date.now();
   const tmrw = !!(ahead || peekDay), wxRows = weather ? rowsWeather(tmrw ? tomorrow.rows : rows, weather.dayHours, weather.hours, tmrw, tmrw ? tomorrow.sunrise : day.sunrise) : null;
-  const html = renderClock(settings.clock, { list: root.dataset.palette === 'rounded' && matchMedia(PHONE_Q).matches, wxRows, showTimes: shown, peek: peekDay, noSec: !settings.seconds, bells: bellsNow(), big, sec: c.sec, left, ahead: aheadDay, month: monthName(), now: nowMin, rows, sunrise: day.sunrise, next: ev, jumuah: shownJumuah(), date: today.full, tomorrowFajr: tomorrow.rows[0], wxAt: at, wxNow: wxNow(), wxLink: true, warn: warnLine(), fresh: freshNote(), rm: rmLine, say: canSay(), freshLink: true, fast, eid }); // after Isha the sheet shows tomorrow, and so does the band
+  const html = renderClock(settings.clock, { list: root.dataset.palette === 'rounded' && matchMedia(PHONE_Q).matches, wxRows, showTimes: shown, peek: peekDay, noSec: !settings.seconds, bells: bellsNow(), big, sec: c.sec, left, ahead: aheadDay, month: monthName(), now: nowMin, rows, sunrise: day.sunrise, next: ev, jumuah: shownJumuah(), date: today.full, tomorrowFajr: tomorrow.rows[0], wxAt: at, wxNow: wxNow(), wxLink: true, warn: warnLine(), fresh: freshNote(), rm: rmLine, say: canSay(), freshLink: true, fast, eid, extra: extraFor(nowMin) }); // after Isha the sheet shows tomorrow, and so does the band
   redraw($('clock'), html);
   paintMark(progressOf(nowMin, prevEventAt(rows, ev, day.sunrise), ev.at), ev, left, rows);
   if (Math.floor(nowMin) !== Math.floor(nowMinute)) syncThemeColor(); // the sky's colour moves through the day
@@ -605,7 +616,7 @@ function tick() {
   if (tab === 'ramadan') tickRamadan(nowMin, (at) => (wallMs(today.y, today.m, today.d, at, place().zone) - nowMs) / 1e3, !settings.seconds);
   if (currentDim() !== shownDim || (root.dataset.black === '1') !== blackNow()) applyLook();
   if (displayOpen) {
-    if (timesLayout()) redraw($('dx-small'), renderTimes({ noSec: !settings.seconds, big, sec: c.sec, left, ahead: aheadDay, month: monthName(), now: nowMin, rows, sunrise: day.sunrise, next: ev, jumuah: shownJumuah(), date: today.full, tomorrowFajr: tomorrow.rows[0], wxNow: wxNow(), wxAt: at, warn: warnLine(), fresh: freshNote(), card: dxCardFor(nowMin), fast, eid, showTimes: shown }));
+    if (timesLayout()) redraw($('dx-small'), renderTimes({ noSec: !settings.seconds, big, sec: c.sec, left, ahead: aheadDay, month: monthName(), now: nowMin, rows, sunrise: day.sunrise, next: ev, jumuah: shownJumuah(), date: today.full, tomorrowFajr: tomorrow.rows[0], wxNow: wxNow(), wxAt: at, warn: warnLine(), fresh: freshNote(), card: dxCardFor(nowMin), fast, eid, showTimes: shown, extra: extraFor(nowMin) }));
     else {
       redraw($('dx-clock'), html.replace('data-masjids', 'disabled data-masjids'));
       if (c.sec % 10 === 0) fitDisplay(); // re-fit after late font loads or a change in what the clock shows
@@ -667,7 +678,7 @@ function go(t, s) {
 // The Help button opens the guide's chapter for the screen in view (guide/, built by scripts/guide/build.mjs)
 const HELP_TAB = { today: 'today', ramadan: 'ramadan', weather: 'weather', qibla: 'qibla', adhkar: 'adhkar', quran: 'quran', month: 'adhkar' };
 const PHONE_Q = '(max-width: 48rem)';
-const SUB_NAMES = { location: 'Location', iqama: 'Iqama times', alerts: 'Adhan and alerts', ramadan: 'Ramadan', look: 'Theme and clock', night: 'Brightness and night', weather: 'Weather background', screen: 'Full screen', backup: 'Back up and restore', about: 'About', ready: 'App permissions', silence: 'Silence for salah', countdown: 'Status bar countdown', car: 'Android Auto' };
+const SUB_NAMES = { location: 'Location', iqama: 'Iqama times', alerts: 'Adhan and alerts', times: 'More times', ramadan: 'Ramadan', look: 'Theme and clock', night: 'Brightness and night', weather: 'Weather background', screen: 'Full screen', backup: 'Back up and restore', about: 'About', ready: 'App permissions', silence: 'Silence for salah', countdown: 'Status bar countdown', car: 'Android Auto' };
 // The sections only the Android app has, and whether this one has them
 const hasAlarms = () => typeof window.IqamaApp?.setAlarms === 'function';
 const APP_SUBS = { ready: () => typeof window.IqamaApp?.ready === 'function', silence: () => typeof window.IqamaApp?.silenceAccess === 'function', countdown: hasAlarms, car: hasAlarms };
@@ -677,6 +688,17 @@ let wxTry = '';
 const previewing = () => document.documentElement.dataset.tab === 'settings' && document.documentElement.dataset.sethub !== 'on' && !$('sub-weather').hidden;
 // Every prayer that alerts only shows a message: nothing is heard on this device
 const quiet = () => { const on = PRAYERS.map(k => settings.alerts[k]).filter(a => a.on); return on.length > 0 && on.every(a => ['adhan', 'before', 'iqama'].every(p => !a[p].on || a[p].type === 'message')); };
+// Settings › More times: a switch for each, and its minutes where it has them
+const EXTRAS = ['tahajjud', 'midnight', 'ishraq', 'zawal', 'noPrayer'];
+for (const el of document.querySelectorAll('[data-extra]')) {
+  const k = el.dataset.extra;
+  if (el.type === 'checkbox') el.checked = settings.extra[k]; else el.value = settings.extra[k];
+  el.addEventListener('change', () => {
+    settings.extra = cleanExtra({ ...settings.extra, [k]: el.type === 'checkbox' ? el.checked : Number(el.value) });
+    if (el.type !== 'checkbox') el.value = settings.extra[k];
+    save(); tick();
+  });
+}
 // The list of sections (phones): each row with what is set there now
 function fillHub() {
   const on = PRAYERS.filter(k => settings.alerts[k].on).length;
@@ -684,6 +706,7 @@ function fillHub() {
     location: (placeKnown() ? `${place().name} · ${settings.method} · ${settings.asr} Asr` : 'Not set yet') + (settings.hijriShift ? ` · Hijri ${settings.hijriShift > 0 ? '+' : '−'}${Math.abs(settings.hijriShift)} day` : ''),
     iqama: usedMasjid()?.name || (masjidTimes() && !masjid.failed ? 'From your masjid' : 'Your own times'),
     alerts: settings.muted ? 'Off' : quiet() ? 'On · message only, no sound' : on === PRAYERS.length ? 'On for all five prayers' : on ? `On for ${on} of 5 prayers` : 'Off for every prayer',
+    times: (n => n ? `${n} on Home` : 'Off')(EXTRAS.filter(k => settings.extra[k]).length),
     ramadan: settings.ramadan ? 'On Home' : 'Off',
     look: `${LOOKS[settings.look] || ''} · ${CLOCKS[settings.clock] || ''}`,
     night: `${DIM_NAMES[settings.level]} · ${settings.autoDim === 'off' ? 'same at night' : `${DIM_NAMES[settings.nightLevel]} after ${settings.nightStart === 'maghrib' ? 'Maghrib' : 'Isha'}`}`,
@@ -698,7 +721,7 @@ function fillHub() {
   };
   for (const [k, v] of Object.entries(vals)) $(`hub-${k}`).textContent = v;
 }
-const HELP_SUB = { location: 'location', iqama: 'iqama', alerts: 'alerts', ramadan: 'ramadan', look: 'display', night: 'display', weather: 'display', screen: 'display', backup: '', about: '', ready: 'alerts', silence: 'alerts', countdown: 'alerts', car: 'alerts' };
+const HELP_SUB = { location: 'location', iqama: 'iqama', alerts: 'alerts', times: 'today', ramadan: 'ramadan', look: 'display', night: 'display', weather: 'display', screen: 'display', backup: '', about: '', ready: 'alerts', silence: 'alerts', countdown: 'alerts', car: 'alerts' };
 // The tab bars (the bottom bar on phones, the bottom line on tablets and TVs) hold Home, Adhkar, Quran, Weather, Qibla (Qibla, Weather on a phone), Settings,
 // Month, Feedback and Help in that order: as many as fit, and the rest under More, which only shows when something is in it.
 // Measured, so it follows the screen, a turn, the font and the width of the buttons beside the line (tablets and TVs)
