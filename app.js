@@ -1,6 +1,6 @@
 import { dayRows } from './daytimes.js';
 import { CalculationMethods } from './lib/CalculationMethods.js';
-import { tidy, rowsWeather, parseAddress, addressOf, SETTINGS_SUBS, MASJIDS, NEAR_MILES, nearestMasjid, bellState, pastKeys, cleanKhutbahTimes, cleanMasjids, khutbahsBefore, wallMs, safeToReload, cleanSilence, silenceWindows, PRAYERS, NAMES, DIM_NAMES, isNight, dimLevel, hijri, hijriNow, hijriParts, ramadan, ramadanSeason, ramadanText, fastNext, shawwalDay, eidNext, cleanTune, parseHM, iqamaAt, fmt, nextEvent, fridayRows, km, alertsBetween, alertMoments, cleanStep, cardWindow, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, WEATHER_WORDS, progressOf, prevEventAt, countDay, hasSky, cleanExtra, extraTimes } from './logic.js';
+import { tidy, rowsWeather, parseAddress, addressOf, SETTINGS_SUBS, MASJIDS, NEAR_MILES, nearestMasjid, bellState, pastKeys, cleanKhutbahTimes, cleanMasjids, khutbahsBefore, wallMs, safeToReload, cleanSilence, silenceWindows, PRAYERS, NAMES, DIM_NAMES, isNight, dimLevel, hijri, hijriNow, hijriParts, ramadan, ramadanSeason, ramadanText, fastNext, shawwalDay, eidNext, cleanTune, parseHM, iqamaAt, fmt, nextEvent, fridayRows, km, alertsBetween, alertMoments, cleanStep, cardWindow, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, WEATHER_WORDS, progressOf, prevEventAt, countDay, hasSky, cleanExtra, extraTimes, extraAlertRows, EXTRA_ALERTS } from './logic.js';
 import { skyTop, updateSky, mountSky, redrawSky, skyWhy } from './sky.js';
 import { CLOCKS, renderClock, renderTimes, AR, AR_JUM } from './clocks.js';
 import { animate, swap, fade, rows, lift, turn } from './motion.js';
@@ -147,7 +147,8 @@ settings.silence = cleanSilence(settings.silence); // Silence the phone for sala
 settings.extra = cleanExtra(settings.extra);
 
 // Alerts for each prayer and for Jumu'ah
-const blankAlert = (key) => key === 'suhoor' ? { on: false, before: { on: true, type: 'beep', min: 15 } }
+const blankAlert = (key) => EXTRA_ALERTS.includes(key) ? { on: false, adhan: { on: true, type: 'beep' } }
+  : key === 'suhoor' ? { on: false, before: { on: true, type: 'beep', min: 15 } }
   : key === 'jumuah' || key === 'eid'
   ? { on: false, before: { on: true, type: 'message', min: key === 'eid' ? 30 : 15 }, times: [] }
   : { on: true, adhan: { on: true, type: 'message' }, before: { on: false, type: 'beep', min: 10 }, iqama: { on: false, type: 'beep', min: 5 } };
@@ -155,12 +156,13 @@ function cleanAlert(key, a) {
   const d = blankAlert(key);
   if (!a || typeof a !== 'object') return d;
   const step = (part, withMin = true) => cleanStep(a[part], d[part], SOUND_KEYS, withMin);
+  if (EXTRA_ALERTS.includes(key)) return { on: a.on === true, adhan: step('adhan', false) };
   if (key === 'suhoor') return { on: a.on === true, before: step('before') };
   if (key === 'jumuah' || key === 'eid') return { on: a.on === true, before: step('before'), times: cleanKhutbahTimes(Array.isArray(a.times) ? a.times : [a.time]) }; // a.time: the single time saved before there could be several
   return { on: a.on !== false, adhan: step('adhan', false), before: step('before'), iqama: step('iqama') };
 }
 const savedAlerts = settings.alerts && typeof settings.alerts === 'object' ? settings.alerts : {};
-settings.alerts = Object.fromEntries(ALERT_KEYS.map(k => [k, cleanAlert(k, savedAlerts[k])]));
+settings.alerts = Object.fromEntries([...ALERT_KEYS, ...EXTRA_ALERTS].map(k => [k, cleanAlert(k, savedAlerts[k])]));
 let appPush = 0, appTook = false; // the hand-over to the Android app, after the settings stop changing; appTook: it has worked
 const queueAlarms = () => { clearTimeout(appPush); appPush = setTimeout(pushAlarms, 500); };
 const save = () => { try { localStorage.setItem('iqama-settings', JSON.stringify(settings)); } catch (e) {} queueAlarms(); };
@@ -517,11 +519,13 @@ function renderDay() {
 }
 
 // Fridays: one row per khutbah for the Jumu'ah alert (the visitor's own times, else the nearby masjid's), numbered when there are several
+// Tahajjud only rings while its time is turned on in More times
+const extraRows = (before, v) => extraAlertRows(before.rows[3].adhan, v.rows[0].adhan, v.sunrise).filter(r => r.key !== 'tahajjud' || settings.extra.tahajjud);
 const alertRows = () => {
   const list = today.weekday === 'Fri' ? khutbahsBefore([...shownJumuah()].sort((a, b) => a - b), day.rows.find(r => r.key === 'asr')?.adhan) : [];
   const suhoor = today.fast ? [{ key: 'suhoor', adhan: day.rows[0].adhan - imsakMin(), iqama: null }] : []; // Ramadan: the alert before Suhoor ends
   const eid = today.shawwal === 1 ? eidTimes() : []; // Eid morning: the alert before each Eid salah
-  return [...suhoor, ...day.rows, ...list.map((m, i) => ({ key: 'jumuah', adhan: m, iqama: null, ...(list.length > 1 ? { n: i + 1, of: list.length } : {}) })),
+  return [...suhoor, ...extraRows(yesterday, day), ...day.rows, ...list.map((m, i) => ({ key: 'jumuah', adhan: m, iqama: null, ...(list.length > 1 ? { n: i + 1, of: list.length } : {}) })),
     ...eid.map((m, i) => ({ key: 'eid', adhan: m, iqama: null, ...(eid.length > 1 ? { n: i + 1, of: eid.length } : {}) }))];
 };
 
@@ -696,7 +700,7 @@ for (const el of document.querySelectorAll('[data-extra]')) {
   el.addEventListener('change', () => {
     settings.extra = cleanExtra({ ...settings.extra, [k]: el.type === 'checkbox' ? el.checked : Number(el.value) });
     if (el.type !== 'checkbox') el.value = settings.extra[k];
-    save(); tick();
+    save(); paintExtraAlerts(); tick();
   });
 }
 // The list of sections (phones): each row with what is set there now
@@ -1347,6 +1351,28 @@ renderReady();
 if (!tourPending) askPerms(); // an existing install; a new one is asked after the tour
 ['sil-before', 'sil-after', 'sil-jumuah'].forEach(id => stepper($(id)));
 syncSilence();
+// Settings › More times: the Tahajjud and sunrise alerts, one sound each, once at the start
+function paintExtraAlerts() {
+  const t = settings.alerts.tahajjud, s = settings.alerts.sunrise;
+  $('xa-tahajjud-on').disabled = !settings.extra.tahajjud;
+  $('xa-tahajjud-type').disabled = !settings.extra.tahajjud || !t.on;
+  $('xa-sunrise-type').disabled = !s.on;
+  $('xa-tahajjud-sum').textContent = `Last third of the night${settings.extra.tahajjud && t.on ? ` · ${soundName(t.adhan.type)} at the start` : ''}`;
+  $('xa-sunrise-sum').textContent = s.on ? `${soundName(s.adhan.type)} at sunrise` : 'Off';
+}
+for (const k of EXTRA_ALERTS) {
+  const on = $(`xa-${k}-on`), type = $(`xa-${k}-type`), a = settings.alerts[k];
+  // no adhan recording at sunrise: it is not a prayer time
+  type.innerHTML = k === 'sunrise' ? Object.entries(SOUNDS).filter(([v]) => v !== 'adhan').map(([v, n]) => `<option value="${v}">${n}</option>`).join('') : soundOptions(a.adhan.type);
+  on.checked = a.on; type.value = a.adhan.type;
+  const change = () => {
+    settings.alerts[k] = cleanAlert(k, { on: on.checked, adhan: { on: true, type: type.value } });
+    save(); paintExtraAlerts();
+    try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (err) {}
+  };
+  on.addEventListener('change', change); type.addEventListener('change', change);
+}
+paintExtraAlerts();
 function buildAlerts() { $('alert-cards').innerHTML = ALERT_KEYS.map(alertCard).join(''); $('alert-cards').querySelectorAll('input[type="number"]').forEach(stepper); ALERT_KEYS.forEach(syncCard); jumuahNote(); }
 function jumuahNote() {
   const el = $('al-jumuah-note');
@@ -1401,19 +1427,19 @@ $('alert-cards').addEventListener('click', (e) => {
   say(`All five prayers now use the ${NAMES[k]} alerts.`);
 });
 
-const alertName = (k) => (k === 'jumuah' ? 'Jumu’ah' : k === 'suhoor' ? 'Suhoor' : k === 'eid' ? 'Eid salah' : NAMES[k]);
+const alertName = (k) => (k === 'tahajjud' ? 'Tahajjud' : k === 'jumuah' ? 'Jumu’ah' : k === 'suhoor' ? 'Suhoor' : k === 'eid' ? 'Eid salah' : NAMES[k]);
 function notify(text) {
   if (!('Notification' in window) || Notification.permission !== 'granted' || !navigator.serviceWorker) return;
   navigator.serviceWorker.ready.then(r => r.showNotification('IqamaHub', { body: text, icon: 'icon-192.png', tag: 'iqama' })).catch(() => {});
 }
 const MESSAGES = {
-  adhan: (n) => `Time for ${n}.`,
+  adhan: (n, m, k) => k === 'sunrise' ? 'Sunrise: the time for Fajr has ended.' : `Time for ${n}.`,
   before: (n, m, k, o) => k === 'suhoor' ? `Suhoor ends in ${m} minutes.` : k === 'eid' ? `Eid salah${o?.of > 1 ? ` ${o.n} of ${o.of}` : ''} in ${m} minutes.` : `${n} ${k === 'jumuah' ? `khutbah${o?.of > 1 ? ` ${o.n} of ${o.of}` : ''}` : 'adhan'} in ${m} minutes.`,
   iqama: (n, m) => `${n} iqama in ${m} minutes.`,
 };
 function fire({ kind, key, type, min, n, of }) {
   wake(); // Black at night: the alert shows its message for 30 s
-  const name = alertName(key), label = kind === 'adhan' ? `${name} adhan` : `${name} alert`;
+  const name = alertName(key), label = kind === 'adhan' && PRAYERS.includes(key) ? `${name} adhan` : `${name} alert`;
   const note = (result) => logAlert({ last: { what: label, when: stamp(), result } });
   if (settings.muted) return note('skipped, alerts are off');
   const text = kind === 'adhan' && key === 'maghrib' && today.fast ? 'Time for Maghrib and Iftar.' : MESSAGES[kind](name, min, key, { n, of });
@@ -1464,7 +1490,8 @@ function pushAlarms() {
   const quiet = []; // when the app quiets the phone for salah, whether alerts are on or not
   for (let i = 0; placeKnown() && i < APP_DAYS; i++) {
     const t = new Date(Date.UTC(today.y, today.m - 1, today.d + i)), y = t.getUTCFullYear(), m = t.getUTCMonth() + 1, d = t.getUTCDate();
-    const rows = dayTimes(y, m, d).rows; // the same rows as alertRows(), for that date
+    const v = dayTimes(y, m, d), rows = v.rows; // the same rows as alertRows(), for that date
+    const p = new Date(t - 864e5), before = dayTimes(p.getUTCFullYear(), p.getUTCMonth() + 1, p.getUTCDate());
     const ms = (min) => (min == null ? null : wallMs(y, m, d, min, zone));
     days.push({ label: t.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }),
       rows: fridayRows(rows, t.getUTCDay() === 5 ? 'Fri' : '', shownJumuah()).map(r => ({ name: r.jumuah ? 'Jumu’ah' : NAMES[r.key],
@@ -1474,7 +1501,7 @@ function pushAlarms() {
     const fast = settings.ramadan && !!ramadan(y, m, d, settings.hijriShift)?.day;
     const list = t.getUTCDay() === 5 ? khutbahsBefore([...shownJumuah()].sort((a, b) => a - b), rows.find(r => r.key === 'asr')?.adhan) : [];
     const eid = settings.ramadan && shawwalDay(y, m, d, settings.hijriShift) === 1 ? eidTimes() : [];
-    const all = [...(fast ? [{ key: 'suhoor', adhan: rows[0].adhan - imsakMin(), iqama: null }] : []), ...rows, ...many('jumuah', list), ...many('eid', eid)];
+    const all = [...(fast ? [{ key: 'suhoor', adhan: rows[0].adhan - imsakMin(), iqama: null }] : []), ...extraRows(before, v), ...rows, ...many('jumuah', list), ...many('eid', eid)];
     for (const a of alertMoments(all, settings.alerts)) {
       const at = wallMs(y, m, d, a.sec / 60, zone);
       if (at > now) events.push({ at, text: text(a, fast), sound: sound(a), kind: a.kind, key: a.key }); // kind and key: the car says an adhan aloud
