@@ -78,8 +78,9 @@ export function calendar(c, masjid, now = Date.now()) {
     }
     const rows = fridayRows(v.rows, t.getUTCDay() === 5 ? 'Fri' : '', khutbahs);
     const fast = c.ramadan && !!ramadan(y, m, d, c.hijriShift)?.day;
-    if (fast) { const end = rows[0].adhan - c.imsak; event(`${day}-suhoor`, `Suhoor ends · ${AR.suhoor}`, ms(end - 30), ms(end), `Suhoor ends at ${fmt(end)}`); }
+    if (fast && Number.isFinite(rows[0].adhan)) { const end = rows[0].adhan - c.imsak; event(`${day}-suhoor`, `Suhoor ends · ${AR.suhoor}`, ms(end - 30), ms(end), `Suhoor ends at ${fmt(end)}`); }
     for (const r of rows) {
+      if (!Number.isFinite(r.adhan)) continue; // far north: no such time that day, so no event
       const key = r.jumuah ? 'jumuah' : r.key;
       const name = r.jumuah ? 'Jumu’ah' : r.key === 'maghrib' && fast ? 'Maghrib and Iftar' : NAMES[r.key];
       const end = r.iqama != null && r.iqama > r.adhan ? r.iqama : r.adhan + 10;
