@@ -1077,6 +1077,9 @@ assert.equal(addressOf('month', 'iqama'), 'month');
   for (const id of ['tahajjud', 'sunrise', 'kahf', 'fastmt']) assert.ok(of(id).length && of(id).every(e => e.includes('BEGIN:VALARM')), `${id} rings`);
   for (const id of ['midnight', 'ishraq', 'nop-zawal']) assert.ok(of(id).every(e => !e.includes('BEGIN:VALARM')), `${id} is silent`);
   assert.ok(!ics.includes('-x-'), 'nothing extra when off');
+  // far north in midsummer some prayers have no time: the feed leaves those out instead of failing
+  const north = calendar(readConfig(enc({ lat: 69.6, lng: 19, zone: 'Europe/Oslo', rm: true, x: { tahajjud: true, midnight: true, ishraq: true, zawal: true, noPrayer: true }, on: ['tahajjud', 'sunrise', 'fastmt', 'fastwhite', 'kahf'] })), null, Date.UTC(2027, 5, 20));
+  assert.match(north, /BEGIN:VEVENT/); assert.ok(!north.includes('NaN'));
 }
 
 // Each prayer's weather for the timetable: the hour of its adhan, today's hours for today, the next day's for tomorrow
