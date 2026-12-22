@@ -1,6 +1,6 @@
 import { dayRows } from './daytimes.js';
 import { CalculationMethods } from './lib/CalculationMethods.js';
-import { tidy, rowsWeather, parseAddress, addressOf, SETTINGS_SUBS, MASJIDS, NEAR_MILES, nearestMasjid, bellState, pastKeys, cleanKhutbahTimes, cleanMasjids, khutbahsBefore, wallMs, safeToReload, cleanSilence, silenceWindows, PRAYERS, NAMES, DIM_NAMES, isNight, dimLevel, hijri, hijriNow, hijriParts, ramadan, ramadanSeason, ramadanText, fastNext, shawwalDay, eidNext, cleanTune, parseHM, iqamaAt, fmt, nextEvent, fridayRows, km, alertsBetween, alertMoments, cleanStep, cardWindow, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, WEATHER_WORDS, progressOf, prevEventAt, countDay, hasSky, cleanExtra, extraTimes, extraAlertRows, reminderRows, EXTRA_ALERTS } from './logic.js';
+import { tidy, rowsWeather, parseAddress, addressOf, SETTINGS_SUBS, MASJIDS, NEAR_MILES, nearestMasjid, bellState, pastKeys, cleanKhutbahTimes, cleanMasjids, khutbahsBefore, wallMs, safeToReload, cleanSilence, silenceWindows, PRAYERS, NAMES, DIM_NAMES, isNight, dimLevel, hijri, hijriNow, hijriParts, ramadan, ramadanSeason, ramadanText, fastNext, shawwalDay, eidNext, cleanTune, parseHM, iqamaAt, fmt, nextEvent, fridayRows, km, alertsBetween, alertMoments, cleanStep, cardWindow, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, WEATHER_WORDS, progressOf, prevEventAt, countDay, hasSky, cleanExtra, extraTimes, extraAlertRows, reminderRows, EXTRA_ALERTS, cleanWake, wakeMinute } from './logic.js';
 import { skyTop, updateSky, mountSky, redrawSky, skyWhy } from './sky.js';
 import { CLOCKS, renderClock, renderTimes, AR, AR_JUM } from './clocks.js';
 import { animate, swap, fade, rows, lift, turn } from './motion.js';
@@ -145,6 +145,7 @@ if (!['auto', 'times', 'full'].includes(settings.dxLayout)) settings.dxLayout = 
 settings.silence = cleanSilence(settings.silence); // Silence the phone for salah: off unless chosen
 
 settings.extra = cleanExtra(settings.extra);
+settings.wake = cleanWake(settings.wake);
 
 // Alerts for each prayer and for Jumu'ah
 const blankAlert = (key) => EXTRA_ALERTS.includes(key) ? { on: false, adhan: { on: true, type: 'beep' } }
@@ -1286,6 +1287,7 @@ function readyRows(r = readyState()) {
     ...(r.nearby === undefined ? [] : [
       { k: 'nearby', name: 'Nearby devices', ok: r.nearby, use: 'Notices a speaker or car stereo connecting, to ask “Carry on?”.', count: true },
       { k: 'popup', name: 'Popup over other apps', ok: r.popup, use: 'Shows “Carry on?” as a popup. Without it, it’s a notification.', off: r.sdk >= 35 ? 'If Android refuses: App info, ⋮, Allow restricted settings, then try again.' : '', count: true }]),
+    ...(r.fullscreen === undefined || !settings.wake.on ? [] : [{ k: 'fullscreen', name: 'Full-screen alarm', ok: r.fullscreen, use: 'Shows the wake-up alarm over the lock screen.', count: true }]),
     { k: 'battery', name: 'Battery', ok: r.battery, use: 'Keeps alarms running with the app closed.', count: true },
   ];
   return rows.map(x => ({ ...x, button: !x.ok ? (modern ? 'Allow' : 'Fix') : modern && !x.fixed ? 'Manage' : '' }));
@@ -1354,6 +1356,69 @@ renderReady();
 if (!tourPending) askPerms(); // an existing install; a new one is asked after the tour
 ['sil-before', 'sil-after', 'sil-jumuah'].forEach(id => stepper($(id)));
 syncSilence();
+// The Tahajjud wake-up alarm: only an Android app that says it can ring one shows the controls
+const canWake = (() => { try { return JSON.parse(window.IqamaApp?.appInfo?.() || 'null')?.wake === true; } catch (e) { return false; } })();
+// The alarm for the night that ends at that date's Fajr, with what its screen says; null where there is no Fajr
+function wakeEvent(t) {
+  const y = t.getUTCFullYear(), m = t.getUTCMonth() + 1, d = t.getUTCDate(), p = new Date(t - 864e5);
+  const fajr = dayTimes(y, m, d).rows[0].adhan, maghrib = dayTimes(p.getUTCFullYear(), p.getUTCMonth() + 1, p.getUTCDate()).rows[3].adhan;
+  if (!Number.isFinite(fajr) || !Number.isFinite(maghrib)) return null;
+  const min = wakeMinute(maghrib, fajr, settings.wake.min), { zone } = place(), h = hijri(y, m, d, settings.hijriShift);
+  const date = t.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+  return { at: wallMs(y, m, d, min, zone), kind: 'wake', key: 'tahajjud', text: 'Time for Tahajjud.', title: 'Tahajjud', sound: settings.wake.sound,
+    date: h ? `${date} · ${h}` : date, sub: `Fajr at ${fmt(fajr)}`, fajr: wallMs(y, m, d, fajr, zone), snooze: settings.wake.snooze, ring: fmt(min) };
+}
+const dayFrom = (i) => new Date(Date.UTC(today.y, today.m - 1, today.d + i));
+// The current theme's colours as #AARRGGBB, at the brightness it will have at night: the app draws the alarm screen with them
+function wakeLook() {
+  const dim = Math.min(settings.autoDim === 'off' ? settings.level : settings.nightLevel, 3), was = { dim: root.dataset.dim, theme: root.dataset.theme };
+  root.dataset.dim = String(dim);
+  root.dataset.theme = dim === 3 || (dim === 2 && ['contrast', 'liquid'].includes(settings.look)) ? 'dark' : 'light';
+  const probe = root.appendChild(document.createElement('i')), pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  const css = (name) => getComputedStyle(root).getPropertyValue(name).trim();
+  const hex = (value) => {
+    probe.style.color = 'transparent';
+    probe.style.color = value;
+    pen.clearRect(0, 0, 1, 1);
+    pen.fillStyle = getComputedStyle(probe).color;
+    pen.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = pen.getImageData(0, 0, 1, 1).data;
+    return `#${[a, r, g, b].map(n => n.toString(16).padStart(2, '0')).join('')}`;
+  };
+  const v = (name) => hex(`var(${name})`), round = ['rounded', 'liquid'].includes(settings.look), glass = settings.look === 'liquid' && dim < 3, none = '#00000000';
+  const card = [v(glass ? '--lg-card' : '--surface'), v(glass ? '--lg-cardrim' : '--line'), v('--ink')];
+  const look = round
+    ? { bg: [v(dim < 3 ? '--sky-base' : '--paper'), glass ? hex(css('--lg-bg').split(',').pop()) : v('--paper')], card, hero: [v('--hero'), v('--hero'), v('--hero-ink')], snooze: card, button: card, radius: 24 }
+    : { bg: [v('--paper'), v('--paper')], card: [none, none, v('--ink')], hero: [none, none, v('--ink')], snooze: [v('--ink'), v('--ink'), v('--paper')], button: [none, v('--line'), v('--ink')], radius: 48 };
+  probe.remove();
+  root.dataset.dim = was.dim; root.dataset.theme = was.theme;
+  return { font: settings.look === 'hand' ? 'hand' : 'serif', ...look };
+}
+function paintWake() {
+  $('xa-wake').hidden = !canWake;
+  if (!canWake) return;
+  const w = settings.wake, usable = settings.extra.tahajjud, live = usable && w.on;
+  $('wk-on').checked = w.on; $('wk-on').disabled = !usable;
+  $('wk-min').value = w.min; $('wk-sound').value = w.sound; $('wk-snooze').value = w.snooze;
+  for (const id of ['wk-min', 'wk-sound', 'wk-snooze', 'wk-try']) $(id).disabled = !live;
+  let next = null;
+  for (let i = 0; live && today && placeKnown() && i < 3 && !(next?.at > Date.now()); i++) next = wakeEvent(dayFrom(i));
+  $('wk-note').textContent = !live ? 'Rings until you stop or snooze it, even with the app closed.'
+    : next ? `${next.date}: rings at ${next.ring} (${next.sub.replace(' at', '')}). Never before the last third begins.` : '';
+  $('wk-full').hidden = !(live && readyApp() && readyState().fullscreen === false);
+}
+$('wk-sound').innerHTML = Object.entries({ beep: SOUNDS.beep, ...RECORDINGS }).map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
+for (const [id, k] of [['wk-on', 'on'], ['wk-min', 'min'], ['wk-sound', 'sound'], ['wk-snooze', 'snooze']]) $(id).addEventListener('change', (e) => {
+  const el = e.target;
+  settings.wake = cleanWake({ ...settings.wake, [k]: el.type === 'checkbox' ? el.checked : k === 'sound' ? el.value : Number(el.value) });
+  save(); paintExtraAlerts();
+});
+$('wk-full').addEventListener('click', () => fixReady('fullscreen'));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) paintWake(); });
+$('wk-try').addEventListener('click', () => {
+  const e = today && placeKnown() && wakeEvent(dayFrom(1));
+  if (e) window.IqamaApp.tryWake(JSON.stringify({ ...e, at: Date.now(), sub: 'Test alarm', fajr: 0, look: wakeLook() }));
+});
 // Settings › More times: the Tahajjud and sunrise alerts, one sound each, once at the start
 function paintExtraAlerts() {
   const what = { tahajjud: 'at the start', sunrise: 'at sunrise', fastmt: 'after Isha the evening before', fastwhite: 'after Isha the evening before', kahf: `${settings.extra.kahfMin} min after Fajr` };
@@ -1361,8 +1426,9 @@ function paintExtraAlerts() {
     const a = settings.alerts[k], usable = k !== 'tahajjud' || settings.extra.tahajjud;
     if (k === 'tahajjud') $(`xa-${k}-on`).disabled = !usable;
     $(`xa-${k}-type`).disabled = !usable || !a.on;
-    $(`xa-${k}-sum`).textContent = k === 'tahajjud' ? `Last third of the night${usable && a.on ? ` · ${soundName(a.adhan.type)} ${what[k]}` : ''}` : a.on ? `${soundName(a.adhan.type)} ${what[k]}` : 'Off';
+    $(`xa-${k}-sum`).textContent = k === 'tahajjud' ? `Last third of the night${usable && a.on ? ` · ${soundName(a.adhan.type)} ${what[k]}` : ''}${usable && canWake && settings.wake.on ? ' · Wake-up alarm' : ''}` : a.on ? `${soundName(a.adhan.type)} ${what[k]}` : 'Off';
   }
+  paintWake();
 }
 for (const k of EXTRA_ALERTS) {
   const on = $(`xa-${k}-on`), type = $(`xa-${k}-type`), a = settings.alerts[k];
@@ -1490,6 +1556,7 @@ function pushAlarms() {
   calLink(); // the calendar link follows the same settings
   wallApply(); // the masjid name for the locked full screen may have just arrived
   if (!window.IqamaApp || !today) return;
+  paintWake(); // tonight's wake time follows the times
   const on = placeKnown() && !settings.muted, { lat, lng, zone } = place(), now = Date.now(), events = [];
   const sound = (a) => a.type === 'adhan' ? (a.key === 'fajr' ? settings.fajrAdhan : settings.adhan) : a.type === 'message' ? null : a.type;
   const text = (a, fast) => a.kind === 'adhan' && a.key === 'maghrib' && fast ? 'Time for Maghrib and Iftar.' : MESSAGES[a.kind](alertName(a.key), a.min, a.key, a);
@@ -1523,11 +1590,16 @@ function pushAlarms() {
     const t = new Date(Date.UTC(today.y, today.m - 1, today.d + i)), p = new Date(t - 864e5), y = t.getUTCFullYear(), m = t.getUTCMonth() + 1, d = t.getUTCDate();
     ring(y, m, d, extraRows(y, m, d, dayTimes(p.getUTCFullYear(), p.getUTCMonth() + 1, p.getUTCDate()), dayTimes(y, m, d)), false);
   }
+  const wake = on && canWake && settings.wake.on && settings.extra.tahajjud;
+  for (let i = 0; wake && i < APP_DAYS + CARRY_DAYS; i++) {
+    const e = wakeEvent(dayFrom(i));
+    if (e && e.at > now) events.push(e);
+  }
   // each prayer's adhan and "before adhan" steps, as minutes from its adhan; iqama needs the masjid's times, so it waits for the page
   const steps = on ? alertMoments(PRAYERS.map(key => ({ key, adhan: 0, iqama: null })), settings.alerts).map(a => ({ key: a.key, kind: a.kind, offset: a.sec / 60, text: text(a, false), sound: sound(a) })) : [];
   const end = new Date(Date.UTC(today.y, today.m - 1, today.d + APP_DAYS)).toISOString().slice(0, 10);
   try {
-    window.IqamaApp.setAlarms(JSON.stringify({ v: 1, countdown: settings.countdown !== false, events, days, ramadan: ramadanFor(), silence: { mode: settings.silence.mode, windows: quiet }, car: { adhan: settings.adhan, fajr: settings.fajrAdhan, ride: settings.carRide !== false, mode: ['say', 'off'].includes(settings.carAdhan) ? settings.carAdhan : 'full' }, weather: { units: settings.units, words: WEATHER_WORDS, now: wxNow() }, carry: { from: end, method: settings.method, hanafi: settings.asr === 'Hanafi', lat, lng, zone, tune: settings.tune, steps } }));
+    window.IqamaApp.setAlarms(JSON.stringify({ v: 1, countdown: settings.countdown !== false, events, days, ...(wake ? { wake: wakeLook() } : {}), ramadan: ramadanFor(), silence: { mode: settings.silence.mode, windows: quiet }, car: { adhan: settings.adhan, fajr: settings.fajrAdhan, ride: settings.carRide !== false, mode: ['say', 'off'].includes(settings.carAdhan) ? settings.carAdhan : 'full' }, weather: { units: settings.units, words: WEATHER_WORDS, now: wxNow() }, carry: { from: end, method: settings.method, hanafi: settings.asr === 'Hanafi', lat, lng, zone, tune: settings.tune, steps } }));
     appTook = true;
   } catch (e) { appTook = false; } // the app did not take them: the page rings its alerts itself, as in a browser
 }

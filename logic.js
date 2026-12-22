@@ -296,6 +296,11 @@ export function extraTimes(c, { sunrise, noon, sunset, maghrib, nextFajr, nightS
   return out;
 }
 
+// The Tahajjud wake-up alarm (the Android app rings it): this many minutes before Fajr, never before the last third begins
+export const cleanWake = (w) => ({ on: w?.on === true, min: Number.isInteger(w?.min) && w.min >= 10 && w.min <= 240 ? w.min : 60,
+  sound: typeof w?.sound === 'string' ? w.sound : 'beep', snooze: [5, 10, 15, 20].includes(w?.snooze) ? w.snooze : 5 });
+export const wakeMinute = (maghribBefore, fajr, min) => Math.max(extraAlertRows(maghribBefore, fajr)[0].adhan, fajr - min);
+
 // The alerts More times can ring, for a date's alertMoments: Tahajjud (the night that ends at this date's Fajr) and sunrise
 // shortcut: a last third that starts before midnight (far north) is negative here and the page does not ring it
 export const EXTRA_ALERTS = ['tahajjud', 'sunrise', 'fastmt', 'fastwhite', 'kahf'];

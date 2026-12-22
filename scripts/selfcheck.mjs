@@ -1119,7 +1119,10 @@ assert.equal(addressOf('month', 'iqama'), 'month');
 
 // More times alerts: Tahajjud at the same minute as the time shown, sunrise, both silent until turned on
 {
-  const { extraAlertRows, alertMoments, fmt } = await import('../logic.js');
+  const { extraAlertRows, alertMoments, fmt, cleanWake, wakeMinute } = await import('../logic.js');
+  assert.deepEqual(cleanWake(undefined), { on: false, min: 60, sound: 'beep', snooze: 5 });
+  assert.equal(wakeMinute(996, 357, 60), 297, 'an hour before Fajr');
+  assert.equal(wakeMinute(1200, 200, 240), 53, 'a short night: not before the last third');
   const rows = extraAlertRows(996, 357, 438); // Maghrib the evening before, this date's Fajr and sunrise
   assert.equal(fmt(rows[0].adhan), '1:30 AM');
   const on = { on: true, adhan: { on: true, type: 'beep' } };
