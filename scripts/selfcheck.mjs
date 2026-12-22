@@ -1070,6 +1070,13 @@ assert.equal(addressOf('month', 'iqama'), 'month');
   assert.ok(unfolded.includes('Khutbah 1:15 PM\\, 2:15 PM'), 'khutbah times, commas escaped');
   const rmz = calendar(c, null, Date.UTC(2027, 1, 15, 15)); // mid-Ramadan 1448: Suhoor and Iftar
   assert.ok(rmz.includes('Suhoor ends · السحور') && rmz.replace(/\r\n /g, '').includes('SUMMARY:Maghrib and Iftar'), 'Ramadan days');
+  // More times: nothing extra until turned on, then each item as its own event, alarms only for alerts and reminders
+  const more = calendar(readConfig(enc({ lat: 40.4, lng: -74.5, zone: 'America/New_York', x: { tahajjud: true, midnight: true, ishraq: true, zawal: true, noPrayer: true }, on: ['tahajjud', 'sunrise', 'fastmt', 'fastwhite', 'kahf'] })), null, now).replace(/\r\n /g, '');
+  const events = more.split('BEGIN:VEVENT').slice(1), of = (id) => events.filter(e => e.includes(`-x-${id}@`));
+  for (const id of ['tahajjud', 'midnight', 'ishraq', 'nop-sunrise', 'nop-zawal', 'nop-sunset', 'sunrise']) assert.equal(of(id).length, DAYS, id);
+  for (const id of ['tahajjud', 'sunrise', 'kahf', 'fastmt']) assert.ok(of(id).length && of(id).every(e => e.includes('BEGIN:VALARM')), `${id} rings`);
+  for (const id of ['midnight', 'ishraq', 'nop-zawal']) assert.ok(of(id).every(e => !e.includes('BEGIN:VALARM')), `${id} is silent`);
+  assert.ok(!ics.includes('-x-'), 'nothing extra when off');
 }
 
 // Each prayer's weather for the timetable: the hour of its adhan, today's hours for today, the next day's for tomorrow
