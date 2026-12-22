@@ -296,6 +296,14 @@ export function extraTimes(c, { sunrise, noon, sunset, maghrib, nextFajr, nightS
   return out;
 }
 
+// The alerts More times can ring, for a date's alertMoments: Tahajjud (the night that ends at this date's Fajr) and sunrise
+// shortcut: a last third that starts before midnight (far north) is negative here and the page does not ring it
+export const EXTRA_ALERTS = ['tahajjud', 'sunrise'];
+export const extraAlertRows = (maghribBefore, fajr, sunrise) => [
+  { key: 'tahajjud', adhan: Math.round(fajr - (fajr + 1440 - maghribBefore) / 3), iqama: null },
+  { key: 'sunrise', adhan: sunrise, iqama: null },
+];
+
 // Night for automatic dimming: from the Isha (or Maghrib) adhan until sunrise. from 'off' is never night.
 export function isNight(nowMin, rows, sunrise, from) {
   if (from !== 'isha' && from !== 'maghrib') return false;
