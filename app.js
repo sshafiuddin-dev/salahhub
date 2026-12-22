@@ -1165,7 +1165,8 @@ function calLink() {
   if (!placeKnown()) return;
   const { lat, lng, zone } = place(), r3 = (v) => Math.round(v * 1e3) / 1e3; // about 100 m: enough for the times to the minute
   const c = { lat: r3(lat), lng: r3(lng), zone, method: settings.method, asr: settings.asr, tune: settings.tune, iq: settings.iqama, def: settings.defIqama,
-    mq: masjidTimes(), jm: settings.alerts.jumuah.times, rm: settings.ramadan, hs: settings.hijriShift, sk: imsakMin() };
+    mq: masjidTimes(), jm: settings.alerts.jumuah.times, rm: settings.ramadan, hs: settings.hijriShift, sk: imsakMin(),
+    x: settings.extra, on: EXTRA_ALERTS.filter(k => settings.alerts[k].on && (k !== 'tahajjud' || settings.extra.tahajjud)) };
   const b64 = btoa(JSON.stringify(c)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   $('cal-sub').href = `webcal://${location.host}/api/calendar?c=${b64}`;
 }
