@@ -277,7 +277,7 @@ export const cleanTune = (t) => Object.fromEntries(PRAYERS.map(k => [k, Number.i
 // Brightness. Level 0 is bright paper; 1 soft, 2 dim and 3 darkest are the night levels.
 export const DIM_NAMES = ['Bright', 'Soft', 'Dim', 'Darkest', 'Black'];
 // "More times" on Home (Settings, More times): each off until chosen; minutes are 1 to 60
-export const EXTRA_DEFAULT = { tahajjud: false, midnight: false, ishraq: false, zawal: false, noPrayer: false, ishraqMin: 15, zawalMin: 10, sunsetMin: 15 };
+export const EXTRA_DEFAULT = { tahajjud: false, midnight: false, ishraq: false, zawal: false, noPrayer: false, ishraqMin: 15, zawalMin: 10, sunsetMin: 15, kahfMin: 30 };
 export const cleanExtra = (x) => Object.fromEntries(Object.entries(EXTRA_DEFAULT).map(([k, d]) => [k,
   typeof d === 'boolean' ? x?.[k] === true : Number.isInteger(x?.[k]) && x[k] >= 1 && x[k] <= 60 ? x[k] : d]));
 // Minutes after the shown day's midnight. maghrib and nextFajr are the night to show: nightShift -1440 for last night's,
@@ -298,11 +298,26 @@ export function extraTimes(c, { sunrise, noon, sunset, maghrib, nextFajr, nightS
 
 // The alerts More times can ring, for a date's alertMoments: Tahajjud (the night that ends at this date's Fajr) and sunrise
 // shortcut: a last third that starts before midnight (far north) is negative here and the page does not ring it
-export const EXTRA_ALERTS = ['tahajjud', 'sunrise'];
+export const EXTRA_ALERTS = ['tahajjud', 'sunrise', 'fastmt', 'fastwhite', 'kahf'];
 export const extraAlertRows = (maghribBefore, fajr, sunrise) => [
   { key: 'tahajjud', adhan: Math.round(fajr - (fajr + 1440 - maghribBefore) / 3), iqama: null },
   { key: 'sunrise', adhan: sunrise, iqama: null },
 ];
+
+// The date's reminders: a fast tomorrow (30 min after Isha) and al-Kahf on Fridays (kahfMin after Fajr). No fasting reminder for
+// Ramadan, the two Eids or 11-13 Dhul Hijjah, nor when the browser has no Hijri calendar. on(key): that reminder is switched on
+export function reminderRows(y, m, d, { fajr, isha, kahfMin, shift = 0, on }) {
+  const out = [], next = new Date(Date.UTC(y, m - 1, d + 1)), h = hijriParts(y, m, d, shift + 1), wd = next.getUTCDay();
+  if (new Date(Date.UTC(y, m - 1, d)).getUTCDay() === 5) out.push({ key: 'kahf', adhan: fajr + kahfMin, iqama: null });
+  if (!h) return out;
+  const [hd, hm] = h;
+  if (hm === 9 || (hm === 10 && hd === 1) || (hm === 12 && hd >= 10 && hd <= 13)) return out;
+  const white = hd >= 13 && hd <= 15 && { key: 'fastwhite', note: `${hd} ${HIJRI_MONTHS[hm - 1]}, one of the white days` };
+  const week = (wd === 1 || wd === 4) && { key: 'fastmt', note: wd === 1 ? 'Monday' : 'Thursday' };
+  const fast = [white, week].find(f => f && on(f.key)); // one reminder when both fall on the same day
+  if (fast) out.push({ ...fast, adhan: isha + 30, iqama: null });
+  return out;
+}
 
 // Night for automatic dimming: from the Isha (or Maghrib) adhan until sunrise. from 'off' is never night.
 export function isNight(nowMin, rows, sunrise, from) {
@@ -389,12 +404,12 @@ export function alertMoments(rows, cfg) {
   const out = [];
   const add = (min, kind, key, type, mins, r) => {
     // a row that is one of several khutbahs says which, so the message can too
-    if (type && type !== 'off') out.push({ sec: min * 60, kind, key, type, min: mins, ...(r?.of > 1 ? { n: r.n, of: r.of } : {}) });
+    if (type && type !== 'off') out.push({ sec: min * 60, kind, key, type, min: mins, ...(r?.of > 1 ? { n: r.n, of: r.of } : {}), ...(r?.note ? { note: r.note } : {}) });
   };
   for (const r of rows) {
     const c = cfg[r.key];
     if (!c || !c.on) continue;
-    add(r.adhan, 'adhan', r.key, stepType(c.adhan));
+    add(r.adhan, 'adhan', r.key, stepType(c.adhan), undefined, r);
     if (c.before) add(r.adhan - c.before.min, 'before', r.key, stepType(c.before), c.before.min, r);
     if (c.iqama && r.iqama != null) add(r.iqama - c.iqama.min, 'iqama', r.key, stepType(c.iqama), c.iqama.min);
   }
