@@ -1117,3 +1117,22 @@ assert.equal(addressOf('month', 'iqama'), 'month');
   assert.deepEqual(alertMoments(rows, { tahajjud: { ...on, on: false } }), []);
   console.log('more times alerts ok');
 }
+
+// Fasting and Friday reminders: the evening before, never on the days fasting is not allowed or in Ramadan
+{
+  const { reminderRows, hijriParts } = await import('../logic.js');
+  const on = () => true, day = (y, m, d, o = {}) => reminderRows(y, m, d, { fajr: 357, isha: 1100, kahfMin: 30, on, ...o });
+  const keys = (r) => r.map(x => x.key);
+  const eves = []; // every eve of a year with its Hijri tomorrow
+  for (let i = 0; i < 355; i++) { const t = new Date(Date.UTC(2027, 0, 1 + i)), y = t.getUTCFullYear(), m = t.getUTCMonth() + 1, d = t.getUTCDate(); eves.push({ h: hijriParts(y, m, d, 1), wd: (t.getUTCDay() + 1) % 7, y, m, d, r: day(y, m, d) }); }
+  for (const { h: [hd, hm], wd, r } of eves) {
+    const banned = hm === 9 || (hm === 10 && hd === 1) || (hm === 12 && hd >= 10 && hd <= 13);
+    const want = banned ? null : hd >= 13 && hd <= 15 ? 'fastwhite' : wd === 1 || wd === 4 ? 'fastmt' : null;
+    assert.equal(r.find(x => x.key.startsWith('fast'))?.key ?? null, want, `${hd}/${hm}`);
+    assert.equal(r.some(x => x.key === 'kahf'), wd === 6);
+  }
+  const fri = day(2026, 12, 25);
+  assert.deepEqual(keys(fri).includes('kahf') && fri[0].adhan, 387);
+  assert.equal(day(2026, 12, 23, { on: () => false }).length, 0);
+  console.log('reminders ok');
+}

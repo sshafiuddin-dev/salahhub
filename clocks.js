@@ -223,7 +223,7 @@ function board(real) {
 
 // Times chosen in Settings, More times
 const moreTimes = (list) => (list?.length ? `<div class="sh-more" role="group" aria-label="More times"><p class="sh-more-h">More times</p>`
-  + list.map(x => `<p class="sh-more-i${x.past ? ' past' : ''}"><span>${x.label}${x.note ? `<small>${x.note}</small>` : ''}</span><b>${x.times.map(t => `<span>${t.map(fmt).join(' – ')}</span>`).join('')}</b></p>`).join('')
+  + list.map(x => `<p class="sh-more-i${x.past ? ' past' : ''}"><span>${x.label}${x.note ? `<small>${x.note}</small>` : ''}</span><b>${x.button ? `<button class="d-btn d-btn-outline d-btn-sm" type="button" ${x.attr}>${x.button}</button>` : x.times.map(t => `<span>${t.map(fmt).join(' – ')}</span>`).join('')}</b></p>`).join('')
   + '</div>' : '');
 
 function timeline(d) {
