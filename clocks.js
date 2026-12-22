@@ -217,8 +217,14 @@ function board(real) {
     + (d.list ? '' : `<button class="d-btn d-btn-outline sh-tap" type="button" data-times aria-expanded="${d.showTimes ? 'true' : 'false'}">${d.showTimes ? 'Hide today’s times' : 'Today’s prayer times'}</button>`)
     + `</div>${d.eid ? eidBand(d.eid) : fastBand(d.fast)}</div>`
     + body
+    + moreTimes(shown.peek || (d.peek && !d.isAhead) ? null : d.extra)
     + `<p class="sh-foot"><span>Sunrise ${fmt(d.sunrise)}${jum}</span>${d.fresh ? `<${d.freshLink ? 'button type="button" data-masjids' : 'span'} class="sh-fresh${d.fresh.late ? ' late' : ''}">${esc(d.fresh.text)}</${d.freshLink ? 'button' : 'span'}>` : ''}${d.big || d.month ? `<span class="sh-acts">${d.big ? swapBtn(d.big) : ''}${d.month ?`<a class="sh-month act-tile" href="#month" data-go="month" aria-label="${esc(d.month)} timetable">${IC_MONTH}<span>${esc(d.month)}</span></a>` : ''}</span>` : ''}</p></div>`;
 }
+
+// Times chosen in Settings, More times
+const moreTimes = (list) => (list?.length ? `<div class="sh-more" role="group" aria-label="More times"><p class="sh-more-h">More times</p>`
+  + list.map(x => `<p class="sh-more-i${x.past ? ' past' : ''}"><span>${x.label}${x.note ? `<small>${x.note}</small>` : ''}</span><b>${x.times.map(t => `<span>${t.map(fmt).join(' – ')}</span>`).join('')}</b></p>`).join('')
+  + '</div>' : '');
 
 function timeline(d) {
   const E = [{ key: 'fajr', at: d.rows[0].adhan, iq: d.rows[0].iqama, def: d.rows[0].def }, { key: 'sunrise', at: d.sunrise }, ...d.rows.slice(1).map(r => ({ key: r.key, at: r.adhan, iq: r.iqama, def: r.def, jumuah: r.jumuah }))];

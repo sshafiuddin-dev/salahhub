@@ -1091,3 +1091,18 @@ assert.equal(addressOf('month', 'iqama'), 'month');
   assert.equal(tidy('(How perfect Allah is and I praise Him.)(one hundred times)'), 'How perfect Allah is and I praise Him. (one hundred times)');
   console.log('hisn brackets ok');
 }
+
+// More times: 22 Dec 2026, Monmouth Junction (Fajr 5:57 next day, sunrise 7:18, noon 11:57, Maghrib 4:36 PM)
+{
+  const { cleanExtra, extraTimes, EXTRA_DEFAULT, fmt } = await import('../logic.js');
+  assert.deepEqual(cleanExtra(undefined), EXTRA_DEFAULT, 'all off by default');
+  assert.equal(cleanExtra({ zawalMin: 99 }).zawalMin, 10);
+  const day = { sunrise: 438, noon: 717, sunset: 996, maghrib: 996, nextFajr: 357, now: 1060 };
+  assert.deepEqual(extraTimes(EXTRA_DEFAULT, day), []);
+  const all = cleanExtra({ tahajjud: true, midnight: true, ishraq: true, zawal: true, noPrayer: true });
+  const show = (list) => list.map(x => x.times.map(t => t.map(fmt).join('-')).join(' '));
+  assert.deepEqual(show(extraTimes(all, day)), ['7:33 AM', '11:17 PM', '1:30 AM', '7:18 AM-7:33 AM 11:47 AM-11:57 AM 4:21 PM-4:36 PM']);
+  const early = extraTimes(all, { ...day, nightShift: -1440, now: 100 }); // 1:40 AM: last night's Tahajjud has begun
+  assert.deepEqual([early[2].past, early[0].past], [true, false]);
+  console.log('more times ok');
+}

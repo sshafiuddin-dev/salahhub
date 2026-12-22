@@ -47,7 +47,7 @@ export const esc = (t) => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<
 
 // The address after # names the screen: a tab, and for Settings its section (#settings/display), so the browser's Back,
 // a phone's back gesture and a TV remote's Back step through sections as they do through tabs. Old #alerts still works.
-export const SETTINGS_SUBS = ['location', 'iqama', 'alerts', 'ramadan', 'look', 'night', 'weather', 'screen', 'backup', 'about', 'ready', 'silence', 'countdown', 'car']; // the last four: the Android app only
+export const SETTINGS_SUBS = ['location', 'iqama', 'alerts', 'times', 'ramadan', 'look', 'night', 'weather', 'screen', 'backup', 'about', 'ready', 'silence', 'countdown', 'car']; // the last four: the Android app only
 export function parseAddress(hash) {
   const [t = '', s = ''] = String(hash || '').replace(/^#/, '').split('/');
   if (t === 'alerts') return { tab: 'settings', sub: 'alerts' };
@@ -276,6 +276,26 @@ export const cleanTune = (t) => Object.fromEntries(PRAYERS.map(k => [k, Number.i
 
 // Brightness. Level 0 is bright paper; 1 soft, 2 dim and 3 darkest are the night levels.
 export const DIM_NAMES = ['Bright', 'Soft', 'Dim', 'Darkest', 'Black'];
+// "More times" on Home (Settings, More times): each off until chosen; minutes are 1 to 60
+export const EXTRA_DEFAULT = { tahajjud: false, midnight: false, ishraq: false, zawal: false, noPrayer: false, ishraqMin: 15, zawalMin: 10, sunsetMin: 15 };
+export const cleanExtra = (x) => Object.fromEntries(Object.entries(EXTRA_DEFAULT).map(([k, d]) => [k,
+  typeof d === 'boolean' ? x?.[k] === true : Number.isInteger(x?.[k]) && x[k] >= 1 && x[k] <= 60 ? x[k] : d]));
+// Minutes after the shown day's midnight. maghrib and nextFajr are the night to show: nightShift -1440 for last night's,
+// which the screen still shows before today's Fajr. A time greys once passed; no-prayer windows once all have ended.
+export function extraTimes(c, { sunrise, noon, sunset, maghrib, nextFajr, nightShift = 0, now }) {
+  const fajr = nextFajr + 1440, at = (v) => Math.round(v) + nightShift, out = [];
+  const one = (label, t) => out.push({ label, times: [[t]], past: now >= t });
+  if (c.ishraq) one('Ishraq / Duha from', sunrise + c.ishraqMin);
+  if (c.midnight) one('Islamic midnight', at((maghrib + fajr) / 2));
+  if (c.tahajjud) one('Tahajjud from', at(fajr - (fajr - maghrib) / 3));
+  const no = [];
+  if (c.noPrayer) no.push(['Sunrise', sunrise, sunrise + c.ishraqMin]);
+  if (c.zawal) no.push(['Zawal', noon - c.zawalMin, noon]);
+  if (c.noPrayer) no.push(['Sunset', sunset - c.sunsetMin, sunset]);
+  if (no.length) out.push({ label: 'No prayer', note: no.map(w => w[0]).join(' · '), times: no.map(w => w.slice(1)), past: now >= no[no.length - 1][2] });
+  return out;
+}
+
 // Night for automatic dimming: from the Isha (or Maghrib) adhan until sunrise. from 'off' is never night.
 export function isNight(nowMin, rows, sunrise, from) {
   if (from !== 'isha' && from !== 'maghrib') return false;
