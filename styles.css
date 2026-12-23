@@ -1010,6 +1010,16 @@ h2 + .msj-card { border-top: 0; padding-top: 0; }
 .wx-dc { color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wx-dt { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .wx-days .wx-p { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* Phone full screen: the two clocks, the alert on one line under them; date and buttons come on a tap (app.js .idle) */
+.display[data-phone] { grid-template-rows: minmax(0, 1fr); }
+.display[data-phone] .dx-top { position: absolute; z-index: 2; top: .4rem; left: calc(.5rem + var(--sal, 0px)); right: calc(.5rem + var(--sar, 0px)); padding: .4rem .8rem; background: var(--paper); border-bottom: 0; border-radius: 1rem; transition: opacity .25s; }
+/* never while an adhan is playing or sound needs a tap: Stop and Sound must stay in reach */
+.display[data-phone].idle:not(:has(#dx-stop:not([hidden]), #dx-sound:not([hidden]))) .dx-top { opacity: 0; pointer-events: none; }
+.display[data-phone] .sh:not(.sh-show) .sh-tap { display: none; } /* a tap on the next prayer card still shows the times */
+.display[data-phone] .sh.sh-w:not(.sh-show) { grid-template-rows: minmax(0, 1fr) max-content; }
+.display[data-phone] .sh:not(.sh-show) .sh-warn { order: 1; flex-wrap: nowrap; white-space: nowrap; margin: calc(var(--u) * 1.4) 0 0; border-bottom: 0; border-top: 1px solid var(--clear); }
+.display[data-phone] .sh:not(.sh-show) .sh-warn small { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
 /* Very small phones (about 360 x 640): a little less room for the time, no bar, tighter edges */
 @media (max-height: 680px) and (max-width: 420px) and (orientation: portrait) {
   .display[data-layout="times"] { padding-block: .5rem; gap: .5rem; }
