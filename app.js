@@ -42,7 +42,7 @@ const AUTO_DIM = ['isha', 'maghrib', 'off'];
 const DEFAULTS = {
   method: 'ISNA', asr: 'Standard', place: null, asked: false, iqama: {}, adhan: 'makkah', fajrAdhan: 'fajr-zahrani', carRide: true, carAdhan: 'full', countdown: true, wall: null, muted: false, alerts: null,
   tune: {}, hijriShift: 0, hijriMaghrib: false, ramadan: true, ramadanCard: true, shawwal: true, suhoor: 'imsak', imsak: 10, taraweeh: 20, khatm: 27, readEdits: null, clock: 'board', look: 'paper', autoDim: 'isha', nightStart: 'isha', nightLevel: 3, level: 0, seconds: true, wxSky: 'real', wxMove: true, units: /-US$/i.test(navigator.language || '') ? 'F' : 'C',
-  defIqama: null, big: 'auto', adhkar: true, adhkarCat: 'all', translit: true, arSize: 'm', awake: false, dxLayout: 'auto', dxCard: 'rest', wxSound: false, wxVol: .5, wxPause: false,
+  defIqama: null, big: 'auto', adhkar: true, adhkarCat: 'all', translit: true, arSize: 'm', awake: false, dxLayout: 'auto', dxCard: 'rest', wxSound: false, wxVol: .5, wxPause: false, iqamaNote: null,
 };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -60,6 +60,8 @@ settings.place = p && typeof p === 'object' && Number.isFinite(p.lat) && Number.
   : null;
 if (settings.place && !settings.place.approx) settings.asked = true; // an approximate place still waits to be confirmed
 if (!settings.place && !firstRun) settings.place = { ...START }; // existing devices keep the place they have always shown
+// Once, on a device that was getting a masjid's times that are now switched off (MASJIDS, off): ask for its own
+if (settings.iqamaNote === null) settings.iqamaNote = !firstRun && !!settings.place && Object.keys(settings.iqama).length < PRAYERS.length && !!nearestMasjid(settings.place, MASJIDS.map(m => ({ ...m, off: false }))) && !nearestMasjid(settings.place);
 // A brand-new device starts where its internet connection roughly is: this site's own server reads Cloudflare's guess
 // of the city and passes it on, keeping nothing. Shown as approximate until confirmed; null when it cannot be told.
 async function approxPlace(ms = 4000) {
@@ -512,6 +514,7 @@ function renderDay() {
       : masjid.failed ? `Could not load ${masjidName()} iqama times. Set your own below.${mine}`
       : mine.trim(); // where the iqama times come from and when they were checked is the line under the times on the clock (freshNote)
   $('source').hidden = !$('source').textContent;
+  showIqamaNote();
 
   jumuahNote();
   showHijri();
@@ -1889,6 +1892,10 @@ function showAsk() {
     : `Times for ${pl.name}. Somewhere else? Set your location for your own adhan times.`;
 }
 showAsk();
+// the notice goes once all five are set or it is closed
+function showIqamaNote() { $('moved-note').hidden = !settings.iqamaNote || Object.keys(settings.iqama).length >= PRAYERS.length; }
+$('moved-set').addEventListener('click', () => go('settings', 'iqama'));
+$('moved-ok').addEventListener('click', () => { settings.iqamaNote = false; save(); showIqamaNote(); });
 
 $('search-form').addEventListener('submit', async (e) => {
   e.preventDefault();

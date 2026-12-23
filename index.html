@@ -78,6 +78,13 @@
                         <button class="act-tile" type="button" id="ask-keep"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Keep this place</span></button>
                     </div>
                 </section>
+                <section class="iq-ask" id="moved-note" aria-label="Set your iqama times" hidden>
+                    <p>Iqama and Jumu&rsquo;ah times are no longer filled in automatically. Please set yours.</p>
+                    <div class="iq-fields">
+                        <button class="d-btn d-btn-primary" type="button" id="moved-set">Set iqama times</button>
+                        <button class="d-btn d-btn-outline" type="button" id="moved-ok">OK</button>
+                    </div>
+                </section>
                 <div class="today-grid">
                     <div class="ck-area" id="clock" role="timer"></div>
                     <div class="iq-today">
@@ -599,7 +606,6 @@
                             <li><strong>Weather warnings:</strong> your place, rounded to about 1 km, goes to this site’s own server, which asks the <a href="https://www.weather.gov/">National Weather Service</a> for warnings in force there. Nothing else about you is in that request.</li>
                             <li><strong>Approximate location:</strong> on a new device, and when you tap <em>Use my approximate location</em>, the app asks this site’s own server which city your internet connection is in. Cloudflare, which hosts this site, works that out from your internet address; the server passes it back and keeps nothing.</li>
                             <li><strong>Town name for your location:</strong> after <em>Use my location</em>, your position, rounded to about 1 km, goes to this site’s own server, which asks <a href="https://www.openstreetmap.org/">OpenStreetMap</a> (Nominatim) for the town’s name. Your device never contacts OpenStreetMap, nothing is kept here, and a name already looked up for the same 1 km square is reused.</li>
-                            <li><strong>Masjid iqama times:</strong> near a masjid the app knows (today, ISCJ in Monmouth Junction, NJ), the app asks this site’s own server, which reads that masjid’s website (iscj.org) a few times a day at most. Nothing about you is in that request. IqamaHub is not affiliated with or endorsed by ISCJ.</li>
                             <li><strong>Quran and adhkar audio:</strong> the reciter list and recitations stream from mp3quran.net, and adhkar recordings from hisnmuslim.com, when you play them.</li>
                             <li><strong>Feedback:</strong> only when you send it, what you write, the screenshot if you leave it in, the details listed in the form if you leave them on, and your email if you give one go to this site’s server, which adds a guess of your country and emails them to the person who looks after the app. Nothing is sent until you tap <em>Send</em>.</li>
                             <li><strong>iPhone calendar:</strong> if you subscribe, the link carries your location (to about 100 m) and prayer settings to this site’s server each time the calendar refreshes.</li>
@@ -619,7 +625,7 @@
                         <h3>Adhan and alert sounds</h3>
                         <p>Adhan recordings, by the muezzins named under Adhan and alerts, come with the open-source <a href="https://github.com/adhanclock/PWA">Adhan Clock</a>. The spoken Bismillah is hisnmuslim.com’s recording from Hisn al-Muslim. The soft beep is made in the app.</p>
                         <h3>Prayer and iqama times</h3>
-                        <p>Prayer times are calculated with <a href="http://praytimes.org/">PrayTimes.org</a> by Hamid Zarrabi-Zadeh (LGPL 3.0), as adapted with its calculation methods in <a href="https://github.com/adhanclock/PWA">Adhan Clock</a> (MIT). Iqama and Jumuʿah times near the masjid come from the <a href="https://iscj.org/#prayer-times">Islamic Society of Central Jersey</a>. Check with your masjid before relying on them.</p>
+                        <p>Prayer times are calculated with <a href="http://praytimes.org/">PrayTimes.org</a> by Hamid Zarrabi-Zadeh (LGPL 3.0), as adapted with its calculation methods in <a href="https://github.com/adhanclock/PWA">Adhan Clock</a> (MIT). Check iqama times with your masjid before relying on them.</p>
                         <h3>Weather and places</h3>
                         <p>Weather by <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0). Air quality from Open-Meteo, using <a href="https://atmosphere.copernicus.eu/">Copernicus Atmosphere Monitoring Service</a> information. Place search by Open-Meteo, using <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0). Town names for your location © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL), through Nominatim.</p>
                         <p>Weather warnings, watches and advisories in the US from the <a href="https://www.weather.gov/">National Weather Service</a> (NOAA), through its public <a href="https://www.weather.gov/documentation/services-web-api">api.weather.gov</a> service. This information is in the public domain. IqamaHub is not affiliated with or endorsed by the National Weather Service; for official warnings, go to weather.gov.</p>

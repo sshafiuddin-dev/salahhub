@@ -21,7 +21,7 @@ Success: the screen is set up once and then trusted all day without anyone touch
 
 - Free, with no account and no ads; settings stay on this device.
 - Runs on old and cheap screens (a 2015 Fire 7, smart TV browsers) as well as new ones.
-- Reads a nearby masjid's real iqama times (the nearest on the MASJIDS list in logic.js within 10 miles; today only ISCJ, via /api/iqama) and calculates adhan times anywhere. A new device starts at its approximate location (/api/where) and asks to confirm it.
+- Can read a nearby masjid's real iqama times (the nearest on the MASJIDS list in logic.js within 10 miles; none is on at the moment, so people set their own) and calculates adhan times anywhere. A new device starts at its approximate location (/api/where) and asks to confirm it.
 - Classic, the default theme, looks like a printed masjid timetable rather than a phone app; E-ink, Handwritten, Rounded, Liquid Glass and High contrast are optional.
 
 ## Operating Context
@@ -32,10 +32,10 @@ Success: the screen is set up once and then trusted all day without anyone touch
 
 ## Capabilities and Constraints
 
-- Static site with no build step, hosted on Cloudflare Pages; a Cloudflare function serves ISCJ iqama times.
+- Static site with no build step, hosted on Cloudflare Pages; a Cloudflare function for masjid iqama times is switched off.
 - Online, it updates itself (new app versions, iqama times, weather) without anyone reloading it, and never shows stale information.
 - Offline, it keeps showing adhan times, alerts, downloaded and played Quran audio, the adhan recordings, the Qibla direction and the Ramadan timetable.
-- ISCJ supplies only iqama and Jumu'ah times, never prayer start times.
+- ISCJ's times are not read or shown until it gives written permission; a masjid supplies only iqama and Jumu'ah times, never prayer start times.
 - Interface wording says "this device", never "this tablet".
 - Arabic prayer names appear in every look.
 
