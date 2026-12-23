@@ -1798,6 +1798,7 @@ h2 + .msj-card { border-top: 0; padding-top: 0; }
   .sh:not(.sh-show) .sh-tt, .sh:not(.sh-show):not(.sh-list) .sh-more, .sh:not(.sh-show) .sh-foot, .sh:not(.sh-show) .sh-dua, .display .dx-dhikr { display: none !important; }
   #clock .sh.sh-show .sh-tt { display: table; }
   .sh:not(.sh-show) { grid-template-rows: minmax(0, 1fr); }
+  .sh.sh-w:not(.sh-show) { grid-template-rows: max-content minmax(0, 1fr); } /* with a weather alert the alert takes its own line, the clocks the rest */
   .sh:not(.sh-show) .sh-mid { grid-template-columns: minmax(0, .85fr) minmax(0, 1.5fr); align-content: center; gap: calc(var(--u) * 4); }
   .sh:not(.sh-show) .sh-hm { font-size: calc(var(--u) * 25); }
   .sh:not(.sh-show) .sh-side { font-size: max(1rem, calc(var(--u) * 4.5)); padding-top: calc(var(--u) * 3); }
