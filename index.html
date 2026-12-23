@@ -585,6 +585,10 @@
                             </div>
                         </div>
                     </section>
+                    <div class="iq-fields">
+                        <a class="act-tile" href="privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg><span>Privacy policy</span></a>
+                        <a class="act-tile" href="terms"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/></svg><span>Terms and disclaimer</span></a>
+                    </div>
                     <details class="iq-credits about-more" id="privacy">
                         <summary><h2>What leaves this device</h2></summary>
                         <p>There is no account. Everything you set, from your location and iqama times to alerts, favourites and playlists, is saved locally on this device, in this browser. None of it is stored anywhere else, and clearing this site’s data in the browser removes it all.</p>
@@ -597,7 +601,8 @@
                             <li><strong>Town name for your location:</strong> after <em>Use my location</em>, your position, rounded to about 1 km, goes to this site’s own server, which asks <a href="https://www.openstreetmap.org/">OpenStreetMap</a> (Nominatim) for the town’s name. Your device never contacts OpenStreetMap, nothing is kept here, and a name already looked up for the same 1 km square is reused.</li>
                             <li><strong>Masjid iqama times:</strong> near a masjid the app knows (today, ISCJ in Monmouth Junction, NJ), the app asks this site’s own server, which reads that masjid’s website (iscj.org) a few times a day at most. Nothing about you is in that request. IqamaHub is not affiliated with or endorsed by ISCJ.</li>
                             <li><strong>Quran and adhkar audio:</strong> the reciter list and recitations stream from mp3quran.net, and adhkar recordings from hisnmuslim.com, when you play them.</li>
-                            <li><strong>Feedback:</strong> only when you send it, what you write, the screenshot if you leave it in, the details listed in the form if you leave them on, and your email if you give one go to this site’s server, which emails them to the person who looks after the app. Nothing is sent until you tap <em>Send</em>.</li>
+                            <li><strong>Feedback:</strong> only when you send it, what you write, the screenshot if you leave it in, the details listed in the form if you leave them on, and your email if you give one go to this site’s server, which adds a guess of your country and emails them to the person who looks after the app. Nothing is sent until you tap <em>Send</em>.</li>
+                            <li><strong>iPhone calendar:</strong> if you subscribe, the link carries your location (to about 100 m) and prayer settings to this site’s server each time the calendar refreshes.</li>
                             <li><strong>App updates (Android app only):</strong> once a day, and when you tap <em>Check for updates</em>, the app asks GitHub, where its downloads are kept, for the newest version number. Nothing about you or your settings is sent.</li>
                             <li><strong>Security reports:</strong> if the browser blocks something on a page for safety, it tells this site’s server log which page and which address. Nothing else is in the report.</li>
                         </ul>
@@ -616,7 +621,7 @@
                         <h3>Prayer and iqama times</h3>
                         <p>Prayer times are calculated with <a href="http://praytimes.org/">PrayTimes.org</a> by Hamid Zarrabi-Zadeh (LGPL 3.0), as adapted with its calculation methods in <a href="https://github.com/adhanclock/PWA">Adhan Clock</a> (MIT). Iqama and Jumuʿah times near the masjid come from the <a href="https://iscj.org/#prayer-times">Islamic Society of Central Jersey</a>. Check with your masjid before relying on them.</p>
                         <h3>Weather and places</h3>
-                        <p>Weather by <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0). Air quality from Open-Meteo, using <a href="https://atmosphere.copernicus.eu/">Copernicus Atmosphere Monitoring Service</a> information. Place search by Open-Meteo, using <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0).</p>
+                        <p>Weather by <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0). Air quality from Open-Meteo, using <a href="https://atmosphere.copernicus.eu/">Copernicus Atmosphere Monitoring Service</a> information. Place search by Open-Meteo, using <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0). Town names for your location © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL), through Nominatim.</p>
                         <p>Weather warnings, watches and advisories in the US from the <a href="https://www.weather.gov/">National Weather Service</a> (NOAA), through its public <a href="https://www.weather.gov/documentation/services-web-api">api.weather.gov</a> service. This information is in the public domain. IqamaHub is not affiliated with or endorsed by the National Weather Service; for official warnings, go to weather.gov.</p>
                         <h3>Software and fonts</h3>
                         <p><a href="https://daisyui.com/">daisyUI</a> and <a href="https://tailwindcss.com/">Tailwind CSS</a> (MIT), <a href="https://motion.dev/">Motion</a> (MIT), <a href="https://github.com/bubkoo/html-to-image">html-to-image</a> (MIT), for the feedback form’s screenshot. Fonts: Amiri, IBM Plex Sans, Kalam, Marhey and Newsreader, from <a href="https://fonts.google.com/">Google Fonts</a>, served from this site (SIL Open Font License 1.1).</p>
