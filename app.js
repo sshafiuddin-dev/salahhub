@@ -623,7 +623,7 @@ function tick() {
   if (tab === 'ramadan') tickRamadan(nowMin, (at) => (wallMs(today.y, today.m, today.d, at, place().zone) - nowMs) / 1e3, !settings.seconds);
   if (currentDim() !== shownDim || (root.dataset.black === '1') !== blackNow()) applyLook();
   if (displayOpen) {
-    if (timesLayout()) redraw($('dx-small'), renderTimes({ noSec: !settings.seconds, big, sec: c.sec, left, ahead: aheadDay, month: monthName(), now: nowMin, rows, sunrise: day.sunrise, next: ev, jumuah: shownJumuah(), date: today.full, tomorrowFajr: tomorrow.rows[0], wxNow: wxNow(), wxAt: at, warn: warnLine(), fresh: freshNote(), card: dxCardFor(nowMin), fast, eid, showTimes: shown && !$('display').hasAttribute('data-phone'), extra: extraFor(nowMin) }));
+    if (timesLayout()) redraw($('dx-small'), renderTimes({ noSec: !settings.seconds, big, sec: c.sec, left, ahead: aheadDay, month: monthName(), now: nowMin, rows, sunrise: day.sunrise, next: ev, jumuah: shownJumuah(), date: today.full, tomorrowFajr: tomorrow.rows[0], wxNow: wxNow(), wxAt: at, warn: warnLine(), fresh: freshNote(), card: dxCardFor(nowMin), fast, eid, showTimes: shown && !$('display').hasAttribute('data-plain'), extra: extraFor(nowMin) }));
     else {
       redraw($('dx-clock'), html.replace('data-masjids', 'disabled data-masjids'));
       if (c.sec % 10 === 0) fitDisplay(); // re-fit after late font loads or a change in what the clock shows
@@ -718,7 +718,7 @@ function fillHub() {
     look: `${LOOKS[settings.look] || ''} · ${CLOCKS[settings.clock] || ''}`,
     night: `${DIM_NAMES[settings.level]} · ${settings.autoDim === 'off' ? 'same at night' : `${DIM_NAMES[settings.nightLevel]} after ${settings.nightStart === 'maghrib' ? 'Maghrib' : 'Isha'}`}`,
     weather: `${{ real: 'Realistic sky', print: 'Printed', off: 'Off' }[settings.wxSky] || 'Realistic sky'}${settings.wxSound ? ' · Sound on' : ''}`,
-    screen: settings.wall.on ? 'Locked for a wall or masjid' : { auto: 'Times only on small screens', times: 'Times only', full: 'Clock, prayers and dua' }[settings.dxLayout] || '',
+    screen: settings.wall.on ? 'Locked for a wall or masjid' : { auto: 'Times only on phones and tablets', times: 'Times only', full: 'Clock, prayers and dua' }[settings.dxLayout] || '',
     backup: 'Settings, favorites, playlists',
     about: 'Guide, feedback, privacy',
     silence: settings.silence.on ? 'On' : 'Off',
@@ -2573,14 +2573,14 @@ function wakeCursor() {
   clearTimeout(cursorTimer);
   cursorTimer = setTimeout(() => $('display').classList.add('idle'), 3000);
 }
-// Small screens (a touch device whose shorter side is under 800 CSS pixels: phones and tablets under about 10 inches) get the times-only view.
+// Phones and tablets get the times-only view: a touch screen under 800 CSS pixels on its shorter side, or one whose main pointer is a finger. A TV or desktop keeps the full clock.
 // shortcut: the screen's size is used, not the window's, so entering full screen cannot flip the layout; inches are not available to a web page.
-const smallScreen = () => matchMedia('(any-pointer: coarse)').matches && Math.min(screen.width, screen.height) < 800;
-const timesLayout = () => settings.dxLayout === 'times' || (settings.dxLayout === 'auto' && smallScreen());
+const handheld = () => matchMedia('(any-pointer: coarse)').matches && (Math.min(screen.width, screen.height) < 800 || matchMedia('(pointer: coarse)').matches);
+const timesLayout = () => settings.dxLayout === 'times' || (settings.dxLayout === 'auto' && handheld());
 function applyLayout() {
   const want = timesLayout() ? 'times' : 'full';
-  // Phones only get the plain view (alert below, controls on tap); small tablets such as the Fire 7 keep theirs
-  $('display').toggleAttribute('data-phone', want === 'times' && Math.min(screen.width, screen.height) < 500);
+  // the plain view (alert below, controls on tap) on phones and tablets
+  $('display').toggleAttribute('data-plain', want === 'times' && handheld());
   if ($('display').dataset.layout === want) return;
   $('display').dataset.layout = want;
   if (displayOpen) { tick(); requestAnimationFrame(fitDisplay); }

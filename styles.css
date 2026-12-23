@@ -1010,15 +1010,49 @@ h2 + .msj-card { border-top: 0; padding-top: 0; }
 .wx-dc { color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wx-dt { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .wx-days .wx-p { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
-/* Phone full screen: the two clocks, the alert on one line under them; date and buttons come on a tap (app.js .idle) */
-.display[data-phone] { grid-template-rows: minmax(0, 1fr); }
-.display[data-phone] .dx-top { position: absolute; z-index: 2; top: .4rem; left: calc(.5rem + var(--sal, 0px)); right: calc(.5rem + var(--sar, 0px)); padding: .4rem .8rem; background: var(--paper); border-bottom: 0; border-radius: 1rem; transition: opacity .25s; }
+/* Phone and tablet full screen: the two clocks, the alert on one line under them; date and buttons come on a tap (app.js .idle) */
+.display[data-plain] { grid-template-rows: minmax(0, 1fr); }
+.display[data-plain] .dx-top { position: absolute; z-index: 2; top: .4rem; left: calc(.5rem + var(--sal, 0px)); right: calc(.5rem + var(--sar, 0px)); padding: .4rem .8rem; background: var(--paper); border-bottom: 0; border-radius: 1rem; transition: opacity .25s; }
 /* never while an adhan is playing or sound needs a tap: Stop and Sound must stay in reach */
-.display[data-phone].idle:not(:has(#dx-stop:not([hidden]), #dx-sound:not([hidden]))) .dx-top { opacity: 0; pointer-events: none; }
-.display[data-phone] .sh:not(.sh-show) .sh-tap { display: none; } /* a tap on the next prayer card still shows the times */
-.display[data-phone] .sh.sh-w:not(.sh-show) { grid-template-rows: minmax(0, 1fr) max-content; }
-.display[data-phone] .sh:not(.sh-show) .sh-warn { order: 1; flex-wrap: nowrap; white-space: nowrap; margin: calc(var(--u) * 1.4) 0 0; border-bottom: 0; border-top: 1px solid var(--clear); }
-.display[data-phone] .sh:not(.sh-show) .sh-warn small { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.display[data-plain].idle:not(:has(#dx-stop:not([hidden]), #dx-sound:not([hidden]))) .dx-top { opacity: 0; pointer-events: none; }
+.display[data-plain] .sh:not(.sh-show) .sh-tap { display: none; } /* a tap on the next prayer card still shows the times */
+.display[data-plain] .sh.sh-w:not(.sh-show) { grid-template-rows: minmax(0, 1fr) max-content; }
+.display[data-plain] .sh:not(.sh-show) .sh-warn { order: 1; flex-wrap: nowrap; white-space: nowrap; margin: calc(var(--u) * 1.4) 0 0; border-bottom: 0; border-top: 1px solid var(--clear); }
+.display[data-plain] .sh:not(.sh-show) .sh-warn small { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* a large tablet is outside the small-screen rules further down, so the plain view states them here */
+@media (min-width: 48.01rem) and (min-height: 42.01rem), (min-width: 48.01rem) and (orientation: portrait) {
+  .display[data-plain] .sh :is(.sh-tt, .sh-more, .sh-foot, .sh-dua) { display: none !important; }
+  .display[data-plain] .sh:not(.sh-show) { grid-template-rows: minmax(0, 1fr); }
+  .display[data-plain] .sh:not(.sh-show) .sh-mid { grid-template-columns: minmax(0, .85fr) minmax(0, 1.5fr); align-content: center; gap: calc(var(--u) * 4); }
+  .display[data-plain] .sh:not(.sh-show) .sh-hm { font-size: calc(var(--u) * 24); }
+  .display[data-plain] .sh:not(.sh-show) .sh-side { font-size: calc(var(--u) * 4.5); padding-top: calc(var(--u) * 3); }
+  .display[data-plain] .sh:not(.sh-show) .sh-n { font-size: calc(var(--u) * 34); }
+  .display[data-plain] .sh:not(.sh-show) :is(.sh-nm, .sh-nar) { font-size: calc(var(--u) * 11); }
+  .display[data-plain] .sh:not(.sh-show) .sh-at { font-size: calc(var(--u) * 5); }
+  .display[data-plain] .sh:not(.sh-show) .sh-wxnow { font-size: calc(var(--u) * 4.4); }
+  .display[data-plain] .sh:not(.sh-show) .sh-wxt { font-size: calc(var(--u) * 8); }
+  .display[data-plain] .sh:not(.sh-show) .sh-wxat { font-size: calc(var(--u) * 3.8); }
+}
+/* tablets: the time never outgrows its card, the alert stays readable, and a large upright tablet is sized by its width */
+.display[data-plain] .sh-warn { font-size: max(1rem, calc(var(--u) * 3)); }
+@media (min-width: 48.01rem) and (orientation: landscape) {
+  .display[data-plain] .sh:not(.sh-show) .sh-mid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+  .display[data-plain] .sh:not(.sh-show) .sh-hm { font-size: min(calc(var(--u) * 28), 13cqw); }
+  .display[data-plain] .sh:not(.sh-show) .sh-n { font-size: min(calc(var(--u) * 42), 15cqw); }
+}
+@media (min-width: 48.01rem) and (orientation: portrait) {
+  .display[data-plain] .sh:not(.sh-show) .sh-mid { grid-template-columns: minmax(0, 1fr); gap: 3cqh; }
+  .display[data-plain] .sh:not(.sh-show) .sh-hm { font-size: 22cqw; }
+  .display[data-plain] .sh:not(.sh-show) .sh-clk { padding-block: 2.5cqh; }
+  .display[data-plain] .sh:not(.sh-show) .sh-side { font-size: 5cqw; }
+  .display[data-plain] .sh:not(.sh-show) .sh-n { font-size: 24cqw; }
+  .display[data-plain] .sh:not(.sh-show) :is(.sh-nm, .sh-nar) { font-size: 8cqw; }
+  .display[data-plain] .sh:not(.sh-show) .sh-at { font-size: 4.4cqw; }
+  .display[data-plain] .sh:not(.sh-show) .sh-wxnow { font-size: 3.4cqw; }
+  .display[data-plain] .sh:not(.sh-show) .sh-wxt { font-size: 7cqw; }
+  .display[data-plain] .sh:not(.sh-show) .sh-wxat { font-size: 3.6cqw; }
+}
 
 /* Very small phones (about 360 x 640): a little less room for the time, no bar, tighter edges */
 @media (max-height: 680px) and (max-width: 420px) and (orientation: portrait) {
