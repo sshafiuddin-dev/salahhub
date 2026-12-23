@@ -1149,3 +1149,28 @@ assert.equal(addressOf('month', 'iqama'), 'month');
   assert.equal(day(2026, 12, 23, { on: () => false }).length, 0);
   console.log('reminders ok');
 }
+
+// The Android app's player standing in for the Quran tab's <audio> (quran-native.js)
+{
+  const { nativeAudio } = await import('../quran-native.js');
+  const sent = [], events = [];
+  let q = { queue: [{ id: '1:1', url: 'u1' }, { id: '1:2', url: 'u2' }], at: 0, pos: 7000, repeat: 'all' };
+  const a = nativeAudio({ player: (j) => sent.push(JSON.parse(j)) }, { queue: () => q, follow: (s) => (s.id === '1:2' ? 'u2' : '') });
+  for (const e of ['play', 'pause', 'playing', 'ended']) a.addEventListener(e, () => events.push(e));
+  const last = () => sent[sent.length - 1];
+  a.src = 'u1'; a.play();
+  assert.deepEqual([last().cmd, last().at, last().pos, last().repeat, a.paused], ['load', 0, 7000, 2, false]);
+  a.report({ state: 'playing', id: '1:2', pos: 0, dur: 1, when: Date.now() });
+  assert.equal(a.src, 'u1', 'a late report about another surah is ignored');
+  a.report({ state: 'playing', id: '1:1', pos: 7000, dur: 60000, when: Date.now() });
+  assert.equal(a.duration, 60);
+  a.pause(); assert.equal(last().cmd, 'pause');
+  a.play(); assert.equal(last().cmd, 'play', 'paused, then played again: no reload');
+  q = { ...q, repeat: 'one' }; a.sync(); assert.deepEqual([last().cmd, last().repeat], ['repeat', 1]);
+  a.report({ state: 'playing', id: '1:2', ids: ['1:1', '1:2'], at: 1, pos: 0, dur: 30000, when: Date.now() });
+  assert.deepEqual([a.src, a.duration], ['u2', 30], 'the app moved on: the page follows');
+  a.report({ state: 'error', id: '1:2' }); q = { ...q, at: 1 }; a.play(); assert.equal(last().cmd, 'load', 'after an error, Play loads afresh');
+  a.report({ state: 'ended', id: '1:2' }); assert.deepEqual([a.ended, events.at(-1)], [true, 'ended']);
+  a.removeAttribute('src'); assert.equal(last().cmd, 'stop');
+  console.log('app player ok');
+}
