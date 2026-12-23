@@ -8,7 +8,7 @@ import {
 import * as mo from './motion.js';
 import { bubble, searchBox, crumbs, sheet as makeSheet, onSwipe, slideIn } from './controls.js';
 import { initOffline } from './quran-offline.js';
-import { nativeAudio } from './quran-native.js';
+import { nativeAudio, nativeOffline } from './quran-native.js';
 import { tileArt, starArt, paintedArt, paintingOf, arNames, isMakki, SURAH_AR } from './quran-art.js';
 import { esc } from './logic.js';
 import { icon } from './icons.js';
@@ -89,10 +89,13 @@ export function initQuran({ say, stopOthers }) {
   // wanted: the listener means it to be playing (not paused by them, by an adhan, or finished).
   // rec: set while getting over a dropped connection: { t: where to pick up, attempt, timer }.
   let wanted = false, rec = null, stallTimer = 0;
-  const off = initOffline(); // recitations kept on this device
+  // An app new enough keeps them itself, the same files the car plays
+  const appFiles = (() => { try { return typeof window.IqamaApp?.carList === 'function' && JSON.parse(window.IqamaApp.appInfo()).files === true; } catch (e) { return false; } })();
+  const off = appFiles ? nativeOffline(window.IqamaApp, { describe: (id) => { const i = cat && trackInfo(cat, id); return i && { url: i.url, title: label(i), sub: sub(i) }; } })
+    : initOffline(); // recitations kept on this device
   // In the Android app a download asked for here is kept for the car too (it cannot read this page's files): CarFiles
-  const keepDl = (url, e) => { off.keep(url, e, 'download'); try { window.IqamaApp?.carDownload?.(JSON.stringify([{ id: e.id, url, title: e.title, sub: e.sub }])); } catch (err) {} };
-  const carFiles = () => { try { return JSON.parse(window.IqamaApp?.carFiles?.() || 'null'); } catch (e) { return null; } };
+  const keepDl = (url, e) => { off.keep(url, e, 'download'); if (!appFiles) try { window.IqamaApp?.carDownload?.(JSON.stringify([{ id: e.id, url, title: e.title, sub: e.sub }])); } catch (err) {} };
+  const carFiles = () => { if (appFiles) return null; try { return JSON.parse(window.IqamaApp?.carFiles?.() || 'null'); } catch (e) { return null; } };
   // The Android app (new enough to say so) plays through its own player, the car's too; a browser and older apps here
   const native = (() => { try { return typeof window.IqamaApp?.player === 'function' && JSON.parse(window.IqamaApp.appInfo()).player === true; } catch (e) { return false; } })();
   const srcOf = (url) => (native ? url : off.src(url)); // the app has its own copies (CarFiles)
@@ -157,6 +160,7 @@ export function initQuran({ say, stopOthers }) {
       delete store.legacy;
       if (old && !cur) setCurrent(trackInfo(cat, old), 0);
       restoreQueue();
+      if (appFiles) off.refresh(); // the car's own files can be named now
       save();
       loadArabic();
       paint(); // Now playing's reciter heart needs the list
@@ -885,7 +889,7 @@ export function initQuran({ say, stopOthers }) {
   }
   async function saveToPhone(i) {
     if (!i) return;
-    if (offline() && !off.has(i.url)) return say('Connect to the internet to save this surah.');
+    if (offline() && (appFiles || !off.has(i.url))) return say('Connect to the internet to save this surah.');
     say(`Saving ${i.title} to Downloads…`);
     try {
       const r = await off.file(i.url);
@@ -920,7 +924,7 @@ export function initQuran({ say, stopOthers }) {
     if (zipJobs.has(m.id)) return;
     const infos = m.surahs.map(s => info(trackId(m.id, s))).filter(Boolean);
     if (!infos.length) return;
-    if (offline() && !infos.every(i => off.has(i.url))) return say('Connect to the internet to save these surahs.');
+    if (offline() && (appFiles || !infos.every(i => off.has(i.url)))) return say('Connect to the internet to save these surahs.');
     const job = { stop: false, done: 0 }, base = `${fileSafe(m.reciter)} - ${fileSafe(m.style)}`, folder = `${fileSafe(m.reciter)}/${fileSafe(m.style)}`;
     zipJobs.set(m.id, job); showZip(m);
     say(`Preparing ${count(infos.length, 'surah')} as a ZIP. Keep this page open.`);
@@ -1070,7 +1074,7 @@ export function initQuran({ say, stopOthers }) {
     const cut = (p.sub || '').indexOf(' · '), who = cut < 0 ? p.sub || '' : p.sub.slice(0, cut);
     const left = p.d ? `${Math.max(1, Math.round((p.d - p.t) / 60))} min left` : `From ${fmtTime(p.t)}`;
     return `<div class="qp-carry"><span class="qp-art qp-art-sm" aria-hidden="true">${tileFor(who, reciterOf(p.id))}</span>`
-      + `<div class="qp-carry-tx"><small>${p.car ? 'Carry on from the car' : 'Carry on'} · ${left}</small><b>${esc(p.title || '')}</b><span>${esc(p.sub || '')}</span>`
+      + `<div class="qp-carry-tx"><small>${p.car && !native ? 'Carry on from the car' : 'Carry on'} · ${left}</small><b>${esc(p.title || '')}</b><span>${esc(p.sub || '')}</span>`
       + (p.d ? `<i class="qp-carry-bar" aria-hidden="true"><i style="width:${Math.round(100 * p.t / p.d)}%"></i></i>` : '') + `</div>`
       + `<button class="d-btn d-btn-outline qp-carry-go" type="button" data-act="carry" aria-label="Play: ${esc(p.title || '')}, ${left}">${icon('play')}<span>Play</span></button></div>`;
   }

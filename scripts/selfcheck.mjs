@@ -1174,3 +1174,19 @@ assert.equal(addressOf('month', 'iqama'), 'month');
   a.removeAttribute('src'); assert.equal(last().cmd, 'stop');
   console.log('app player ok');
 }
+
+// Downloads in the Android app: the app's files behind the face of quran-offline.js (quran-native.js)
+{
+  const { nativeOffline } = await import('../quran-native.js');
+  let files = { '1:2': { bytes: 50 } };
+  const asked = [], removed = [], mem = { 'iqama-quran-saved': JSON.stringify({ u1: { id: '1:1', title: 't', sub: 's', bytes: 9, kind: 'download' }, u3: { id: '1:3', bytes: 9, kind: 'played' } }) };
+  const off = nativeOffline({ carList: () => JSON.stringify(files), carDownload: (j) => asked.push(...JSON.parse(j)), carRemove: (j) => removed.push(...JSON.parse(j)) },
+    { store: { getItem: (k) => mem[k], setItem: (k, v) => { mem[k] = v; } }, describe: (id) => ({ url: `u${id.split(':')[1]}`, title: id, sub: '' }) });
+  assert.deepEqual([asked.map(a => [a.id, a.played]), off.entry('u3')], [[['1:1', false]], null], 'an old download is asked of the app; an old played copy is forgotten');
+  assert.deepEqual(Object.keys(off.list()), ['u2'], "the car's own file is listed");
+  off.keep('u4', { id: '1:4' }); assert.equal(asked.at(-1).played, true);
+  const e = off.hold('u2'); off.refresh(); assert.equal(off.has('u2'), false, 'held: not listed again');
+  off.unhold('u2', e); assert.equal(off.has('u2'), true);
+  off.remove('u2'); assert.deepEqual(removed, ['1:2']);
+  console.log('app downloads ok');
+}

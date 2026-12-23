@@ -80,3 +80,82 @@ export function nativeAudio(app, { queue, follow }) {
   };
   return a;
 }
+
+// The same for downloads: in the Android app the surahs are the app's own files, shared with the car (CarFiles), with the
+// same face as quran-offline.js. The page keeps what each one is; the app says which are there and how far the others are.
+// describe(id) gives {url, title, sub} for a file the page does not know (the car's), once the lists have loaded.
+export function nativeOffline(app, { store = localStorage, describe }) {
+  const KEY = 'iqama-quran-saved';
+  let saved = {}, files = {}, timer = 0;
+  try { saved = JSON.parse(store.getItem(KEY) || '{}') || {}; } catch (e) {}
+  const write = () => { try { store.setItem(KEY, JSON.stringify(saved)); } catch (e) {} };
+  const subs = new Set(), held = new Set();
+  const emit = (url, id, what) => { for (const fn of subs) try { fn(url, id, what); } catch (e) {} };
+  const file = (url) => (saved[url] ? files[saved[url].id] : null);
+  const has = (url) => !!file(url)?.bytes;
+  const busy = (url) => { const f = file(url); return !!f && !f.bytes; };
+  const ask = (url, played) => { const e = saved[url]; try { app.carDownload(JSON.stringify([{ id: e.id, url, title: e.title, sub: e.sub, played }])); } catch (err) {} };
+  const forget = (ids) => { ids.forEach(id => delete files[id]); try { app.carRemove(JSON.stringify(ids)); } catch (e) {} };
+  // The copy the page kept before the app did goes once the app has its own
+  const unCache = (url) => { if (globalThis.caches) caches.open('quran-audio').then(c => c.delete(url)).catch(() => {}); };
+
+  function refresh() {
+    const before = files;
+    try { files = JSON.parse(app.carList() || '{}') || {}; } catch (e) { return; }
+    for (const id of Object.keys(files)) {
+      if (held.has(id) || Object.values(saved).some(e => e.id === id)) continue;
+      const d = describe(id);
+      if (d) saved[d.url] = { id, title: d.title, sub: d.sub, bytes: 0, at: Date.now(), kind: 'played' };
+    }
+    let going = false;
+    for (const [url, e] of Object.entries(saved)) {
+      const f = files[e.id];
+      if (f?.bytes) { if (!e.app || e.bytes !== f.bytes) { e.app = true; e.bytes = f.bytes; unCache(url); emit(url, e.id, 'state'); } }
+      else if (f) { going = true; emit(url, e.id, 'progress'); }
+      else if (before[e.id]) { // gone: removed to make room, or the download failed
+        const failed = !before[e.id].bytes;
+        if (e.kind !== 'download') delete saved[url]; else e.bytes = 0; // one asked for is asked again next time
+        emit(url, e.id, failed && e.kind === 'download' ? 'failed' : 'state');
+      }
+    }
+    write();
+    clearTimeout(timer); timer = going ? setTimeout(refresh, 1000) : 0;
+  }
+  function keep(url, meta, kind = 'played') {
+    if (!meta) return;
+    const e = saved[url] ||= { id: meta.id, title: meta.title || '', sub: meta.sub || '', bytes: 0, at: 0, kind };
+    e.at = Date.now();
+    if (kind === 'download') e.kind = kind;
+    held.delete(e.id);
+    ask(url, kind !== 'download');
+    refresh();
+    emit(url, e.id, 'state');
+  }
+  function hold(url) { const e = saved[url]; if (!e) return null; delete saved[url]; held.add(e.id); taken.set(url, e.id); write(); emit(url, e.id, 'state'); return e; }
+  function unhold(url, e) { if (!e || saved[url]) return; held.delete(e.id); saved[url] = e; write(); emit(url, e.id, 'state'); }
+  const taken = new Map(); // url -> id of what hold() took, for drop()
+  function drop(url) { const id = taken.get(url); if (!saved[url] && held.delete(id)) forget([id]); }
+  function remove(url) { if (hold(url)) drop(url); }
+  const list = () => Object.fromEntries(Object.entries(saved).filter(([u]) => has(u)));
+  const pending = () => Object.entries(saved).filter(([u, e]) => e.kind === 'download' && busy(u)).map(([url, e]) => ({ url, meta: e }));
+  const cancel = (url) => { if (busy(url)) remove(url); };
+
+  // downloads from before the app kept them, or that failed: asked again
+  refresh();
+  for (const [url, e] of Object.entries(saved)) if (!files[e.id]) { if (e.kind === 'download') ask(url, false); else { unCache(url); delete saved[url]; } }
+  refresh();
+  globalThis.document?.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+
+  return {
+    ok: true, has, src: (url) => url, keep, remove, hold, unhold, drop, cancel, pending, list, refresh,
+    cancelAll: () => { for (const j of pending()) cancel(j.url); },
+    guard: () => {}, space: () => Promise.resolve(null),
+    size: (url) => (saved[url]?.bytes ? Promise.resolve(saved[url].bytes)
+      : fetch(url, { method: 'HEAD', mode: 'cors', credentials: 'omit' }).then(r => Number(r.headers.get('Content-Length')) || 0).catch(() => 0)),
+    state: (url) => (has(url) ? 'kept' : busy(url) ? 'busy' : null),
+    progress: (url) => { const f = file(url); return f?.total > 0 ? Math.min(1, f.got / f.total) : 0; },
+    entry: (url) => saved[url] || null,
+    file: (url) => fetch(url, { mode: 'cors', credentials: 'omit' }), // "Save to phone": the page cannot read the app's files
+    on: (fn) => { subs.add(fn); },
+  };
+}
