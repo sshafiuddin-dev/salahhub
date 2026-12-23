@@ -8,6 +8,7 @@ import {
 import * as mo from './motion.js';
 import { bubble, searchBox, crumbs, sheet as makeSheet, onSwipe, slideIn } from './controls.js';
 import { initOffline } from './quran-offline.js';
+import { nativeAudio } from './quran-native.js';
 import { tileArt, starArt, paintedArt, paintingOf, arNames, isMakki, SURAH_AR } from './quran-art.js';
 import { esc } from './logic.js';
 import { icon } from './icons.js';
@@ -56,7 +57,7 @@ export function initQuran({ say, stopOthers }) {
   const toApp = () => {
     const app = window.IqamaApp;
     if (!app || typeof app.quranStore !== 'function') return; // a browser, or an app from before this
-    try { app.quranStore(JSON.stringify({ favR: store.favR, favT: store.favT, lists: store.lists, riwaya: store.riwaya, last: store.last })); } catch (e) {} // last: the car carries on from it when it is newer (CarQuran.newerLast)
+    try { app.quranStore(JSON.stringify({ favR: store.favR, favT: store.favT, lists: store.lists, riwaya: store.riwaya, last: store.last, shuffle: store.shuffle, rate: store.rate })); } catch (e) {} // last: the car carries on from it when it is newer (CarQuran.newerLast)
   };
   // Hearts tapped in the car (Android Auto) since the page last looked: [[track id or "r:<reciter>", on], ...], taken in before the app gets the store back
   const takeCar = () => {
@@ -92,7 +93,10 @@ export function initQuran({ say, stopOthers }) {
   // In the Android app a download asked for here is kept for the car too (it cannot read this page's files): CarFiles
   const keepDl = (url, e) => { off.keep(url, e, 'download'); try { window.IqamaApp?.carDownload?.(JSON.stringify([{ id: e.id, url, title: e.title, sub: e.sub }])); } catch (err) {} };
   const carFiles = () => { try { return JSON.parse(window.IqamaApp?.carFiles?.() || 'null'); } catch (e) { return null; } };
-  const audio = new Audio();
+  // The Android app (new enough to say so) plays through its own player, the car's too; a browser and older apps here
+  const native = (() => { try { return typeof window.IqamaApp?.player === 'function' && JSON.parse(window.IqamaApp.appInfo()).player === true; } catch (e) { return false; } })();
+  const srcOf = (url) => (native ? url : off.src(url)); // the app has its own copies (CarFiles)
+  const audio = native ? nativeAudio(window.IqamaApp, { queue: nativeQueue, follow }) : new Audio();
   audio.preload = 'metadata';
   audio.volume = store.vol;
   const isPlaying = () => !!audio.src && !audio.paused && !audio.ended;
@@ -123,6 +127,7 @@ export function initQuran({ say, stopOthers }) {
     + '<dialog class="qp-dlg" id="qp-dlg" aria-labelledby="qp-dlg-h"><div class="qp-dlg-in" id="qp-dlg-in"></div></dialog>');
   const player = $('qp-player'), now = $('qp-now'), dlg = $('qp-dlg'), dlgIn = $('qp-dlg-in'), app = document.querySelector('.app');
   $('qp-vol').value = Math.round(store.vol * 100);
+  if (native) now.querySelector('.qp-vol').style.display = 'none'; // the device's volume buttons set it
   bubble($('qp-vol'), 'rng-vol', (v) => `${v}%`); // the fill and a percent label above the thumb while it moves
 
   // ---- Catalogue ----
@@ -207,6 +212,35 @@ export function initQuran({ say, stopOthers }) {
     q = makeQueue(ids, ids.indexOf(cur.id), store.shuffle);
   }
 
+  // ---- The app's player (quran-native.js) ----
+  function nativeQueue() {
+    if (!cur) return null;
+    const ids = q ? q.order.map(i => q.ids[i]) : [cur.id];
+    const items = ids.map((id) => { const i = info(id); return id === cur.id ? { id, url: cur.url, title: cur.label, sub: cur.sub } : i && { id, url: i.url, title: label(i), sub: sub(i) }; });
+    const here = q && ids[q.pos] === cur.id ? q.pos : ids.indexOf(cur.id);
+    const queue = items.filter(t => t && t.url), at = queue.indexOf(items.slice(here).find(t => t && t.id === cur.id));
+    return at < 0 ? null : { queue, at, pos: (startAt || store.last?.t || 0) * 1000, repeat: store.repeat };
+  }
+  // The app went on to another surah, or the car picked one: the page follows
+  function follow(s) {
+    const i = info(s.id);
+    if (!i) { ensureCat().then(() => { if (info(s.id)) audio.report(s); }).catch(() => {}); return ''; }
+    const ids = (s.ids || []).filter(id => /^\d+:\d{1,3}$/.test(id)), here = ids[s.at] === s.id ? s.at : ids.indexOf(s.id);
+    const mine = q ? q.order.map(n => q.ids[n]) : [];
+    if (here >= 0 && mine.join() === ids.join()) q.pos = here;
+    else {
+      const random = q?.random;
+      q = makeQueue(here < 0 ? [s.id] : ids, Math.max(0, here));
+      if (random && random.surahs.includes(i.n)) q.random = random;
+    }
+    startAt = 0;
+    setCurrent(i, (s.pos || 0) / 1000);
+    nextLoop(); // random reciters: the next loop is picked at the last surah
+    save(); showPlayer(); mediaMeta();
+    if (!now.hidden) renderQueue();
+    return i.url;
+  }
+
   // ---- Playback ----
   function start() {
     stopOthers();
@@ -233,7 +267,7 @@ export function initQuran({ say, stopOthers }) {
     clearTimeout(rec.timer); rec.timer = 0;
     if (navigator.onLine !== false) rec.attempt++; // tries made while offline do not count against the limit
     startAt = rec.t;
-    audio.src = off.src(cur.url); // kept on the device by now? then it carries on with no connection at all
+    audio.src = srcOf(cur.url); // kept on the device by now? then it carries on with no connection at all
     audio.playbackRate = store.rate;
     audio.play().catch(() => {}); // a failure comes back as an 'error' event, which plans the next try
     paint();
@@ -265,7 +299,7 @@ export function initQuran({ say, stopOthers }) {
     setCurrent(i, at);
     save();
     startAt = at;
-    audio.src = off.src(i.url);
+    audio.src = srcOf(i.url);
     audio.playbackRate = store.rate;
     showPlayer();
     paint(); paintTime(); mediaMeta();
@@ -326,7 +360,7 @@ export function initQuran({ say, stopOthers }) {
       const at = store.last?.t || 0;
       if (!cur.url) return void ensureCat().then(() => { restoreQueue(); load(cur.id, at, true); }).catch(() => say('Could not load the reciters. Check the connection.'));
       startAt = at;
-      audio.src = off.src(cur.url);
+      audio.src = srcOf(cur.url);
       audio.playbackRate = store.rate;
       ensureCat().then(() => { restoreQueue(); if (!now.hidden) renderQueue(); }).catch(() => {});
       mediaMeta();
@@ -379,7 +413,7 @@ export function initQuran({ say, stopOthers }) {
     q = s.q; cur = s.cur; store.last = s.last ? { ...s.last, t: s.t } : null;
     save();
     startAt = s.t;
-    audio.src = off.src(cur.url);
+    audio.src = srcOf(cur.url);
     audio.playbackRate = store.rate;
     showPlayer(); paint(); paintTime(); mediaMeta();
   }
@@ -456,7 +490,7 @@ export function initQuran({ say, stopOthers }) {
   // its notification and lock screen, and take its buttons through window.iqamaMedia (set up at the end).
   function appMedia() {
     const app = window.IqamaApp;
-    if (!app || typeof app.media !== 'function') return; // a browser, or an app from before this
+    if (native || !app || typeof app.media !== 'function') return; // a browser, an app from before this, or its own player
     const at = (v) => (Number.isFinite(v) ? v : 0);
     try {
       app.media(JSON.stringify(cur ? { state: active() ? 'playing' : 'paused', title: cur.label, artist: cur.sub,
@@ -500,6 +534,7 @@ export function initQuran({ say, stopOthers }) {
     rb.setAttribute('aria-pressed', String(favR)); rb.setAttribute('aria-label', favR ? `Remove ${who} from favorite reciters` : `Add ${who} to favorite reciters`); rb.title = rb.getAttribute('aria-label');
     all('[data-q="rate"]').forEach(el => { el.firstElementChild.textContent = `${store.rate}×`; el.setAttribute('aria-label', `Playback speed ${store.rate}×`); });
     markRows();
+    if (native) audio.sync();
     if ('mediaSession' in navigator) try { navigator.mediaSession.playbackState = playing ? 'playing' : 'paused'; } catch (e) {}
     appMedia();
   }
@@ -1427,5 +1462,9 @@ export function initQuran({ say, stopOthers }) {
   const appCmd = { play: () => { if (!active()) togglePlay(); }, pause, next: () => step(1), prev: () => step(-1),
     seek: (t) => { if (Number.isFinite(t)) audio.currentTime = t; }, interrupt: api.interrupt, resume: api.resume, favs: carSync };
   window.iqamaMedia = (name, arg) => { if (Object.hasOwn(appCmd, name)) appCmd[name](arg); };
+  if (native) {
+    window.iqamaPlayer = (s) => { if (s?.state === 'error') say('This recitation could not load. Check the connection, or try another reciter.'); audio.report(s); };
+    try { audio.report(JSON.parse(window.IqamaApp.playerState() || 'null')); } catch (e) {} // already playing when the page opened
+  }
   return api;
 }
