@@ -1233,3 +1233,11 @@ assert.equal(addressOf('month', 'iqama'), 'month');
   assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), []);
   console.log('unique ids ok');
 }
+
+// an add button without data-k finds no list, and nothing happens when tapped
+{
+  const src = (await import('node:fs')).readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const buttons = src.match(/<button [^>]*data-add-khutbah[^>]*>/g);
+  assert.ok(buttons.length === 2 && buttons.every(b => b.includes(' data-k="')));
+  console.log('khutbah add ok');
+}
