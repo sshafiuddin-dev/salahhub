@@ -322,7 +322,7 @@ body { font-feature-settings: "kern", "liga"; }
 /* the writing sits right of the margin */
 :root[data-palette="hand"] .topbar { margin-left: calc(var(--margin-x) + clamp(.9rem, 2.2vw, 1.6rem)); }
 :root[data-palette="hand"] .tab { padding-left: calc(var(--margin-x) + clamp(.9rem, 2.2vw, 1.6rem)); }
-:root[data-palette="hand"] .display { padding-left: max(calc(var(--margin-x) + clamp(.9rem, 2.2vw, 1.6rem)), env(safe-area-inset-left, 0px)); }
+:root[data-palette="hand"] .display { padding-left: max(calc(var(--margin-x) + clamp(.9rem, 2.2vw, 1.6rem)), env(safe-area-inset-left, 0px), var(--sal, 0px)); }
 /* the clock card and the full screen card are now plain writing on the sheet */
 :root[data-palette="hand"] .sky-tint, :root[data-palette="hand"] .sky-print { display: none; }
 /* The masjid board sheet, written by hand */
