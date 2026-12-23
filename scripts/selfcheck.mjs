@@ -1,7 +1,7 @@
 // Run with: node scripts/selfcheck.mjs
 import assert from 'node:assert/strict';
 import { parse, fromSchedule, read } from '../functions/_lib/parse.js';
-import { handle } from '../functions/api/iqama.js';
+import { handle, onRequestGet as iqamaRoute } from '../functions/api/iqama.js';
 import { handle as alertsHandle, pick as pickAlerts } from '../functions/api/alerts.js';
 import { handle as feedbackHandle } from '../functions/api/feedback.js';
 import { where as whereFrom, handle as whereHandle } from '../functions/api/where.js';
@@ -310,12 +310,14 @@ assert.equal(NEAR_MILES, 10);
 assert.ok(Math.abs(NEAR_KM - 16.09) < 0.01, '10 miles is 16.09 km');
 const iscj = MASJIDS.find(m => m.id === 'iscj');
 assert.ok(iscj && iscj.source === '/api/iqama' && iscj.daily === 'iqama.json', 'ISCJ is on the list with its timetable sources');
-assert.equal(nearestMasjid({ lat: 40.388, lng: -74.531 })?.id, 'iscj', 'Dayton (about 2 miles) is near ISCJ');
-assert.equal(nearestMasjid({ lat: 40.454, lng: -74.482 })?.id, 'iscj', 'North Brunswick (about 6 miles) is near ISCJ');
-assert.equal(nearestMasjid({ lat: 40.486, lng: -74.452 })?.id, 'iscj', 'New Brunswick (about 9 miles) is near ISCJ');
-assert.equal(nearestMasjid({ lat: 40.518, lng: -74.412 }), null, 'Edison (about 12 miles) is outside 10 miles');
-assert.equal(nearestMasjid({ lat: 40.222, lng: -74.762 }), null, 'Trenton (about 15 miles) is outside 10 miles');
-assert.equal(nearestMasjid({ lat: 40.713, lng: -74.006 }), null, 'Manhattan is not near any masjid');
+const open = MASJIDS.map(m => ({ ...m, off: false })); // the distance rules, as they apply once a masjid is on
+assert.equal(nearestMasjid({ lat: 40.384, lng: -74.563 }), null, 'a masjid that is off is never used');
+assert.equal(nearestMasjid({ lat: 40.388, lng: -74.531 }, open)?.id, 'iscj', 'Dayton (about 2 miles) is near ISCJ');
+assert.equal(nearestMasjid({ lat: 40.454, lng: -74.482 }, open)?.id, 'iscj', 'North Brunswick (about 6 miles) is near ISCJ');
+assert.equal(nearestMasjid({ lat: 40.486, lng: -74.452 }, open)?.id, 'iscj', 'New Brunswick (about 9 miles) is near ISCJ');
+assert.equal(nearestMasjid({ lat: 40.518, lng: -74.412 }, open), null, 'Edison (about 12 miles) is outside 10 miles');
+assert.equal(nearestMasjid({ lat: 40.222, lng: -74.762 }, open), null, 'Trenton (about 15 miles) is outside 10 miles');
+assert.equal(nearestMasjid({ lat: 40.713, lng: -74.006 }, open), null, 'Manhattan is not near any masjid');
 const two = [{ id: 'far', lat: 40.45, lng: -74.45 }, { id: 'close', lat: 40.39, lng: -74.55 }];
 assert.equal(nearestMasjid({ lat: 40.384, lng: -74.563 }, two)?.id, 'close', 'with two masjids in range, the nearest one is used');
 assert.ok(Math.abs(km({ lat: 0, lng: 0 }, { lat: 0, lng: 1 }) - 111.2) < 0.5);
@@ -1212,4 +1214,22 @@ assert.equal(addressOf('month', 'iqama'), 'month');
   patch(host, el('DIV', {}, [el('I'), el('B')]));
   assert.deepEqual(host.childNodes.map(n => n.nodeName), ['I', 'B']);
   console.log('steady redraw ok');
+}
+
+// ISCJ is off until written permission: the route answers without reading iscj.org, and no copy of its times ships
+{
+  const real = globalThis.fetch; let asked = 0; globalThis.fetch = async () => { asked++; };
+  const r = await iqamaRoute({ request: new Request('https://x.test/api/iqama') });
+  globalThis.fetch = real;
+  assert.deepEqual([r.status, asked], [410, 0]);
+  assert.ok(!(await import('node:fs')).existsSync(new URL('../iqama.json', import.meta.url)));
+  console.log('masjid off ok');
+}
+
+// the app finds elements by id, so an id used twice sends text into the wrong one
+{
+  const html = (await import('node:fs')).readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), []);
+  console.log('unique ids ok');
 }

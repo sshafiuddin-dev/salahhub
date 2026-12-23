@@ -46,7 +46,6 @@ IqamaHub shows the same list under Settings, About.
 |---|---|---|---|
 | Prayer time calculator | [PrayTimes.org](http://praytimes.org/) v2.3 by Hamid Zarrabi-Zadeh, as adapted in Adhan Clock | GNU LGPL 3.0, see `lib/PRAYTIMES-LICENSE` | `lib/PrayTimes.js` |
 | Calculation methods and the adaptation above | [Adhan Clock](https://github.com/adhanclock/PWA) © 2022 AdhanClock.com | MIT, see `lib/ADHANCLOCK-LICENSE` | `lib/` |
-| Iqama and Jumuʿah times near the masjid | [Islamic Society of Central Jersey](https://iscj.org/#prayer-times), read from iscj.org | | `functions/`, `scripts/fetch-iqama.mjs`, `iqama.json` |
 
 ### Weather and places
 

@@ -32,4 +32,6 @@ export async function handle(url, cache, get, now = Date.now()) {
   }
 }
 
-export const onRequestGet = ({ request }) => handle(request.url, caches.default, fetch);
+// Switched off until ISCJ gives written permission: nothing is read from iscj.org. To turn it on again:
+// export const onRequestGet = ({ request }) => handle(request.url, caches.default, fetch);
+export const onRequestGet = () => json(DOWN, 410, { 'cache-control': 'no-store' });
