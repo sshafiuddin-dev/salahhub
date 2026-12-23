@@ -203,3 +203,21 @@ export function onSwipe(el, fn, ok = () => true) {
 }
 // The view a swipe brought in slides in from that side (a fade with Reduce motion, nothing in E-ink: animate decides)
 export const slideIn = (el, dir) => animate(el, { translate: [`${dir * 40}px 0`, '0 0'], opacity: [0, 1] }, { duration: T.dur.normal, ease: T.ease });
+
+// Make `from` show what `to` shows, keeping the elements that are already there: a clock redrawn every second would
+// otherwise rebuild its glass cards, which blink on a phone.
+export function patch(from, to) {
+  const old = [...from.childNodes], next = [...to.childNodes];
+  next.forEach((n, i) => {
+    const o = old[i];
+    if (!o) from.append(n);
+    else if (o.nodeName !== n.nodeName) o.replaceWith(n);
+    else if (o.nodeType !== 1) { if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue; }
+    else {
+      for (const a of [...o.attributes]) if (!n.hasAttributeNS(a.namespaceURI, a.localName)) o.removeAttributeNS(a.namespaceURI, a.localName);
+      for (const a of [...n.attributes]) if (o.getAttributeNS(a.namespaceURI, a.localName) !== a.value) o.setAttributeNS(a.namespaceURI, a.name, a.value);
+      patch(o, n);
+    }
+  });
+  old.slice(next.length).forEach(o => o.remove());
+}

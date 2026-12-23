@@ -1190,3 +1190,26 @@ assert.equal(addressOf('month', 'iqama'), 'month');
   off.remove('u2'); assert.deepEqual(removed, ['1:2']);
   console.log('app downloads ok');
 }
+
+// Redrawing keeps the elements on screen (controls.js patch), so nothing blinks each second
+{
+  const { patch } = await import('../controls.js');
+  const el = (nodeName, attrs = {}, kids = []) => {
+    const n = { nodeName, nodeType: 1, childNodes: [], attrs: new Map(Object.entries(attrs)),
+      get attributes() { return [...this.attrs].map(([name, value]) => ({ name, localName: name, namespaceURI: null, value })); },
+      hasAttributeNS(_, k) { return this.attrs.has(k); }, getAttributeNS(_, k) { return this.attrs.get(k) ?? null; },
+      setAttributeNS(_, k, v) { this.attrs.set(k, v); }, removeAttributeNS(_, k) { this.attrs.delete(k); },
+      append(c) { c.parent?.childNodes.splice(c.parent.childNodes.indexOf(c), 1); c.parent = this; this.childNodes.push(c); },
+      replaceWith(c) { this.parent.childNodes.splice(this.parent.childNodes.indexOf(this), 1, c); c.parent = this.parent; },
+      remove() { this.parent.childNodes.splice(this.parent.childNodes.indexOf(this), 1); } };
+    kids.forEach(k => n.append(k)); return n;
+  };
+  const text = (nodeValue) => ({ nodeName: '#text', nodeType: 3, nodeValue });
+  const sec = text(':07'), card = el('P', { class: 'a', hidden: '' }, [sec]), host = el('DIV', {}, [card, el('B')]);
+  patch(host, el('DIV', {}, [el('P', { class: 'b' }, [text(':08')])]));
+  assert.ok(host.childNodes[0] === card && card.childNodes[0] === sec, 'the same elements stay');
+  assert.deepEqual([sec.nodeValue, [...card.attrs], host.childNodes.length], [':08', [['class', 'b']], 1]);
+  patch(host, el('DIV', {}, [el('I'), el('B')]));
+  assert.deepEqual(host.childNodes.map(n => n.nodeName), ['I', 'B']);
+  console.log('steady redraw ok');
+}

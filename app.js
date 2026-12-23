@@ -4,7 +4,7 @@ import { tidy, rowsWeather, parseAddress, addressOf, SETTINGS_SUBS, MASJIDS, NEA
 import { skyTop, updateSky, mountSky, redrawSky, skyWhy } from './sky.js';
 import { CLOCKS, renderClock, renderTimes, AR, AR_JUM } from './clocks.js';
 import { animate, swap, fade, rows, lift, turn } from './motion.js';
-import { bubble, stepper, searchBox, crumbs, sheet, onSwipe, slideIn } from './controls.js';
+import { bubble, stepper, searchBox, crumbs, sheet, onSwipe, slideIn, patch } from './controls.js';
 import { startTour, tourOpen } from './tour.js';
 import { initRemote } from './remote.js';
 import { initCounter, counterHtml, setGroup, isDone as isDoneKey, paint as paintCount } from './counter.js';
@@ -2189,7 +2189,9 @@ $('clock').addEventListener('pointerdown', (e) => { wxArmed = e.target.closest('
 // The board is redrawn every second; a keyboard user on one of its buttons keeps focus on the new copy
 function redraw(el, html) {
   const f = document.activeElement, key = f && el.contains(f) ? ['data-swap', 'data-bell', 'data-times', 'data-say'].find(k => f.hasAttribute(k)) : null;
-  el.innerHTML = html;
+  const t = document.createElement('template');
+  t.innerHTML = html;
+  patch(el, t.content);
   fitBoard(el);
   if (key) el.querySelector(key === 'data-bell' ? `[data-bell="${f.dataset.bell}"]` : `button[${key}]`)?.focus({ preventScroll: true });
 }
