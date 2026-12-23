@@ -742,7 +742,7 @@ h2 + .msj-card { border-top: 0; padding-top: 0; }
 /* Full screen display */
 .display {
   position: fixed; inset: 0; z-index: 50; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 1rem;
-  padding: max(1.25rem, max(env(safe-area-inset-top, 0px), var(--sat, 0px))) max(clamp(1rem, 4vw, 3.5rem), env(safe-area-inset-right, 0px)) max(1.25rem, max(env(safe-area-inset-bottom, 0px), var(--sab, 0px))) max(clamp(1rem, 4vw, 3.5rem), env(safe-area-inset-left, 0px));
+  padding: max(1.25rem, max(env(safe-area-inset-top, 0px), var(--sat, 0px))) max(clamp(1rem, 4vw, 3.5rem), env(safe-area-inset-right, 0px), var(--sar, 0px)) max(1.25rem, max(env(safe-area-inset-bottom, 0px), var(--sab, 0px))) max(clamp(1rem, 4vw, 3.5rem), env(safe-area-inset-left, 0px), var(--sal, 0px));
   background: var(--paper); color: var(--ink); overflow: hidden; isolation: isolate; /* its own weather layers sit just above this paper */
 }
 .display.idle, .display.idle * { cursor: none; }
