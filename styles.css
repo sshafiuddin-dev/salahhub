@@ -1019,7 +1019,7 @@ h2 + .msj-card { border-top: 0; padding-top: 0; }
 .display[data-plain] .sh:not(.sh-show) .sh-tap { display: none; } /* a tap on the next prayer card still shows the times */
 .display[data-plain] .sh.sh-w:not(.sh-show) { grid-template-rows: minmax(0, 1fr) max-content; }
 .display[data-plain] .sh:not(.sh-show) .sh-warn { order: 1; flex-wrap: nowrap; white-space: nowrap; margin: calc(var(--u) * 1.4) 0 0; border-bottom: 0; border-top: 1px solid var(--clear); }
-.display[data-plain] .sh:not(.sh-show) .sh-warn small { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.display[data-plain] .sh:not(.sh-show) .sh-warn :is(span, small) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 /* a large tablet is outside the small-screen rules further down, so the plain view states them here */
 @media (min-width: 48.01rem) and (min-height: 42.01rem), (min-width: 48.01rem) and (orientation: portrait) {
@@ -1053,6 +1053,22 @@ h2 + .msj-card { border-top: 0; padding-top: 0; }
   .display[data-plain] .sh:not(.sh-show) .sh-wxnow { font-size: 3.4cqw; }
   .display[data-plain] .sh:not(.sh-show) .sh-wxt { font-size: 7cqw; }
   .display[data-plain] .sh:not(.sh-show) .sh-wxat { font-size: 3.6cqw; }
+}
+
+/* the columns follow the screen, not the longest line: a long alert or weather line must not push the cards off the side */
+.display[data-plain] .sh:not(.sh-show) { grid-template-columns: minmax(0, 1fr); }
+.display[data-plain] .sh:not(.sh-show) .sh-wxnow { flex-wrap: wrap; justify-content: center; }
+/* upright: the clocks sit in the middle, clear of the buttons a tap brings down, which start below the phone's status bar */
+@media (orientation: portrait) {
+  .display[data-plain] .dx-top { top: 2.5rem; }
+  .display[data-plain] .dx-small { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; }
+  .display[data-plain] .sh:not(.sh-show) { height: auto; max-height: 100%; }
+  .display[data-plain] .sh:not(.sh-show) .sh-clk { padding-block: max(1rem, 2.5cqh); }
+}
+/* upright phone: the countdown stays on one line inside its card */
+@media (orientation: portrait) and (max-width: 48rem) {
+  .display[data-plain] .sh:not(.sh-show) .sh-n { font-size: min(calc(var(--u) * 21), 23cqw); white-space: nowrap; }
+  .display[data-plain] .sh:not(.sh-show) .sh-warn { flex-wrap: wrap; white-space: normal; } /* the alert takes a second line rather than being cut off */
 }
 
 /* Very small phones (about 360 x 640): a little less room for the time, no bar, tighter edges */
