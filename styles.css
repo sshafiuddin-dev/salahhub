@@ -816,6 +816,7 @@ h2 + .msj-card { border-top: 0; padding-top: 0; }
 .al-copy { justify-self: start; margin: .2rem 0 0; }
 .al-time-list { display: grid; gap: .4rem; }
 .al-time { display: inline-flex; align-items: center; gap: .5rem; }
+.al-time input { min-width: 9rem; } /* room for "12:00 PM" beside the clock icon in the Android app */
 .al-note { font-size: .85rem; color: var(--muted); }
 
 /* Weather panel */

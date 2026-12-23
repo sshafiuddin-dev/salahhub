@@ -1214,7 +1214,7 @@ function alertCard(k) {
     ? `${step('before', 'Before Suhoor ends')}<p class="al-note">Ramadan only. Suhoor ends at Imsak or the Fajr adhan, as set in Settings, Ramadan.</p>`
     : k === 'jumuah'
     ? `${step('before', 'Before khutbah')}<div class="al-row al-times"><label for="al-jumuah-time-0">Khutbah times</label><span class="al-time-list" id="al-jumuah-times">${khutbahRows(a.times)}</span></div>`
-      + `<div class="al-row"><button class="act-tile" type="button" data-add-khutbah aria-label="Add another khutbah">${icon('plus')}<span>Add khutbah</span></button></div><p class="al-note" id="al-jumuah-note"></p>`
+      + `<div class="al-row"><button class="act-tile" type="button" data-add-khutbah data-k="jumuah" aria-label="Add another khutbah">${icon('plus')}<span>Add khutbah</span></button></div><p class="al-note" id="al-jumuah-note"></p>`
     : k === 'eid'
     ? `${step('before', 'Before Eid salah')}<div class="al-row al-times"><label for="al-eid-time-0">Eid salah times</label><span class="al-time-list" id="al-eid-times">${khutbahRows(a.times, 'eid')}</span></div>`
       + `<div class="al-row"><button class="act-tile" type="button" data-add-khutbah data-k="eid" aria-label="Add another Eid salah">${icon('plus')}<span>Add Eid salah</span></button></div>`
