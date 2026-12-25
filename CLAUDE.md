@@ -6,6 +6,7 @@ Read [PRODUCT.md](PRODUCT.md) (who it is for, what must never break) and [DESIGN
 - **Test:** `node scripts/selfcheck.mjs` must pass. Lines about iscj.org, nominatim or open-meteo failing to load are network noise when offline.
 - **Every shipped change:** raise `CACHE` in `sw.js` (`iqama-vNNN`); a new file goes into `SHELL` and `WATCHED` there.
 - **Oldest screen: a 2015 Fire 7 (Chrome 108).** No `color-mix()` after the Liquid Glass comment in `look.css` (selfcheck fails), no `@starting-style`; use `@supports` with a plain fallback for anything newer. Animate only opacity, transform and colour.
+- **LG TVs from 2022 and 2023 (Chrome 87 and 94)** work through `old-browser.js`, which `boot.js` loads only before Chrome 105 and which rewrites the stylesheets for them. No top-level `await` (selfcheck fails), and no script syntax newer than Chrome 87.
 - **Themes** are `data-palette` on `<html>` (paper = Classic, eink, hand, rounded, contrast); Liquid Glass is `rounded` plus `data-liquid="on"`. Brightness is `data-dim` 0 to 4. Every Rounded or Liquid rule is scoped to its attribute so the other themes do not change.
 - **Words:** "this device", never "this tablet". Religious text is never typed from memory: copy it from a named source and show the reference (PRODUCT.md, principle 6).
 - **Quick look:** `python3 -m http.server 8767` in the repo root, then open `http://localhost:8767/`. Weather, ISCJ and OpenStreetMap need network access.

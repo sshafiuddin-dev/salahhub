@@ -73,7 +73,6 @@ async function approxPlace(ms = 4000) {
     return { lat: +j.lat.toFixed(3), lng: +j.lng.toFixed(3), zone: validZone(j.zone) ? j.zone : DEVICE_ZONE, name: (typeof j.name === 'string' && j.name ? j.name : 'Your area').slice(0, 80), approx: true };
   } catch (e) { return null; }
 }
-if (firstRun) settings.place = await approxPlace();
 if (!ADHANS[settings.adhan]) settings.adhan = DEFAULTS.adhan;
 if (!FAJR_ADHANS[settings.fajrAdhan]) settings.fajrAdhan = DEFAULTS.fajrAdhan;
 if (!CLOCKS[settings.clock]) settings.clock = DEFAULTS.clock;
@@ -1789,9 +1788,8 @@ $('clock').addEventListener('click', (e) => { if (e.target.closest('[data-masjid
 $('msj-open').addEventListener('click', openMasjids);
 
 // Location
-function setPlace(pl) {
+function usePlace(pl) {
   settings.place = pl;
-  settings.asked = true;
   save();
   showAsk();
   $('results').replaceChildren();
@@ -1800,6 +1798,10 @@ function setPlace(pl) {
   buildForm();
   tick();
   sync(false, true); // the weather here, and the timetable of a masjid that is now near
+}
+function setPlace(pl) {
+  settings.asked = true;
+  usePlace(pl);
   const needIqama = !near() && !Object.keys(settings.iqama).length;
   if (needIqama) go('settings', 'iqama');
   say(`Times are now for ${place().name}.${needIqama ? ' Set your masjid’s iqama times here.' : ''}`, null, true);
@@ -1892,6 +1894,8 @@ function showAsk() {
     : `Times for ${pl.name}. Somewhere else? Set your location for your own adhan times.`;
 }
 showAsk();
+// Not a top-level await: browsers before Chrome 89 (LG TVs up to 2022) cannot read a file that has one, and show a blank page
+if (firstRun) approxPlace().then(pl => { if (pl && !settings.place) usePlace(pl); });
 // the notice goes once all five are set or it is closed
 function showIqamaNote() { $('moved-note').hidden = !settings.iqamaNote || Object.keys(settings.iqama).length >= PRAYERS.length; }
 $('moved-set').addEventListener('click', () => go('settings', 'iqama'));
@@ -2748,7 +2752,7 @@ if (!navigator.onLine) showNet('off');
 // Self-update, for a tablet that is never reloaded by hand. Every 30 minutes (and when the connection returns) the page asks the server
 // whether any of its files changed since it loaded; if so, it reloads itself at a quiet moment: no sound playing, no alert,
 // nobody touching it for a minute, no adhan or iqama within 2 minutes. The full screen view is restored after the reload.
-const WATCHED = ['./', 'privacy', 'terms', 'boot.js', 'tour.js', 'fonts.css', 'daisy.css', 'styles.css', 'look.css', 'app.js', 'logic.js', 'sky.js', 'clocks.js', 'weather.js', 'qibla.js', 'ramadan.js', 'quran-data.js', 'ramadan-texts.js', 'nawawi.js', 'adhkar.js', 'hisn.js', 'quran.js', 'quran-native.js', 'quran-logic.js', 'quran-offline.js', 'motion.js', 'icons.js', 'controls.js', 'remote.js', 'feedback.js', 'counter.js'];
+const WATCHED = ['./', 'privacy', 'terms', 'boot.js', 'old-browser.js', 'tour.js', 'fonts.css', 'daisy.css', 'styles.css', 'look.css', 'app.js', 'logic.js', 'sky.js', 'clocks.js', 'weather.js', 'qibla.js', 'ramadan.js', 'quran-data.js', 'ramadan-texts.js', 'nawawi.js', 'adhkar.js', 'hisn.js', 'quran.js', 'quran-native.js', 'quran-logic.js', 'quran-offline.js', 'motion.js', 'icons.js', 'controls.js', 'remote.js', 'feedback.js', 'counter.js'];
 let loadedVersion = '', updateWaiting = false, lastTouch = Date.now();
 for (const t of ['pointerdown', 'keydown', 'touchstart']) addEventListener(t, () => { lastTouch = Date.now(); }, { passive: true });
 // A wall tablet comes back to Today by itself: after 2 minutes untouched, off any other screen (but not while audio plays,
