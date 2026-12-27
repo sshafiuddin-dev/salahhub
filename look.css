@@ -868,3 +868,20 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   :root[data-palette="rounded"] .sh .sh-hm { margin-block: .1em 0; }
   :root[data-palette="rounded"] #dx-small .sh-clk { justify-self: stretch; } /* full screen: as wide as the countdown card, so the big time stays inside */
 }
+
+/* Motion for the phone bars (DESIGN.md, Motion). Scrolling down shrinks the dock (its labels fade, its icons settle); the big title
+   shrinks as the page scrolls (--fa); the More menu grows out of its button. Opacity and transform only; nothing in Reduce motion or E-ink. */
+@media (max-width: 48rem) {
+  :root:not([data-palette="eink"]) .dockbar .d-dock-label { transition: opacity var(--m-normal) var(--m-ease), transform var(--m-normal) var(--m-ease); }
+  :root:not([data-palette="eink"]) .dockbar > a svg { transition: transform var(--m-normal) var(--m-ease); }
+  :root[data-dock="small"]:not([data-palette="eink"]) .dockbar .d-dock-label { opacity: 0; transform: translateY(-.5rem); }
+  :root[data-dock="small"]:not([data-palette="eink"]) .dockbar > a svg { transform: translateY(.45rem) scale(.9); }
+  :root:not([data-palette="eink"]) .topbar h1 { transform-origin: left center; transform: scale(calc(1 - var(--fa, 0) * .22)); }
+  :root:not([data-palette="eink"]) .dockbar .more[open] .more-menu, :root:not([data-palette="eink"]) .dockbar details.more[open] .more-menu { animation: mm-grow var(--m-normal) var(--m-ease); transform-origin: 50% 100%; }
+}
+@keyframes mm-grow { from { opacity: 0; scale: .6; } }
+@media (prefers-reduced-motion: reduce) {
+  .dockbar .d-dock-label, .dockbar > a svg { transition: none !important; transform: none !important; opacity: 1 !important; }
+  .topbar h1 { transform: none !important; }
+  .dockbar .more[open] .more-menu { animation: none !important; }
+}
