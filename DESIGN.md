@@ -111,7 +111,7 @@ Every duration, easing and distance comes from `motion.js` (`T`) or its CSS copi
   Today highlight, which eases in (`swap`) once when the next prayer changes.
 - Phone bars: the pill behind the open dock tab glides from the tab it left (`glide`) and its icon rises into place. Scrolling down folds the
   whole dock into one small pill at the left (`.dock-mini`) that holds the open tab's icon; a tap on it, or scrolling up, opens the bar again, and the
-  folded bar cannot be tapped or focused (`visibility`). The page title shrinks as the page scrolls (`--fa`). More is one card that grows out of its
+  folded bar cannot be tapped or focused (`visibility`). The page title shrinks as the page scrolls (`--fa`) and moves to the middle of the screen, while the top bar's buttons keep only their icons (`data-bar="compact"`; the bar keeps its height). More is one card that grows out of its
   button (`mm-grow`). A sideways swipe on Today, Qibla or Weather moves to the next of the three (not on the board or the dua card). E-ink: none of this
   moves and the dock stays; Reduce motion: the dock and the pill only fade.
 - Lists come in with `rows` when a screen opens: Today's times, the Month table from today on, the Ramadan table from tonight on.

@@ -588,8 +588,26 @@ function ramadanCtx() {
 function edgeFade() {
   const t = document.querySelector('.tab:not([hidden])'), f = t ? Math.min(t.scrollTop / 48, 1).toFixed(2) : '0';
   if (f !== edgeFade.f) { edgeFade.f = f; document.documentElement.style.setProperty('--fa', f); }
+  centreTitle();
+  const compact = f === '1.00' && matchMedia(PHONE_Q).matches; // scrolled: the title is centred and the top bar's buttons keep only their icons
+  if (compact !== (root.dataset.bar === 'compact')) {
+    if (compact) root.style.setProperty('--bar-keep', document.querySelector('.topbar').offsetHeight + 'px'); // the bar keeps its height, so the page does not shift
+    root.dataset.bar = compact ? 'compact' : '';
+  }
+}
+// How far the title must move to sit in the middle of the screen once scaled to 78% from its left edge (--tcx): measured with its scale off, again when the words or the width change
+function centreTitle() {
+  const h = $('tab-title'), key = `${h.textContent}|${innerWidth}`;
+  if (key === centreTitle.key) return;
+  centreTitle.key = key;
+  const keep = h.style.transform; h.style.transform = 'none';
+  const r = document.createRange(); r.selectNodeContents(h);
+  const b = r.getBoundingClientRect();
+  h.style.transform = keep;
+  root.style.setProperty('--tcx', Math.round(innerWidth / 2 - (b.left + b.width * .78 / 2)) + 'px');
 }
 const barSizes = () => { const s = document.documentElement.style, h = (q) => document.querySelector(q)?.offsetHeight || 0; s.setProperty('--bar-t', h('.topbar') + 'px'); s.setProperty('--bar-b', h('.dockbar') + 'px'); };
+document.fonts?.ready.then(() => { centreTitle.key = ''; centreTitle(); }); // the words are wider once the fonts are in
 const barWatch = new ResizeObserver(barSizes);
 for (const el of document.querySelectorAll('.topbar, .dockbar')) barWatch.observe(el);
 let lastTop = 0;

@@ -881,7 +881,10 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   :root:not([data-palette="eink"]) .dockbar { transition: opacity var(--m-normal) var(--m-ease), transform var(--m-normal) var(--m-ease), visibility 0s; }
   :root[data-dock="small"]:not([data-palette="eink"]) .dockbar { opacity: 0; visibility: hidden; transform: scale(.2, .8); transform-origin: 0 100%; pointer-events: none; transition-property: opacity, transform, visibility; transition-delay: 0s, 0s, var(--m-normal); }
   :root[data-dock="small"]:not([data-palette="eink"]) .dock-mini { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
-  :root:not([data-palette="eink"]) .topbar h1 { transform-origin: left center; transform: scale(calc(1 - var(--fa, 0) * .22)); }
+  :root:not([data-palette="eink"]) .topbar h1 { transform-origin: left center; transform: translateX(calc(var(--tcx, 0px) * var(--fa, 0))) scale(calc(1 - var(--fa, 0) * .22)); }
+  :root[data-bar="compact"]:not([data-palette="eink"]) .topbar { min-height: var(--bar-keep); }
+  :root[data-bar="compact"]:not([data-palette="eink"]) .topbar .tb-btn[data-short] { width: 2.75rem; min-height: 2.75rem; }
+  :root[data-bar="compact"]:not([data-palette="eink"]) .topbar .tb-btn[data-short]::after { display: none; }
   .app .dockbar .more-menu { background: var(--surface); border: 1px solid var(--line); border-radius: 1.25rem; padding: .4rem; gap: .1rem; min-width: 12rem; align-items: stretch; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); }
   .app .dockbar .more-menu a { justify-content: flex-start; border: 0; background: none; box-shadow: none; border-radius: .9rem; padding: .5rem .9rem; }
   :root:not([data-palette="eink"]) .dockbar details.more[open] .more-menu { animation: mm-grow var(--m-normal) var(--m-ease); transform-origin: 100% 100%; }
