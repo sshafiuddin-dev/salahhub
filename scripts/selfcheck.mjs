@@ -653,6 +653,11 @@ assert.deepEqual(['paper', 'rounded', 'liquid', 'eink', 'hand', 'contrast'].filt
   const css = readFileSync(new URL('../look.css', import.meta.url), 'utf8');
   assert.ok(!css.slice(css.indexOf('---- Liquid Glass')).includes('color-mix('), 'color-mix() in the Liquid Glass styles');
 }
+{ // LG TVs up to 2022 (Chrome 87) cannot read a script with a top-level await, and show a blank page
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const dir = new URL('../', import.meta.url);
+  for (const f of readdirSync(dir).filter(f => f.endsWith('.js'))) assert.ok(!/^(?!\s|\/\/)(?!.*async).*\bawait\b/m.test(readFileSync(new URL(f, dir), 'utf8')), `top-level await in ${f}`);
+}
 // Rounded on a phone: one row per prayer, the next one marked, and Friday's khutbahs in Dhuhr's row
 const { sheetRows } = await import('../clocks.js');
 const rowDay = { next: { key: 'asr', kind: 'adhan', at: 900 }, now: 800, rows: [{ key: 'fajr', adhan: 350, iqama: 375 }, { key: 'dhuhr', adhan: 715, iqama: 720, jumuah: [720, 790] }, { key: 'asr', adhan: 900, iqama: 900 }, { key: 'maghrib', adhan: 990, iqama: null }, { key: 'isha', adhan: 1074, iqama: 1200 }] };
