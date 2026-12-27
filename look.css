@@ -869,19 +869,26 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   :root[data-palette="rounded"] #dx-small .sh-clk { justify-self: stretch; } /* full screen: as wide as the countdown card, so the big time stays inside */
 }
 
-/* Motion for the phone bars (DESIGN.md, Motion). Scrolling down shrinks the dock (its labels fade, its icons settle); the big title
-   shrinks as the page scrolls (--fa); the More menu grows out of its button. Opacity and transform only; nothing in Reduce motion or E-ink. */
+/* Motion for the phone bars (DESIGN.md, Motion). Scrolling down folds the dock into one small pill at the left that holds the open tab's icon
+   (a tap on it, or scrolling up, opens the bar again); the big title shrinks as the page scrolls (--fa); the More menu is one card that grows
+   out of its button. Opacity and transform only; nothing in E-ink, and only a fade with Reduce motion. */
+.dock-mini { display: none; }
 @media (max-width: 48rem) {
-  :root:not([data-palette="eink"]) .dockbar .d-dock-label { transition: opacity var(--m-normal) var(--m-ease), transform var(--m-normal) var(--m-ease); }
-  :root:not([data-palette="eink"]) .dockbar > a svg { transition: transform var(--m-normal) var(--m-ease); }
-  :root[data-dock="small"]:not([data-palette="eink"]) .dockbar .d-dock-label { opacity: 0; transform: translateY(-.5rem); }
-  :root[data-dock="small"]:not([data-palette="eink"]) .dockbar > a svg { transform: translateY(.45rem) scale(.9); }
+  .dock-mini { display: grid; place-items: center; position: fixed; left: .6rem; bottom: calc(var(--sab, 0px) + .6rem); z-index: 21; width: 3.6rem; height: 3rem; padding: 0; border-radius: 99px;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink); box-shadow: 0 4px 14px rgba(0, 0, 0, .18);
+    opacity: 0; visibility: hidden; transform: scale(.6); transform-origin: 0 100%; transition: opacity var(--m-normal) var(--m-ease), transform var(--m-normal) var(--m-ease), visibility 0s linear var(--m-normal); }
+  .dock-mini svg { width: 1.4rem; height: 1.4rem; }
+  :root:not([data-palette="eink"]) .dockbar { transition: opacity var(--m-normal) var(--m-ease), transform var(--m-normal) var(--m-ease), visibility 0s; }
+  :root[data-dock="small"]:not([data-palette="eink"]) .dockbar { opacity: 0; visibility: hidden; transform: scale(.2, .8); transform-origin: 0 100%; pointer-events: none; transition-property: opacity, transform, visibility; transition-delay: 0s, 0s, var(--m-normal); }
+  :root[data-dock="small"]:not([data-palette="eink"]) .dock-mini { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
   :root:not([data-palette="eink"]) .topbar h1 { transform-origin: left center; transform: scale(calc(1 - var(--fa, 0) * .22)); }
-  :root:not([data-palette="eink"]) .dockbar .more[open] .more-menu, :root:not([data-palette="eink"]) .dockbar details.more[open] .more-menu { animation: mm-grow var(--m-normal) var(--m-ease); transform-origin: 50% 100%; }
+  .app .dockbar .more-menu { background: var(--surface); border: 1px solid var(--line); border-radius: 1.25rem; padding: .4rem; gap: .1rem; min-width: 12rem; align-items: stretch; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); }
+  .app .dockbar .more-menu a { justify-content: flex-start; border: 0; background: none; box-shadow: none; border-radius: .9rem; padding: .5rem .9rem; }
+  :root:not([data-palette="eink"]) .dockbar details.more[open] .more-menu { animation: mm-grow var(--m-normal) var(--m-ease); transform-origin: 100% 100%; }
 }
 @keyframes mm-grow { from { opacity: 0; scale: .6; } }
 @media (prefers-reduced-motion: reduce) {
-  .dockbar .d-dock-label, .dockbar > a svg { transition: none !important; transform: none !important; opacity: 1 !important; }
+  .dockbar, .dock-mini { transition: opacity var(--m-fast) !important; transform: none !important; }
   .topbar h1 { transform: none !important; }
-  .dockbar .more[open] .more-menu { animation: none !important; }
+  .dockbar details.more[open] .more-menu { animation: none !important; }
 }

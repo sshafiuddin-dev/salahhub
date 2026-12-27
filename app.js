@@ -593,6 +593,7 @@ const barSizes = () => { const s = document.documentElement.style, h = (q) => do
 const barWatch = new ResizeObserver(barSizes);
 for (const el of document.querySelectorAll('.topbar, .dockbar')) barWatch.observe(el);
 let lastTop = 0;
+$('dock-mini').addEventListener('click', () => { root.dataset.dock = ''; });
 document.addEventListener('scroll', (e) => {
   if (!e.target.classList?.contains('tab')) return;
   edgeFade();
@@ -825,6 +826,8 @@ function route() {
     if (dx) { glide(dockNow, dx); rise(dockNow.querySelector('svg'), MT.dist.xs); }
   }
   markMore();
+  if (moved) { root.dataset.dock = ''; lastTop = 0; } // a new screen opens at its top, with the whole bar
+  $('dock-mini').innerHTML = document.querySelector('.dockbar a[aria-current="page"] svg')?.outerHTML || ''; // the small pill shows the open tab's icon
   document.querySelectorAll('.more').forEach(m => { const d = m.matches('details') ? m : m.querySelector('details'); if (d) d.open = false; }); // a choice was made
   // a section of Settings on a phone sits under the list of sections: its own title, with Back and the way here
   const inSub = tab === 'settings' && !hub && matchMedia(PHONE_Q).matches;
