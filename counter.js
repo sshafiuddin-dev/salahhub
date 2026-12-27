@@ -93,7 +93,7 @@ function count(key, n) {
   save();
   try { navigator.vibrate?.(c + 1 === n ? [30, 60, 30] : 12); } catch (e) {} // Android; iPhones do not let web apps vibrate
   paint(key);
-  if (c + 1 === n) document.querySelectorAll(`.ct[data-ct="${CSS.escape(key)}"] .ct-tick`).forEach(t => pop(t));
+  document.querySelectorAll(`.ct[data-ct="${CSS.escape(key)}"] ${c + 1 === n ? '.ct-tick' : '.ct-num'}`).forEach(t => pop(t)); // every count pops its number; the last, the tick
   changed(key);
 }
 function again(key) { delete counts()[key]; save(); paint(key); changed(key); }
