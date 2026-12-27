@@ -885,6 +885,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   :root[data-bar="compact"]:not([data-palette="eink"]) .topbar { min-height: var(--bar-keep); }
   :root[data-bar="compact"]:not([data-palette="eink"]) .topbar .tb-btn[data-short] { width: 2.75rem; min-height: 2.75rem; }
   :root[data-bar="compact"]:not([data-palette="eink"]) .topbar .tb-btn[data-short]::after { display: none; }
+  :root[data-bar="compact"]:not([data-palette="eink"]) .topbar-actions { gap: .2rem; } /* room for the centred title beside them */
   .app .dockbar .more-menu { background: var(--surface); border: 1px solid var(--line); border-radius: 1.25rem; padding: .4rem; gap: .1rem; min-width: 12rem; align-items: stretch; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); }
   .app .dockbar .more-menu a { justify-content: flex-start; border: 0; background: none; box-shadow: none; border-radius: .9rem; padding: .5rem .9rem; }
   :root:not([data-palette="eink"]) .dockbar details.more[open] .more-menu { animation: mm-grow var(--m-normal) var(--m-ease); transform-origin: 100% 100%; }

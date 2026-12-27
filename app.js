@@ -597,14 +597,16 @@ function edgeFade() {
 }
 // How far the title must move to sit in the middle of the screen once scaled to 78% from its left edge (--tcx): measured with its scale off, again when the words or the width change
 function centreTitle() {
-  const h = $('tab-title'), key = `${h.textContent}|${innerWidth}`;
+  const h = $('tab-title'), acts = document.querySelector('.topbar-actions'), key = `${h.textContent}|${innerWidth}|${acts.offsetWidth}`;
   if (key === centreTitle.key) return;
   centreTitle.key = key;
   const keep = h.style.transform; h.style.transform = 'none';
   const r = document.createRange(); r.selectNodeContents(h);
-  const b = r.getBoundingClientRect();
+  const b = r.getBoundingClientRect(), half = b.width * .78 / 2;
   h.style.transform = keep;
-  root.style.setProperty('--tcx', Math.round(innerWidth / 2 - (b.left + b.width * .78 / 2)) + 'px');
+  // the middle of the screen, or as near as the icon-only buttons (44px each, .2rem apart, once the bar is compact) leave room
+  const n = [...acts.children].filter(e => e.offsetWidth).length, iconsLeft = n ? acts.getBoundingClientRect().right - n * 44 - (n - 1) * 3.2 : innerWidth;
+  root.style.setProperty('--tcx', Math.round(Math.min(innerWidth / 2, iconsLeft - 10 - half) - (b.left + half)) + 'px');
 }
 const barSizes = () => { const s = document.documentElement.style, h = (q) => document.querySelector(q)?.offsetHeight || 0; s.setProperty('--bar-t', h('.topbar') + 'px'); s.setProperty('--bar-b', h('.dockbar') + 'px'); };
 document.fonts?.ready.then(() => { centreTitle.key = ''; centreTitle(); }); // the words are wider once the fonts are in
