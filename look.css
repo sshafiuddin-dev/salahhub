@@ -798,7 +798,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   body:has(#qp-player:not([hidden])) .app .tab { padding-bottom: 1.5rem; }
   .topbar { position: absolute; inset: 0 0 auto; z-index: 6; isolation: isolate; }
   .topbar::before, .dockbar::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--paper); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
-  .topbar::before { opacity: calc(.85 * var(--fa, 0)); -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent); }
+  .topbar::before { bottom: -1.25rem; opacity: calc(.85 * var(--fa, 0)); -webkit-mask-image: linear-gradient(#000 calc(100% - 1.25rem), transparent); mask-image: linear-gradient(#000 calc(100% - 1.25rem), transparent); } /* the glass fades out below the bar's last line, not through it */
   .dockbar::before { opacity: .85; }
   :root[data-liquid="on"] .dockbar::before { display: none; } /* the glass pill alone, with the page behind it, not a square band as well */
   :root:not([data-liquid="on"]) .dockbar { background: none !important; }
