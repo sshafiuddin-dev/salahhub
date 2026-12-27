@@ -171,7 +171,7 @@ button, a, summary, label, [role="button"] { touch-action: manipulation; }
 .tabbar a, .dockbar a { text-decoration: none; }
 .tabbar .d-menu a, .tabbar .d-menu .more summary { display: grid; grid-auto-flow: row; justify-items: center; justify-content: center; color: var(--ink); } /* the portfolio's a { color: inherit } outranks daisyUI's layered colours */
 .tabbar .d-menu a.d-menu-active { color: var(--paper); }
-.tabbar svg, .dockbar svg, .tb-btn svg { width: 1.4rem; height: 1.4rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tabbar svg, .dockbar svg, .dock-mini svg, .tb-btn svg { width: 1.4rem; height: 1.4rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .dockbar { display: none; position: static; }
 .dockbar .d-dock-label { font-size: .75rem; } /* daisyUI's small dock sets 10px */
 /* The mark: the countdown ring round a small arch. In the side bar it fills toward the next prayer (app.js paintMark) */
