@@ -95,7 +95,7 @@ Every duration, easing and distance comes from `motion.js` (`T`) or its CSS copi
 `--m-fast .18s`, `--m-normal .35s`, `--m-slow .6s`, `--m-ease`, `--m-pop`. Change both together, never a number in a rule.
 
 - Calm, not bouncy. The small overshoot (`--m-pop`, `spring('bouncy')`) is kept for a switch knob, a radio dot, the
-  favourite heart and a slider thumb; nothing else bounces.
+  favourite heart, a slider thumb and the count number on an Adhkar ring (`pop`, every tap); nothing else bounces.
 - Animate only cheap properties: `opacity`, `transform`, `translate`, `scale`, `rotate`, `clip-path`, colours. Never
   width, height, top or left in a loop (the 2015 Fire 7 must stay smooth). The one exception is the search field opening.
 - Named moves in `motion.js`: `rise`, `fade`, `pop`, `swap`, `turn`, `rows` (a list coming in one after another),
@@ -107,7 +107,9 @@ Every duration, easing and distance comes from `motion.js` (`T`) or its CSS copi
 - The countdown's alert has no box: in the last 15 minutes before an adhan or iqama its digits take `--alert-txt`, and in the last 3 they
   blink once a second between that colour and the normal one (`ck-hl`, `ck-blink`, `clocks.js` `soon`). E-ink keeps its box and never blinks.
 - Nothing moves on its own on a screen left running all day, except the clock, the countdown, the realistic sky and
-  the mark in the last 15 minutes before a prayer.
+  the mark in the last 15 minutes before a prayer, and the
+  Today highlight, which eases in (`swap`) once when the next prayer changes.
+- Lists come in with `rows` when a screen opens: Today's times, the Month table from today on, the Ramadan table from tonight on.
 
 ## Components
 

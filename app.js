@@ -634,7 +634,12 @@ function tick() {
   renderAdhkar(nowMin);
   if (tourPending && settings.asked && tab === 'today' && !displayOpen && !document.querySelector('dialog[open]')) { tourPending = false; setTimeout(runTour, 800); }
   const past = pastKeys(ev0, ahead);
-  for (const tr of $('today').tBodies[0].rows) { tr.classList.toggle('next', tr.dataset.k === ev0.key); tr.classList.toggle('past', past.has(tr.dataset.k)); }
+  for (const tr of $('today').tBodies[0].rows) {
+    const next = tr.dataset.k === ev0.key, was = tr.classList.contains('next');
+    tr.classList.toggle('next', next); tr.classList.toggle('past', past.has(tr.dataset.k));
+    if (next && !was && lastNext && lastNext !== ev0.key) swap(tr); // the highlight moves on by itself at a prayer: the one allowed exception (DESIGN.md, Motion)
+  }
+  lastNext = ev0.key;
   const sky = skyParams(weather, { now: nowMin, sunrise: day.sunrise, maghrib: day.rows[3].adhan }, parseInt(today.hijri, 10) || 15);
   const dim = Math.min(currentDim(), 3);
   // no sky in the Handwritten and High contrast looks, nor at Dim; at Darkest only the realistic night sky
@@ -676,6 +681,7 @@ const monthTitle = () => (today ? new Intl.DateTimeFormat('en-US', { month: 'lon
 // Tabs: one screen each, chosen by the address (#weather), so the back button moves between them
 const TAB_IDS = ['today', 'ramadan', 'weather', 'qibla', 'adhkar', 'quran', 'month', 'settings'];
 const TITLES = { today: 'Home', weather: 'Weather', qibla: 'Qibla', ramadan: 'Ramadan', adhkar: 'Adhkar', quran: 'Quran', settings: 'Settings' };
+let lastNext = ''; // the prayer the highlight was last on, so only a change animates
 let sideStep = false;
 let tab = 'today', sub = 'location', shownSub = sub, shownHub = false, lastAddr = '', cameFrom = ''; // cameFrom: the screen before this one (its address)
 let feedback = null; // the feedback form, once set up
@@ -794,9 +800,10 @@ function route() {
   root.dataset.tab = tab; // the stylesheet lays out Today as one sheet
   for (const id of TAB_IDS) $(`tab-${id}`).hidden = id !== tab;
   if (tab === 'qibla') showQibla(place(), settings.units); else hideQibla(); // the live compass stops when the tab is left
-  if (tab === 'ramadan' && today?.season) showRamadan(ramadanCtx());
+  if (tab === 'ramadan' && today?.season) { showRamadan(ramadanCtx()); if (moved) { const r = [...$('rt').querySelectorAll('.rt-scroll tbody tr')]; rows(r.slice(Math.max(0, r.findIndex(x => x.classList.contains('is-today')) - 3))); } }
   // a tab (or a Settings section) always opens at its top, not where it was last left; Month then moves to today below
   if (moved) { $(`tab-${tab}`).scrollTop = 0; scrollTo(0, 0); }
+  if (moved && tab === 'today') rows($('today').tBodies[0].rows);
   shownSub = sub; shownHub = hub;
   document.querySelectorAll('.tabbar a:not(.brand-link), .dockbar a').forEach(a => { // the mark links to Today too, but is not a tab
     const on = a.getAttribute('href') === `#${tab}`;
@@ -837,7 +844,7 @@ function route() {
     rows($('set-hub').querySelectorAll('.hub-tile'));
     $('set-hub').querySelector(`[href="#${was}"]`)?.focus({ preventScroll: true }); // back from a section: on its row again
   }
-  if (tab === 'month' && today) { renderMonth(); requestAnimationFrame(() => document.querySelector('#month tr.today')?.scrollIntoView({ block: 'center' })); } // open at today, not the 1st
+  if (tab === 'month' && today) { renderMonth(); requestAnimationFrame(() => { document.querySelector('#month tr.today')?.scrollIntoView({ block: 'center' }); if (moved) rows([...$('month').tBodies[0].rows].slice(Math.max(0, today.d - 7))); }); } // open at today, not the 1st; the rows from there on come in
   requestAnimationFrame(() => document.querySelectorAll('.qp-tabs').forEach(pillFade));
 }
 addEventListener('hashchange', route);
