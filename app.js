@@ -588,11 +588,32 @@ function ramadanCtx() {
 function edgeFade() {
   const t = document.querySelector('.tab:not([hidden])'), f = t ? Math.min(t.scrollTop / 48, 1).toFixed(2) : '0';
   if (f !== edgeFade.f) { edgeFade.f = f; document.documentElement.style.setProperty('--fa', f); }
+  centreTitle();
+  const compact = f === '1.00' && matchMedia(PHONE_Q).matches; // scrolled: the title is centred and the top bar's buttons keep only their icons
+  if (compact !== (root.dataset.bar === 'compact')) {
+    if (compact) root.style.setProperty('--bar-keep', document.querySelector('.topbar').offsetHeight + 'px'); // the bar keeps its height, so the page does not shift
+    root.dataset.bar = compact ? 'compact' : '';
+  }
+}
+// How far the title must move to sit in the middle of the screen once scaled to 78% from its left edge (--tcx): measured with its scale off, again when the words or the width change
+function centreTitle() {
+  const h = $('tab-title'), acts = document.querySelector('.topbar-actions'), key = `${h.textContent}|${innerWidth}|${acts.offsetWidth}`;
+  if (key === centreTitle.key) return;
+  centreTitle.key = key;
+  const keep = h.style.transform; h.style.transform = 'none';
+  const r = document.createRange(); r.selectNodeContents(h);
+  const b = r.getBoundingClientRect(), half = b.width * .78 / 2;
+  h.style.transform = keep;
+  // the middle of the screen, or as near as the icon-only buttons (44px each, .2rem apart, once the bar is compact) leave room
+  const n = [...acts.children].filter(e => e.offsetWidth).length, iconsLeft = n ? acts.getBoundingClientRect().right - n * 44 - (n - 1) * 3.2 : innerWidth;
+  root.style.setProperty('--tcx', Math.round(Math.min(innerWidth / 2, iconsLeft - 10 - half) - (b.left + half)) + 'px');
 }
 const barSizes = () => { const s = document.documentElement.style, h = (q) => document.querySelector(q)?.offsetHeight || 0; s.setProperty('--bar-t', h('.topbar') + 'px'); s.setProperty('--bar-b', h('.dockbar') + 'px'); };
+document.fonts?.ready.then(() => { centreTitle.key = ''; centreTitle(); }); // the words are wider once the fonts are in
 const barWatch = new ResizeObserver(barSizes);
 for (const el of document.querySelectorAll('.topbar, .dockbar')) barWatch.observe(el);
 let lastTop = 0;
+$('dock-mini').addEventListener('click', () => { root.dataset.dock = ''; });
 document.addEventListener('scroll', (e) => {
   if (!e.target.classList?.contains('tab')) return;
   edgeFade();
@@ -825,6 +846,8 @@ function route() {
     if (dx) { glide(dockNow, dx); rise(dockNow.querySelector('svg'), MT.dist.xs); }
   }
   markMore();
+  if (moved) { root.dataset.dock = ''; lastTop = 0; } // a new screen opens at its top, with the whole bar
+  $('dock-mini').innerHTML = document.querySelector('.dockbar a[aria-current="page"] svg')?.outerHTML || ''; // the small pill shows the open tab's icon
   document.querySelectorAll('.more').forEach(m => { const d = m.matches('details') ? m : m.querySelector('details'); if (d) d.open = false; }); // a choice was made
   // a section of Settings on a phone sits under the list of sections: its own title, with Back and the way here
   const inSub = tab === 'settings' && !hub && matchMedia(PHONE_Q).matches;
