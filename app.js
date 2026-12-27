@@ -3,7 +3,7 @@ import { CalculationMethods } from './lib/CalculationMethods.js';
 import { tidy, rowsWeather, parseAddress, addressOf, SETTINGS_SUBS, MASJIDS, NEAR_MILES, nearestMasjid, bellState, pastKeys, cleanKhutbahTimes, cleanMasjids, khutbahsBefore, wallMs, safeToReload, cleanSilence, silenceWindows, PRAYERS, NAMES, DIM_NAMES, isNight, dimLevel, hijri, hijriNow, hijriParts, ramadan, ramadanSeason, ramadanText, fastNext, shawwalDay, eidNext, cleanTune, parseHM, iqamaAt, fmt, nextEvent, fridayRows, km, alertsBetween, alertMoments, cleanStep, cardWindow, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, WEATHER_WORDS, progressOf, prevEventAt, countDay, hasSky, cleanExtra, extraTimes, extraAlertRows, reminderRows, EXTRA_ALERTS, cleanWake, wakeMinute } from './logic.js';
 import { skyTop, updateSky, mountSky, redrawSky, skyWhy } from './sky.js';
 import { CLOCKS, renderClock, renderTimes, AR, AR_JUM } from './clocks.js';
-import { animate, swap, fade, rows, lift, turn } from './motion.js';
+import { animate, swap, fade, rows, lift, turn, rise, glide, T as MT } from './motion.js';
 import { bubble, stepper, searchBox, crumbs, sheet, onSwipe, slideIn, patch } from './controls.js';
 import { startTour, tourOpen } from './tour.js';
 import { initRemote } from './remote.js';
@@ -593,7 +593,13 @@ function edgeFade() {
 const barSizes = () => { const s = document.documentElement.style, h = (q) => document.querySelector(q)?.offsetHeight || 0; s.setProperty('--bar-t', h('.topbar') + 'px'); s.setProperty('--bar-b', h('.dockbar') + 'px'); };
 const barWatch = new ResizeObserver(barSizes);
 for (const el of document.querySelectorAll('.topbar, .dockbar')) barWatch.observe(el);
-document.addEventListener('scroll', (e) => { if (e.target.classList?.contains('tab')) edgeFade(); }, { capture: true, passive: true });
+let lastTop = 0;
+document.addEventListener('scroll', (e) => {
+  if (!e.target.classList?.contains('tab')) return;
+  edgeFade();
+  const y = e.target.scrollTop, d = y - lastTop; // scrolling down shrinks the dock (labels fade); up, or near the top, restores it
+  if (Math.abs(d) > 6) { lastTop = y; root.dataset.dock = d > 0 && y > 48 ? 'small' : ''; }
+}, { capture: true, passive: true });
 function tick() {
   edgeFade();
   const c = clock(new Date(), place().zone), nowMs = Date.now();
@@ -806,6 +812,7 @@ function route() {
   if (moved) { $(`tab-${tab}`).scrollTop = 0; scrollTo(0, 0); }
   if (moved && tab === 'today') rows($('today').tBodies[0].rows);
   shownSub = sub; shownHub = hub;
+  const dockWas = document.querySelector('.dockbar > a.d-dock-active')?.getBoundingClientRect().left;
   document.querySelectorAll('.tabbar a:not(.brand-link), .dockbar a').forEach(a => { // the mark links to Today too, but is not a tab
     const on = a.getAttribute('href') === `#${tab}`;
     if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
@@ -813,6 +820,11 @@ function route() {
     a.classList.toggle('d-menu-active', bar && !!a.closest('.tabbar'));
     a.classList.toggle('d-dock-active', bar && !!a.closest('.dockbar'));
   });
+  const dockNow = document.querySelector('.dockbar > a.d-dock-active');
+  if (dockNow && dockWas != null && matchMedia(PHONE_Q).matches) { // the open tab changed: its pill glides in and its icon rises into place
+    const dx = dockWas - dockNow.getBoundingClientRect().left;
+    if (dx) { glide(dockNow, dx); rise(dockNow.querySelector('svg'), MT.dist.xs); }
+  }
   markMore();
   document.querySelectorAll('.more').forEach(m => { const d = m.matches('details') ? m : m.querySelector('details'); if (d) d.open = false; }); // a choice was made
   // a section of Settings on a phone sits under the list of sections: its own title, with Back and the way here
@@ -887,6 +899,11 @@ document.addEventListener('click', (e) => moreMenus().forEach(d => {
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') moreMenus().forEach(d => { if (d.open) { d.open = false; d.querySelector('summary').focus(); } }); });
 document.querySelectorAll('[data-sub]').forEach(b => b.addEventListener('click', () => go('settings', b.dataset.sub))); // each section has its own address
 // Phones: a sideways swipe in a Settings section opens the next or previous one, in place (Back still goes to the list)
+// Phones: a sideways swipe on Today, Qibla or Weather moves to the next or previous of the three, in the dock's order (no wrap).
+// Today's board and dua card keep their own swipes (the filter below); the edges are left to the system's back gesture (onSwipe).
+const SWIPE_TABS = ['today', 'qibla', 'weather'];
+for (const id of SWIPE_TABS) onSwipe($(`tab-${id}`), (dir) => { const to = SWIPE_TABS[SWIPE_TABS.indexOf(tab) + dir]; if (to) go(to); },
+  (t) => matchMedia(PHONE_Q).matches && !t.closest('.dk, .sh-tt, .sh-rows, [data-dua]'));
 onSwipe($('tab-settings'), (dir) => {
   const subs = SETTINGS_SUBS.filter(subOk), n = subs.length, next = subs[(subs.indexOf(sub) + dir + n) % n]; // wraps round at both ends
   sideStep = true;

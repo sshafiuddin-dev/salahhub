@@ -48,6 +48,11 @@ export async function lift(el) {
   await done(animate(el, { translate: ['0 0', `0 -${d}px`], opacity: [1, 0] }, { duration: T.dur.normal, ease: T.ease }));
   animate(el, { translate: [`0 ${d}px`, '0 0'], opacity: [0, 1] }, spring('snappy'));
 }
+// The pill behind the open dock tab glides from the tab it left (a transform on its ::before; nothing with Reduce motion or E-ink)
+export const glide = (el, dx) => {
+  if (!dx || calm() || still()) return;
+  try { el.animate({ transform: [`translateX(${dx}px)`, 'none'] }, { duration: T.dur.normal * 1000, easing: `cubic-bezier(${T.ease})`, pseudoElement: '::before' }); } catch (e) { /* no pseudo-element animation: the pill just appears */ }
+};
 export const rows = (els) => animate([...els].slice(0, T.staggerMax), { opacity: [0, 1], translate: [`0 ${T.dist.sm}px`, '0 0'] }, { duration: T.dur.normal, ease: T.ease, delay: stagger() });
 export const sheetIn = (el) => animate(el, { opacity: [0, 1], translate: ['0 100%', '0 0'] }, spring('gentle'));
 export const sheetOut = (el) => animate(el, { opacity: [1, 0], translate: ['0 0', '0 100%'] }, { duration: T.dur.fast, ease: T.ease });

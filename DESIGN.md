@@ -109,6 +109,9 @@ Every duration, easing and distance comes from `motion.js` (`T`) or its CSS copi
 - Nothing moves on its own on a screen left running all day, except the clock, the countdown, the realistic sky and
   the mark in the last 15 minutes before a prayer, and the
   Today highlight, which eases in (`swap`) once when the next prayer changes.
+- Phone bars: the pill behind the open dock tab glides from the tab it left (`glide`) and its icon rises into place; scrolling down fades the dock's
+  labels and settles its icons, scrolling up brings them back; the page title shrinks as the page scrolls (`--fa`); the More menu grows out of its
+  button (`mm-grow`). A sideways swipe on Today, Qibla or Weather moves to the next of the three (not on the board or the dua card).
 - Lists come in with `rows` when a screen opens: Today's times, the Month table from today on, the Ramadan table from tonight on.
 
 ## Components
