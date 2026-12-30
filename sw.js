@@ -1,6 +1,7 @@
 // Offline support for IqamaHub. Network first, so a new deploy or new iqama times show at once;
-// the cached copy is used only when the network fails.
-const CACHE = 'iqama-v232';
+// the cached copy is used when the network fails, or has not answered within NET_MS.
+const CACHE = 'iqama-v233';
+const NET_MS = 3000; // how long a page or script may wait for the network before the kept copy is used
 const SHELL = ['./', 'privacy', 'terms', 'boot.js', 'old-browser.js', 'fonts.css', 'fonts/newsreader-latin-opsz-normal.woff2', 'fonts/newsreader-latin-opsz-italic.woff2', 'fonts/ibm-plex-sans-latin-400-normal.woff2', 'fonts/ibm-plex-sans-latin-500-normal.woff2', 'fonts/ibm-plex-sans-latin-600-normal.woff2', 'fonts/amiri-arabic-400-normal.woff2', 'daisy.css', 'styles.css', 'look.css', 'app.js', 'logic.js', 'daytimes.js', 'sky.js', 'skyfx.js', 'wxsound.js', 'clocks.js', 'weather.js', 'qibla.js', 'qibla-qr.svg', 'android-qr.svg', 'ramadan.js', 'quran-data.js', 'ramadan-texts.js', 'nawawi.js', 'adhkar.js', 'hisn.js', 'quran.js', 'quran-native.js', 'quran-logic.js', 'quran-offline.js', 'quran-art.js', 'art/kaaba.webp', 'art/nabawi.webp', 'motion.js', 'icons.js', 'controls.js', 'remote.js', 'tour.js', 'feedback.js', 'counter.js', 'vendor/motion.min.js', 'lib/PrayTimes.js', 'lib/CalculationMethods.js', 'iqama.json', 'hisn-text.json', 'manifest.webmanifest', 'icon-192.png', 'icons/favicon.svg', 'favicon-32.png', 'apple-touch-icon.png',
   // the guide's pages (Cloudflare serves them without .html), so Help opens offline; its screenshots are cached as they are viewed
   'guide/', 'guide/guide.css', 'guide/guide.js', ...['setup', 'location', 'today', 'iqama', 'alerts', 'display', 'quran', 'adhkar', 'weather', 'qibla', 'ramadan', 'help'].map(p => `guide/${p}`)];
@@ -62,7 +63,12 @@ self.addEventListener('fetch', (e) => {
   // Every file is checked with the server (no-cache: a quick "not modified" when unchanged), never taken from the
   // browser's own cache unchecked, so a new page can never run with an old script after an update
   const net = req.mode === 'navigate' ? req : new Request(req, { cache: 'no-cache' });
-  e.respondWith(caches.open(CACHE).then(cache =>
-    fetch(net).then(r => { if (r.status === 200) e.waitUntil(cache.put(req, r.clone())); return r; })
-      .catch(() => cache.match(req, { ignoreSearch: true }).then(hit => hit || Response.error()))));
+  // A slow or half-dead connection (a phone waking up, Wi-Fi to data) must not leave a blank page: after NET_MS the kept copy answers
+  // and the network reply, when it comes, still refreshes it. With no kept copy yet it keeps waiting for the network.
+  e.respondWith(caches.open(CACHE).then(cache => {
+    const kept = () => cache.match(req, { ignoreSearch: true });
+    const live = fetch(net).then(r => { if (r.status === 200) e.waitUntil(cache.put(req, r.clone())); return r; });
+    const late = new Promise(done => setTimeout(() => kept().then(hit => hit && done(hit)), NET_MS)); // shortcut: files can come from mixed versions if the network is half-slow during a deploy; the self-update reload settles it
+    return Promise.race([live, late]).catch(() => kept().then(hit => hit || Response.error()));
+  }));
 });
