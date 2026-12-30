@@ -2027,3 +2027,6 @@ h2 + .msj-card { border-top: 0; padding-top: 0; }
 @media (max-width: 48rem), (orientation: landscape) and (max-height: 42rem) {
   :root[data-clock="board"] #tab-today #clock:has(.sh-show .sh-more), :root[data-clock="board"] #tab-today #clock .sh.sh-show:has(.sh-more) { height: auto; }
 }
+
+/* Quran tab opened before quran.js has loaded (app.js loadQuran): grey rows until the player draws the list over them */
+.sk-tab i { display: block; height: 3rem; margin: .6rem 0; border-radius: .8rem; background: var(--muted); opacity: .12; }
