@@ -148,11 +148,11 @@ body { font-feature-settings: "kern", "liga"; }
 /* Stepper (controls.js): a pill holding round − and + keys either side of the number; 44px to touch, a dip when pressed */
 .stp { display: inline-flex; align-items: center; gap: .15rem; padding: .2rem; border: 1px solid var(--line); border-radius: 99px; background: var(--surface); }
 .stp[hidden] { display: none; }
-.iqama .stp input[type="number"] { color: var(--ink); width: 3.4rem; min-height: 0; height: 2.5rem; padding: 0; border: 0; background: transparent; box-shadow: none; text-align: center; font: 600 1.05rem/1 var(--body);
+.iqama .stp input[type="number"] { color: var(--ink); width: 3.4rem; min-height: 0; height: 2.75rem; padding: 0; border: 0; background: transparent; box-shadow: none; text-align: center; font: 600 1.05rem/1 var(--body);
   font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
 .stp input::-webkit-inner-spin-button, .stp input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .stp:focus-within { border-color: var(--ink); }
-.stp-btn { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; padding: 0; border: 0; border-radius: 50%; background: var(--paper); color: var(--ink);
+.stp-btn { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: var(--paper); color: var(--ink);
   font: 500 1.35rem/1 var(--body); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: scale var(--m-fast) var(--m-ease), border-color var(--m-fast); }
 .stp-btn:active { scale: .9; background: var(--line); }
 .stp-btn:disabled { opacity: .4; cursor: default; }
@@ -214,7 +214,7 @@ body { font-feature-settings: "kern", "liga"; }
   #tab-settings .seg { flex-wrap: wrap; overflow: visible; justify-self: stretch; align-self: start; border-radius: 1.5rem; min-height: calc(5.75rem + 2px); } /* shortcut: the page grid sizes this row from min-height, not from the wrapped tabs; two rows of tabs, so a phone narrower than about 300px would need a third */
   #tab-settings .seg .d-tab { padding-inline: .75rem; }
 }
-.seg .d-tab { flex: none; height: auto; min-height: 2.5rem; padding-inline: 1rem; border-radius: 99px; font-weight: 500; color: var(--muted); background: transparent; box-shadow: none; white-space: nowrap;
+.seg .d-tab { flex: none; height: auto; min-height: 2.75rem; padding-inline: 1rem; border-radius: 99px; font-weight: 500; color: var(--muted); background: transparent; box-shadow: none; white-space: nowrap;
   transition: background-color var(--m-normal) var(--m-ease), color var(--m-normal) var(--m-ease); }
 .seg .d-tab[aria-selected="true"] { background: var(--ink); color: var(--paper); box-shadow: none; }
 .wx-units { display: inline-flex; justify-self: start; width: max-content; gap: .25rem; padding: .25rem; background: var(--surface); border: 1px solid var(--line); border-radius: 99px; }
@@ -518,7 +518,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 .dockbar > a, .dockbar > details.more { flex: 1 1 0; min-width: 4.5rem; }
 .dockbar > a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; min-height: 3.5rem; }
 .dockbar > a svg { display: block; width: 1.4rem; height: 1.4rem; }
-.dockbar .more summary { flex-direction: column; gap: .2rem; }
+.dockbar .more summary { flex-direction: column; gap: .2rem; width: 100%; } /* the whole tab, not only the icon and its label, opens the menu */
 .dockbar .more summary .mm-btn { width: 1.75rem; height: 1.4rem; border-radius: .7rem; }
 .dockbar .more-menu { left: auto; right: 0; translate: none; }
 /* tablets and TVs: the same, on the bottom line beside the screen's buttons */
