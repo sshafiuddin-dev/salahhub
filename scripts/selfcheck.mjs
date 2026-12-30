@@ -1242,6 +1242,18 @@ assert.equal(addressOf('month', 'iqama'), 'month');
   console.log('masjid off ok');
 }
 
+// every file the offline copy holds must exist, and every script or style in it is watched for updates (CLAUDE.md: a new file goes in SHELL and WATCHED)
+{
+  const fs = await import('node:fs'), at = (f) => new URL('../' + f, import.meta.url);
+  const list = (src, name) => [...new RegExp(`const ${name} = \\[([\\s\\S]*?)\\];`).exec(src)[1].split('\n  //')[0].matchAll(/'([^']+)'/g)].map(m => m[1]);
+  const shell = list(fs.readFileSync(at('sw.js'), 'utf8'), 'SHELL'), watched = list(fs.readFileSync(at('app.js'), 'utf8'), 'WATCHED');
+  const code = shell.filter(f => /\.(js|css)$/.test(f) && !f.startsWith('guide/'));
+  assert.deepEqual(shell.filter(f => !/\/$|^(privacy|terms)$|^guide\//.test(f) && !fs.existsSync(at(f))), [], 'a SHELL file is missing');
+  assert.deepEqual(code.filter(f => !watched.includes(f)), [], 'a SHELL script or style is not in WATCHED');
+  assert.deepEqual(watched.filter(f => !shell.includes(f)), [], 'a WATCHED file is not in SHELL');
+  console.log('offline lists ok');
+}
+
 // the app finds elements by id, so an id used twice sends text into the wrong one
 {
   const html = (await import('node:fs')).readFileSync(new URL('../index.html', import.meta.url), 'utf8');
