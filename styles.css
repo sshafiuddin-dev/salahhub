@@ -1207,7 +1207,9 @@ h2 + .msj-card { border-top: 0; padding-top: 0; }
 .qp-row .qp-rowmore { display: none; }
 @media (max-width: 48rem) { .qp-row .qp-rowmore { display: grid; } .qp-row .qp-dl, .qp-row .qp-save { display: none; } }
 .qp-dl[data-state="busy"]::before { content: ""; position: absolute; inset: .45rem; border-radius: 50%;
+  background: conic-gradient(var(--clear) calc(var(--p, 0) * 1turn), var(--line) 0); /* plain track first: Chrome 108 (Fire 7) drops the color-mix line below */
   background: conic-gradient(var(--clear) calc(var(--p, 0) * 1turn), color-mix(in srgb, var(--ink) 14%, transparent) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px)); /* Chrome 108 needs the prefix */
   mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px)); transition: background var(--qp-fast), --p .5s linear; }
 .qp-busy { align-self: center; font-size: .88rem; color: var(--muted); }
 /* Offline: only what is saved here can play; the rest is greyed out (still readable, still focusable) */
