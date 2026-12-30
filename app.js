@@ -2935,3 +2935,5 @@ feedback = initFeedback({
   },
 });
 if (location.hash === '#feedback') route();
+
+document.documentElement.classList.remove('loading'); // Home is drawn: the grey outline (look.css, .sk-today) goes
