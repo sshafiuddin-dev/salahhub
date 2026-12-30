@@ -6,15 +6,18 @@ const CURRENT = 'temperature_2m,apparent_temperature,relative_humidity_2m,dew_po
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const minutesOf = (iso) => { const m = /T(\d{2}):(\d{2})/.exec(typeof iso === 'string' ? iso : ''); return m ? m[1] * 60 + +m[2] : null; };
 
+// A slow network must end in "couldn't load", not an endless wait. No AbortSignal.timeout before Chrome 103: those browsers wait as before.
+const within = (ms) => (AbortSignal.timeout ? AbortSignal.timeout(ms) : undefined);
+
 export async function fetchWeather(lat, lng, units) {
   const f = units === 'F';
   const base = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&timezone=auto&forecast_days=7`
     + `&temperature_unit=${f ? 'fahrenheit' : 'celsius'}&wind_speed_unit=${f ? 'mph' : 'kmh'}&precipitation_unit=${f ? 'inch' : 'mm'}`;
-  const airReq = fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lng}&timezone=auto&current=us_aqi,pm2_5,pm10,ozone,nitrogen_dioxide`)
+  const airReq = fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lng}&timezone=auto&current=us_aqi,pm2_5,pm10,ozone,nitrogen_dioxide`, { signal: within(10000) })
     .then(r => (r.ok ? r.json() : null)).catch(() => null);
-  let r = await fetch(`${base}&current=${CURRENT}&hourly=temperature_2m,weather_code,precipitation_probability&daily=temperature_2m_max,temperature_2m_min,uv_index_max,precipitation_sum,sunrise,sunset,weather_code,precipitation_probability_max,snowfall_sum,rain_sum,showers_sum`);
+  let r = await fetch(`${base}&current=${CURRENT}&hourly=temperature_2m,weather_code,precipitation_probability&daily=temperature_2m_max,temperature_2m_min,uv_index_max,precipitation_sum,sunrise,sunset,weather_code,precipitation_probability_max,snowfall_sum,rain_sum,showers_sum`, { signal: within(10000) });
   // shortcut: if Open-Meteo ever rejects a variable, show the basics rather than no weather at all
-  if (r.status === 400) r = await fetch(`${base}&current=temperature_2m,weather_code`);
+  if (r.status === 400) r = await fetch(`${base}&current=temperature_2m,weather_code`, { signal: within(10000) });
   if (!r.ok) throw new Error(`weather ${r.status}`);
   const j = await r.json(), c = j.current || {}, h = j.hourly || {}, dl = j.daily || {};
   if (num(c.temperature_2m) == null) throw new Error('no reading');
@@ -144,7 +147,7 @@ export function weatherHtml(w, units, prayers) {
 // Returns [{ event, severity, until, sender }], or [] when there are none, the point is outside the US or the service is down.
 export async function fetchAlerts(lat, lng) {
   try {
-    const r = await fetch(`/api/alerts?lat=${lat.toFixed(2)}&lng=${lng.toFixed(2)}`);
+    const r = await fetch(`/api/alerts?lat=${lat.toFixed(2)}&lng=${lng.toFixed(2)}`, { signal: within(10000) });
     if (!r.ok) return [];
     const j = await r.json();
     return Array.isArray(j.alerts) ? j.alerts.filter(a => a && typeof a.event === 'string') : [];

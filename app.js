@@ -1954,7 +1954,7 @@ $('search-form').addEventListener('submit', async (e) => {
   list.replaceChildren();
   if (q.length < 2) return say('Type at least two letters of a city name.');
   try {
-    const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?count=5&language=en&format=json&name=${encodeURIComponent(q)}`);
+    const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?count=5&language=en&format=json&name=${encodeURIComponent(q)}`, { signal: AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined });
     if (!r.ok) throw new Error(r.status);
     const hits = ((await r.json()).results || []).filter(h => Number.isFinite(h.latitude) && Number.isFinite(h.longitude) && typeof h.name === 'string');
     if (!hits.length) return say(`No places found for “${q}”. Try a nearby larger town.`);
