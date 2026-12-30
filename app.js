@@ -1954,6 +1954,7 @@ const BACKUP_KEYS = ['iqama-settings', 'iqama-quran', 'iqama-counts']; // settin
 $('backup-save').addEventListener('click', () => {
   const data = {};
   for (const k of BACKUP_KEYS) { try { const v = localStorage.getItem(k); if (v != null) data[k] = JSON.parse(v); } catch (e) {} }
+  if (data['iqama-settings']?.wall) delete data['iqama-settings'].wall.pin; // the full screen PIN stays on this device
   const date = `${today.y}-${String(today.m).padStart(2, '0')}-${String(today.d).padStart(2, '0')}`; // the day here, as in the file name
   const text = JSON.stringify({ app: 'IqamaHub', v: 1, date, saved: new Date().toISOString(), data }, null, 1);
   const name = `IqamaHub-backup-${date}.json`;
@@ -1976,7 +1977,7 @@ $('backup-file').addEventListener('change', async (e) => {
   if (!keys.length) return say('That file is not an IqamaHub backup.');
   if (b.v > 1) return say('That backup is from a newer IqamaHub. Update the app, then restore it.');
   say(`Restore the backup from ${typeof b.date === 'string' ? b.date.slice(0, 10) : 'that file'}? It replaces what is set on this device.`, { label: 'Restore', fn: () => {
-    try { for (const k of keys) localStorage.setItem(k, JSON.stringify(b.data[k])); } catch (err) { return say('The backup could not be restored here.'); }
+    try { for (const k of keys) { const v = b.data[k]; if (k === 'iqama-settings') v.wall = { ...v.wall, pin: settings.wall.pin }; /* an older backup's PIN is ignored; this device keeps its own */ localStorage.setItem(k, JSON.stringify(v)); } } catch (err) { return say('The backup could not be restored here.'); }
     location.reload(); // start again with the restored settings (in the Android app, its alerts follow)
   } });
 });
