@@ -7,7 +7,8 @@
 // Until those are set, the app is told feedback is not set up, and nothing is sent anywhere.
 
 const MAX_MESSAGE = 4000, MAX_CONTACT = 200, MAX_DETAILS = 4000, MAX_IMAGE = 3 * 1024 * 1024;
-const PER_HOUR = 5;
+const PER_HOUR = 5, PER_DAY = 100; // per sender, and in all per Cloudflare location (the count is local, so it is not a total for the whole site)
+const MAX_BODY = MAX_IMAGE + 100 * 1024; // the picture, the text and the form's own framing
 const KINDS = { problem: 'Something isn’t working', idea: 'An idea', other: 'Something else' };
 const IMAGE_TYPES = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
 const json = (body, status) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
@@ -18,6 +19,13 @@ function base64(bytes) {
   let s = '';
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
   return btoa(s);
+}
+// One IPv6 owner holds a whole /64, so the sender is its first four groups; an IPv4 address stands as it is.
+export function sender(ip) {
+  if (!ip.includes(':')) return ip;
+  const [h, t] = ip.split('::'), a = h ? h.split(':') : [], b = t ? t.split(':') : [];
+  const g = ip.includes('::') ? [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill('0'), ...b] : a;
+  return g.slice(0, 4).map(x => parseInt(x || '0', 16).toString(16)).join(':');
 }
 async function sha(text) {
   const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
@@ -76,16 +84,23 @@ export function emailFor(f, { to, from, country }) {
 export async function handle(request, env, cache, send) {
   if (!env.RESEND_API_KEY || !env.FEEDBACK_TO) return json({ error: 'Feedback is not set up on this site yet.', notSetUp: true }, 503);
   if (!(request.headers.get('content-type') || '').includes('multipart/form-data')) return json({ error: 'Send the feedback form.' }, 400);
+  const origin = request.headers.get('origin'); // browsers send it on a form post; another website's page cannot hide it
+  if (origin && origin !== new URL(request.url).origin) return json({ error: 'This form only works from IqamaHub.' }, 403);
+  if (Number(request.headers.get('content-length')) > MAX_BODY) return json({ error: 'That is too large to send.' }, 413); // before reading it; a body sent without a length is not caught here
   let form;
   try { form = await request.formData(); } catch (e) { return json({ error: 'The form could not be read.' }, 400); }
   const f = await readForm(form);
   if (f.spam) return json({ ok: true }, 200); // look accepted, send nothing
   if (f.error) return json({ error: f.error }, 400);
   // a soft limit per sender and Cloudflare location, so a stuck button or a script cannot flood the inbox
-  const who = await sha(request.headers.get('cf-connecting-ip') || 'unknown');
+  const who = await sha(sender(request.headers.get('cf-connecting-ip') || 'unknown'));
   const key = new Request(`https://feedback.limit/${who}`);
   const hit = await cache.match(key), count = hit ? Number(await hit.text()) || 0 : 0;
   if (count >= PER_HOUR) return json({ error: 'Thank you, that is a lot of feedback in one hour. Please try again later.' }, 429);
+  const dayKey = new Request(`https://feedback.limit/day/${new Date().toISOString().slice(0, 10)}`);
+  const dayHit = await cache.match(dayKey), day = dayHit ? Number(await dayHit.text()) || 0 : 0;
+  if (day >= PER_DAY) return json({ error: 'Feedback is paused for today. Please try again tomorrow.' }, 429);
+  await cache.put(dayKey, new Response(String(day + 1), { headers: { 'cache-control': 'max-age=86400' } }));
   await cache.put(key, new Response(String(count + 1), { headers: { 'cache-control': 'max-age=3600' } }));
   const mail = emailFor(f, { to: env.FEEDBACK_TO, from: env.FEEDBACK_FROM || 'IqamaHub <onboarding@resend.dev>', country: request.cf?.country });
   try {

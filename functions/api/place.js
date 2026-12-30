@@ -18,8 +18,10 @@ export function nameFrom(address) {
   return name || null;
 }
 
-// get: fetch; cache: a Cache-like (match/put). Both are passed in so the self-check can run this without a network.
-export async function handle(url, cache, get) {
+import { budget, busy } from '../_lib/budget.js';
+
+// get: fetch; cache: a Cache-like (match/put); allow: says whether a new outside lookup may start. All passed in so the self-check can run this without a network.
+export async function handle(url, cache, get, allow = async () => true) {
   const q = new URL(url).searchParams;
   const lat = Number(q.get('lat')), lng = Number(q.get('lng'));
   if (!q.get('lat') || !q.get('lng') || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return json({ error: 'lat and lng are needed' }, 400, { 'cache-control': 'no-store' });
@@ -27,6 +29,7 @@ export async function handle(url, cache, get) {
   const key = new Request(`https://place.invalid/${la},${lo}`); // the position is the cache key, never a visitor's address
   const hit = await cache.match(key);
   if (hit) { const b = await hit.json(); return b.name ? json(b, 200, { 'cache-control': 'public, max-age=86400' }) : json({ error: 'No place name here' }, 404, { 'cache-control': 'public, max-age=3600' }); }
+  if (!(await allow())) return busy(); // Nominatim asks for at most 1 request a second
   try {
     const r = await get(`${NOMINATIM}?format=jsonv2&zoom=12&addressdetails=1&accept-language=en&lat=${la}&lon=${lo}`, { headers: { 'user-agent': USER_AGENT } });
     if (!r.ok) throw new Error(`nominatim ${r.status}`);
@@ -41,4 +44,4 @@ export async function handle(url, cache, get) {
   }
 }
 
-export const onRequestGet = ({ request }) => handle(request.url, caches.default, fetch);
+export const onRequestGet = ({ request }) => handle(request.url, caches.default, fetch, budget(caches.default, 'place', 1));

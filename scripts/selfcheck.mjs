@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { parse, fromSchedule, read } from '../functions/_lib/parse.js';
 import { handle, onRequestGet as iqamaRoute } from '../functions/api/iqama.js';
 import { handle as alertsHandle, pick as pickAlerts } from '../functions/api/alerts.js';
-import { handle as feedbackHandle } from '../functions/api/feedback.js';
+import { handle as feedbackHandle, sender } from '../functions/api/feedback.js';
+import { budget } from '../functions/_lib/budget.js';
 import { where as whereFrom, handle as whereHandle } from '../functions/api/where.js';
 import { nameFrom, handle as placeHandle, NOMINATIM } from '../functions/api/place.js';
 import { HISN, HISN_CATS } from '../hisn.js';
@@ -267,6 +268,28 @@ assert.deepEqual(pickAlerts([nwsF('Wind Advisory', 'Moderate', null, { descripti
   const quiet = console.error; console.error = () => {};
   assert.equal((await post({ kind: 'idea', message: 'x' }, env, async () => new Response('bad', { status: 422 }), '5.5.5.5'))[0], 502);
   console.error = quiet;
+  // limits: a foreign website, a huge body, one IPv6 owner with many addresses, and a daily total
+  const raw = (headers) => { const fd = new FormData(); fd.append('kind', 'idea'); fd.append('message', 'hi'); return feedbackHandle(new Request('https://x.test/api/feedback', { method: 'POST', body: fd, headers }), env, cache, resend).then(r => r.status); };
+  assert.equal(await raw({ origin: 'https://evil.example' }), 403, 'another website cannot post the form');
+  assert.equal(await raw({ origin: 'https://x.test', 'cf-connecting-ip': '7.7.7.7' }), 200, 'the site itself can');
+  assert.equal(await raw({ 'content-length': String(50 * 1024 * 1024) }), 413, 'a huge body is refused before it is read');
+  assert.equal(sender('2001:db8:1:2:aaaa:bbbb:cccc:dddd'), sender('2001:DB8:1:2::9'), 'one /64 is one sender');
+  assert.equal(sender('2001:db8::1'), '2001:db8:0:0'); assert.equal(sender('1.2.3.4'), '1.2.3.4');
+  for (let i = 0; i < 5; i++) await raw({ 'cf-connecting-ip': `2001:db8:5:5:${i}::1` });
+  assert.equal(await raw({ 'cf-connecting-ip': '2001:db8:5:5:ffff::1' }), 429, 'addresses in one IPv6 /64 share the hourly limit');
+  const used = [...store.keys()].find(k => k.includes('feedback.limit/day/'));
+  store.set(used, new Response('100'));
+  assert.equal(await raw({ 'cf-connecting-ip': '8.8.8.8' }), 429, 'a daily cap for this location');
+}
+// A soft cap on outside lookups per second (place names, weather warnings)
+{
+  const store = new Map(), cache = { match: async (k) => store.get(k.url)?.clone(), put: async (k, r) => { store.set(k.url, r); } };
+  const allow = budget(cache, 'x', 2, () => 5000);
+  assert.deepEqual([await allow(), await allow(), await allow()], [true, true, false], 'two a second, then refused');
+  const later = budget(cache, 'x', 2, () => 6000);
+  assert.equal(await later(), true, 'the next second starts fresh');
+  assert.equal((await placeHandle('https://x.test/api/place?lat=40.38&lng=-74.56', { match: async () => undefined, put: async () => {} }, async () => { throw new Error('must not be asked'); }, async () => false)).status, 429, 'place: no lookup when refused');
+  assert.equal((await alertsHandle('https://x.test/api/alerts?lat=40.38&lng=-74.56', { match: async () => undefined, put: async () => {} }, async () => { throw new Error('must not be asked'); }, 0, async () => false)).status, 429, 'alerts: no lookup when refused');
 }
 // The moving sky: weather and time of day become the numbers the sky is drawn from
 {
