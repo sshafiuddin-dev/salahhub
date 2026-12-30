@@ -52,6 +52,8 @@ try { firstRun = localStorage.getItem('iqama-settings') === null; } catch (e) {}
 try { settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('iqama-settings') || '{}') }; } catch (e) {}
 if (!CalculationMethods[settings.method]) settings.method = DEFAULTS.method;
 if (!settings.iqama || typeof settings.iqama !== 'object') settings.iqama = {};
+// a restored backup is untrusted: keep only a "+minutes" or clock-time rule for a real prayer, since these go into the prayer sheet's markup
+settings.iqama = Object.fromEntries(Object.entries(settings.iqama).filter(([k, v]) => PRAYERS.includes(k) && typeof v === 'string' && (/^\+\d{1,3}$/.test(v) || parseHM(v) != null)));
 settings.masjids = cleanMasjids(settings.masjids);
 const p = settings.place;
 settings.place = p && typeof p === 'object' && Number.isFinite(p.lat) && Number.isFinite(p.lng)
