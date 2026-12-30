@@ -2,7 +2,7 @@ import { dayRows } from './daytimes.js';
 import { CalculationMethods } from './lib/CalculationMethods.js';
 import { tidy, rowsWeather, parseAddress, addressOf, SETTINGS_SUBS, MASJIDS, NEAR_MILES, nearestMasjid, bellState, pastKeys, cleanKhutbahTimes, cleanMasjids, khutbahsBefore, wallMs, safeToReload, cleanSilence, silenceWindows, PRAYERS, NAMES, DIM_NAMES, isNight, dimLevel, hijri, hijriNow, hijriParts, ramadan, ramadanSeason, ramadanText, fastNext, shawwalDay, eidNext, cleanTune, parseHM, iqamaAt, fmt, nextEvent, fridayRows, km, alertsBetween, alertMoments, cleanStep, cardWindow, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, WEATHER_WORDS, progressOf, prevEventAt, countDay, hasSky, cleanExtra, extraTimes, extraAlertRows, reminderRows, EXTRA_ALERTS, cleanWake, wakeMinute, iqamaClash } from './logic.js';
 import { skyTop, updateSky, mountSky, redrawSky, skyWhy } from './sky.js';
-import { CLOCKS, renderClock, renderTimes, AR, AR_JUM } from './clocks.js';
+import { CLOCKS, renderClock, renderTimes, AR, AR_JUM, AR_RISE } from './clocks.js';
 import { animate, swap, fade, rows, lift, turn, rise, glide, T as MT } from './motion.js';
 import { bubble, stepper, searchBox, crumbs, sheet, onSwipe, slideIn, patch } from './controls.js';
 import { startTour, tourOpen } from './tour.js';
@@ -1679,7 +1679,7 @@ function pushAlarms() {
     const p = new Date(t - 864e5), before = dayTimes(p.getUTCFullYear(), p.getUTCMonth() + 1, p.getUTCDate());
     const ms = (min) => (min == null ? null : wallMs(y, m, d, min, zone));
     days.push({ label: t.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }),
-      rows: fridayRows(rows, t.getUTCDay() === 5 ? 'Fri' : '', shownJumuah()).map(r => ({ name: r.jumuah ? 'Jumu’ah' : NAMES[r.key],
+      rows: fridayRows(rows, t.getUTCDay() === 5 ? 'Fri' : '', shownJumuah()).map(r => ({ name: r.jumuah ? 'Jumu’ah' : NAMES[r.key], ar: r.jumuah ? AR_JUM : r.key === 'sunrise' ? AR_RISE : AR[r.key],
         adhan: ms(r.adhan), iqama: ms(r.iqama), a: fmt(r.adhan), i: r.iqama == null ? '' : fmt(r.iqama) })), cards: cardsFor(y, m, d), rm: rmFor(y, m, d) });
     for (const [a, b] of silenceWindows(fridayRows(rows, t.getUTCDay() === 5 ? 'Fri' : '', shownJumuah()), settings.silence)) if (ms(b) > now) quiet.push([ms(a), ms(b)]);
     if (!on) continue;
