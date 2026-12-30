@@ -1,6 +1,6 @@
 import { dayRows } from './daytimes.js';
 import { CalculationMethods } from './lib/CalculationMethods.js';
-import { tidy, rowsWeather, parseAddress, addressOf, SETTINGS_SUBS, MASJIDS, NEAR_MILES, nearestMasjid, bellState, pastKeys, cleanKhutbahTimes, cleanMasjids, khutbahsBefore, wallMs, safeToReload, cleanSilence, silenceWindows, PRAYERS, NAMES, DIM_NAMES, isNight, dimLevel, hijri, hijriNow, hijriParts, ramadan, ramadanSeason, ramadanText, fastNext, shawwalDay, eidNext, cleanTune, parseHM, iqamaAt, fmt, nextEvent, fridayRows, km, alertsBetween, alertMoments, cleanStep, cardWindow, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, WEATHER_WORDS, progressOf, prevEventAt, countDay, hasSky, cleanExtra, extraTimes, extraAlertRows, reminderRows, EXTRA_ALERTS, cleanWake, wakeMinute } from './logic.js';
+import { tidy, rowsWeather, parseAddress, addressOf, SETTINGS_SUBS, MASJIDS, NEAR_MILES, nearestMasjid, bellState, pastKeys, cleanKhutbahTimes, cleanMasjids, khutbahsBefore, wallMs, safeToReload, cleanSilence, silenceWindows, PRAYERS, NAMES, DIM_NAMES, isNight, dimLevel, hijri, hijriNow, hijriParts, ramadan, ramadanSeason, ramadanText, fastNext, shawwalDay, eidNext, cleanTune, parseHM, iqamaAt, fmt, nextEvent, fridayRows, km, alertsBetween, alertMoments, cleanStep, cardWindow, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, WEATHER_WORDS, progressOf, prevEventAt, countDay, hasSky, cleanExtra, extraTimes, extraAlertRows, reminderRows, EXTRA_ALERTS, cleanWake, wakeMinute, iqamaClash } from './logic.js';
 import { skyTop, updateSky, mountSky, redrawSky, skyWhy } from './sky.js';
 import { CLOCKS, renderClock, renderTimes, AR, AR_JUM } from './clocks.js';
 import { animate, swap, fade, rows, lift, turn, rise, glide, T as MT } from './motion.js';
@@ -469,8 +469,44 @@ function loadDay(c) {
   setHijri(c.sec / 60);
   renderDay();
   renderWeather();
+  checkClash();
   queueAlarms();
 }
+
+// A fixed iqama of yours that is (or in the next week will be) before its adhan, because the adhan moves a minute or so each day.
+// One notice for each prayer and rule: at 9 AM (or in a minute, if that has passed; not late at night), then the line on Home stays
+// until you change the iqama. A phone notification goes through the Android app's alarms (pushAlarms); a browser shows its own.
+const CLASH_KEY = 'iqama-iqclash';
+let clashes = [], clashSeen = {};
+try { const j = JSON.parse(localStorage.getItem(CLASH_KEY) || '{}'); if (j && typeof j === 'object') clashSeen = j; } catch (e) {}
+const clashText = (c) => `${NAMES[c.key]} iqama ${fmt(c.iqama)} is before the adhan ${fmt(c.adhan)}${c.y === today.y && c.m === today.m && c.d === today.d ? '' : ` from ${new Date(Date.UTC(c.y, c.m - 1, c.d)).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })}`}. Change the iqama in Settings.`;
+function checkClash() {
+  const days = [];
+  for (let i = 0; i < 7; i++) {
+    const t = new Date(Date.UTC(today.y, today.m - 1, today.d + i)), y = t.getUTCFullYear(), m = t.getUTCMonth() + 1, d = t.getUTCDate();
+    days.push({ y, m, d, rows: i === 0 ? day.rows : i === 1 ? tomorrow.rows : dayTimes(y, m, d).rows });
+  }
+  clashes = iqamaClash(days).map(c => ({ ...c, id: `${c.key}|${settings.iqama[c.key]}` }));
+  const zone = place().zone, nine = wallMs(today.y, today.m, today.d, 540, zone), now = Date.now();
+  let changed = false;
+  for (const id of Object.keys(clashSeen)) if (!clashes.some(c => c.id === id)) { delete clashSeen[id]; changed = true; }
+  for (const c of clashes) {
+    if (clashSeen[c.id]) continue;
+    clashSeen[c.id] = { at: nine > now ? nine : today.sec / 60 < 1260 ? now + 60e3 : wallMs(tomorrow.y, tomorrow.m, tomorrow.d, 540, zone), text: clashText(c), done: false };
+    changed = true;
+  }
+  if (changed) try { localStorage.setItem(CLASH_KEY, JSON.stringify(clashSeen)); } catch (e) {}
+  const el = $('iq-clash');
+  el.hidden = !clashes.length;
+  if (clashes.length) $('iq-clash-t').textContent = clashText(clashes[0]) + (clashes.length > 1 ? ` And ${clashes.length - 1} more.` : '');
+}
+function clashDue() {
+  const now = Date.now();
+  let changed = false;
+  for (const e of Object.values(clashSeen)) if (!e.done && now >= e.at) { e.done = true; changed = true; if (!settings.muted) notify(e.text); }
+  if (changed) try { localStorage.setItem(CLASH_KEY, JSON.stringify(clashSeen)); } catch (e) {}
+}
+$('iq-clash-go').addEventListener('click', () => go('settings', 'iqama'));
 
 const jumuahMins = () => (masjidTimes() ? [...new Set(masjid.jumuah.map(parseHM).filter(v => v != null))].sort((a, b) => a - b) : []);
 // Khutbah times to show: the visitor's own khutbah times (set under Jumu'ah alerts), else the nearby masjid's, else none
@@ -625,6 +661,7 @@ function tick() {
   // over 100 s since the last tick (alerts skip anything over 90 s late): the page was asleep, frozen or discarded
   if (tickedAt && nowMs - tickedAt > 100e3) logAlert({ gaps: [{ from: stamp(tickedAt), to: stamp(nowMs) }, ...alertLog.gaps].slice(0, 3) });
   tickedAt = nowMs;
+  clashDue();
   if (!today || c.d !== today.d) { const later = !!today; loadDay(c); if (later) sync(false, true); return; }
   const nowMin = c.sec / 60, rows = shownRows(), ev0 = nextEvent(rows, tomorrow.rows[0].adhan, nowMin, day.sunrise);
   let ev = (ev0.at >= 1440 ? today.fast2 : today.fast) ? fastNext(ev0, nowMin, imsakMin()) : ev0; // Ramadan: Suhoor ends, Iftar
@@ -1654,6 +1691,7 @@ function pushAlarms() {
     const t = new Date(Date.UTC(today.y, today.m - 1, today.d + i)), p = new Date(t - 864e5), y = t.getUTCFullYear(), m = t.getUTCMonth() + 1, d = t.getUTCDate();
     ring(y, m, d, extraRows(y, m, d, dayTimes(p.getUTCFullYear(), p.getUTCMonth() + 1, p.getUTCDate()), dayTimes(y, m, d)), false);
   }
+  if (on) for (const [id, e] of Object.entries(clashSeen)) if (!e.done && e.at > now) events.push({ at: e.at, text: e.text, sound: null, kind: 'iqama-check', key: id.split('|')[0] });
   const wake = on && canWake && settings.wake.on && settings.extra.tahajjud;
   for (let i = 0; wake && i < APP_DAYS + CARRY_DAYS; i++) {
     const e = wakeEvent(dayFrom(i));

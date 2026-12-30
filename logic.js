@@ -67,6 +67,19 @@ export function iqamaAt(rule, adhan) {
   return parseHM(rule);
 }
 
+// Days where a prayer's own (fixed-time) iqama is before its adhan, the first such day for each prayer.
+// days: [{ y, m, d, rows }] soonest first (rows as dayRows gives them). Minutes after adhan can never be before it.
+// shortcut: an iqama after midnight (Isha at 00:10) reads as before the adhan, so it is flagged; upgrade if anyone sets one
+export function iqamaClash(days) {
+  const out = [];
+  for (const { y, m, d, rows } of days) {
+    for (const r of rows) {
+      if (r.own && r.iqama != null && r.iqama < r.adhan && !out.some(c => c.key === r.key)) out.push({ key: r.key, adhan: r.adhan, iqama: r.iqama, y, m, d });
+    }
+  }
+  return out;
+}
+
 export function fmt(min) {
   min = ((Math.round(min) % 1440) + 1440) % 1440;
   const h = Math.floor(min / 60);
