@@ -104,7 +104,7 @@ function sun(d) {
 // d.warn ({ event, until, more, sender }) an official warning, shown as a red-ruled line at the top while one is in force.
 export const AR = { fajr: 'الفجر', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' };
 export const AR_JUM = 'الجمعة';
-const AR_RISE = 'الشروق';
+export const AR_RISE = 'الشروق';
 const arOf = (d) => { if (d.next.key === 'eid') return AR_EID; const r = d.next.at < 1440 && d.rows.find(x => x.key === d.next.key); return d.next.key === 'suhoor' || d.next.suhoor ? AR_SUHOOR : d.next.iftar ? AR_IFTAR : r?.jumuah ? AR_JUM : d.next.key === 'sunrise' ? AR_RISE : AR[d.next.key]; };
 const units = (t) => t.replace(/(\d)([hms])/g, '$1<i>$2</i>');
 function nextLine(d) {
