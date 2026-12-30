@@ -1,8 +1,8 @@
 # Security headers for every page on salahhub.pages.dev (Cloudflare Pages reads this file).
 #
-# Content-Security-Policy is in REPORT-ONLY mode: browsers log what it would block, to the console and to /api/csp-report
-# (Cloudflare dashboard: Workers & Pages, salahhub, Functions, Real-time logs), but block nothing yet.
-# Once a few days pass with no unexpected reports, rename the header to Content-Security-Policy to enforce it.
+# Content-Security-Policy is ENFORCED: browsers block what it does not allow, and still report it to the console and to
+# /api/csp-report (Cloudflare dashboard: Workers & Pages, salahhub, Functions, Real-time logs). If something stops loading
+# after a change, look there first. To go back to logging only, rename the header to Content-Security-Policy-Report-Only.
 #
 # What the policy allows, and why:
 #   script-src   only this site's own files (there are no inline scripts; boot.js runs first)
@@ -16,7 +16,7 @@
 # Nothing here allows analytics or a contact form: the app has neither. If Cloudflare Web Analytics is ever switched on for
 # this project, its beacon would be reported (and, once enforced, blocked) until static.cloudflareinsights.com is added.
 /*
-  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: https://mp3quran.net https://*.mp3quran.net https://www.hisnmuslim.com; connect-src 'self' https://*.open-meteo.com https://mp3quran.net https://*.mp3quran.net https://api.github.com; manifest-src 'self'; worker-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests; report-uri /api/csp-report; report-to csp
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: https://mp3quran.net https://*.mp3quran.net https://www.hisnmuslim.com; connect-src 'self' https://*.open-meteo.com https://mp3quran.net https://*.mp3quran.net https://api.github.com; manifest-src 'self'; worker-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests; report-uri /api/csp-report; report-to csp
   Reporting-Endpoints: csp="/api/csp-report"
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
