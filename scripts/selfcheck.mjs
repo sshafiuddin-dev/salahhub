@@ -1250,6 +1250,17 @@ assert.equal(addressOf('month', 'iqama'), 'month');
   console.log('unique ids ok');
 }
 
+// own fixed iqama before the adhan is flagged once per prayer; minutes-after and masjid times never are
+{
+  const { iqamaClash } = await import('../logic.js');
+  const row = (key, adhan, iqama, own = true) => ({ key, adhan, iqama, own });
+  const days = [{ y: 2027, m: 1, d: 1, rows: [row('fajr', 389, 390), row('dhuhr', 720, 700, false)] }, { y: 2027, m: 1, d: 2, rows: [row('fajr', 391, 390), row('dhuhr', 720, null)] }, { y: 2027, m: 1, d: 3, rows: [row('fajr', 392, 390)] }];
+  const c = iqamaClash(days);
+  assert.equal(c.length, 1);
+  assert.deepEqual([c[0].key, c[0].d, c[0].adhan, c[0].iqama], ['fajr', 2, 391, 390]);
+  console.log('iqama clash ok');
+}
+
 // an add button without data-k finds no list, and nothing happens when tapped
 {
   const src = (await import('node:fs')).readFileSync(new URL('../app.js', import.meta.url), 'utf8');
