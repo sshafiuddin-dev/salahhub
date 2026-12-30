@@ -1,6 +1,6 @@
 // Offline support for IqamaHub. Network first, so a new deploy or new iqama times show at once;
 // the cached copy is used when the network fails, or has not answered within NET_MS.
-const CACHE = 'iqama-v242';
+const CACHE = 'iqama-v243';
 const NET_MS = 3000; // how long a page or script may wait for the network before the kept copy is used
 const SHELL = ['./', 'privacy', 'terms', 'boot.js', 'old-browser.js', 'fonts.css', 'fonts/newsreader-latin-opsz-normal.woff2', 'fonts/newsreader-latin-opsz-italic.woff2', 'fonts/ibm-plex-sans-latin-400-normal.woff2', 'fonts/ibm-plex-sans-latin-500-normal.woff2', 'fonts/ibm-plex-sans-latin-600-normal.woff2', 'fonts/amiri-arabic-400-normal.woff2', 'daisy.css', 'styles.css', 'look.css', 'app.js', 'logic.js', 'daytimes.js', 'sky.js', 'skyfx.js', 'wxsound.js', 'clocks.js', 'weather.js', 'qibla.js', 'qibla-qr.svg', 'android-qr.svg', 'ramadan.js', 'quran-data.js', 'ramadan-texts.js', 'nawawi.js', 'adhkar.js', 'hisn.js', 'quran.js', 'quran-native.js', 'quran-logic.js', 'quran-offline.js', 'quran-art.js', 'art/kaaba.webp', 'art/nabawi.webp', 'motion.js', 'icons.js', 'controls.js', 'remote.js', 'tour.js', 'feedback.js', 'counter.js', 'vendor/motion.min.js', 'lib/PrayTimes.js', 'lib/CalculationMethods.js', 'iqama.json', 'hisn-text.json', 'manifest.webmanifest', 'icon-192.png', 'icons/favicon.svg', 'favicon-32.png', 'apple-touch-icon.png',
   // the guide's pages (Cloudflare serves them without .html), so Help opens offline; its screenshots are cached as they are viewed
@@ -67,8 +67,8 @@ self.addEventListener('fetch', (e) => {
   // and the network reply, when it comes, still refreshes it. With no kept copy yet it keeps waiting for the network.
   e.respondWith(caches.open(CACHE).then(cache => {
     const kept = () => cache.match(req, { ignoreSearch: true });
-    const live = fetch(net).then(r => { if (r.status === 200) e.waitUntil(cache.put(req, r.clone())); return r; });
+    const live = fetch(net).then(r => { if (r.status === 200) e.waitUntil(cache.put(req, r.clone())); if (r.status >= 500) throw r; return r; }); // a server error counts as a failed fetch: the kept copy answers instead
     const late = new Promise(done => setTimeout(() => kept().then(hit => hit && done(hit)), NET_MS)); // shortcut: files can come from mixed versions if the network is half-slow during a deploy; the self-update reload settles it
-    return Promise.race([live, late]).catch(() => kept().then(hit => hit || Response.error()));
+    return Promise.race([live, late]).catch(err => kept().then(hit => hit || (err instanceof Response ? err : Response.error()))); // no kept copy: the server's own error page
   }));
 });
