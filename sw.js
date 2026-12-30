@@ -1,6 +1,6 @@
 // Offline support for IqamaHub. Network first, so a new deploy or new iqama times show at once;
 // the cached copy is used when the network fails, or has not answered within NET_MS.
-const CACHE = 'iqama-v244';
+const CACHE = 'iqama-v245';
 const NET_MS = 3000; // how long a page or script may wait for the network before the kept copy is used
 const SHELL = ['./', 'privacy', 'terms', 'boot.js', 'old-browser.js', 'fonts.css', 'fonts/newsreader-latin-opsz-normal.woff2', 'fonts/newsreader-latin-opsz-italic.woff2', 'fonts/ibm-plex-sans-latin-400-normal.woff2', 'fonts/ibm-plex-sans-latin-500-normal.woff2', 'fonts/ibm-plex-sans-latin-600-normal.woff2', 'fonts/amiri-arabic-400-normal.woff2', 'daisy.css', 'styles.css', 'look.css', 'app.js', 'logic.js', 'daytimes.js', 'sky.js', 'skyfx.js', 'wxsound.js', 'clocks.js', 'weather.js', 'qibla.js', 'qibla-qr.svg', 'android-qr.svg', 'ramadan.js', 'quran-data.js', 'ramadan-texts.js', 'nawawi.js', 'adhkar.js', 'hisn.js', 'quran.js', 'quran-native.js', 'quran-logic.js', 'quran-offline.js', 'quran-art.js', 'art/kaaba.webp', 'art/nabawi.webp', 'motion.js', 'icons.js', 'controls.js', 'remote.js', 'tour.js', 'feedback.js', 'counter.js', 'vendor/motion.min.js', 'lib/PrayTimes.js', 'lib/CalculationMethods.js', 'hisn-text.json', 'manifest.webmanifest', 'icon-192.png', 'icons/favicon.svg', 'favicon-32.png', 'apple-touch-icon.png',
   // the guide's pages (Cloudflare serves them without .html), so Help opens offline; its screenshots are cached as they are viewed

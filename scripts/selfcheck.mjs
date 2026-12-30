@@ -10,6 +10,7 @@ import { HISN, HISN_CATS } from '../hisn.js';
 import { normalizeItem, normalizeChapter, check, keepSkipped, parseLoose, repairJson, parseChapterJson } from './fetch-hisn.mjs';
 import { fetchWeather, weatherHtml } from '../weather.js';
 import { cleanSilence, silenceWindows, parseAddress, addressOf, MASJIDS, NEAR_MILES, NEAR_KM, nearestMasjid, wallMs, safeToReload, PRAYERS, cardWindow, fridayRows, outlook, dayName, parseHM, iqamaAt, fmt, fmtSpan, nextEvent, km, alertsBetween, alertMoments, cleanStep, weatherKind, dayKind, uvLevel, aqiLevel, compass, clock, burnShift, prayerWeather, shareDayText, untilText, skyParams, esc, beepWav, alertLogText, cleanKhutbahTimes, pastKeys, prevEventAt, progressOf, bellState, hasSky } from '../logic.js';
+import { dayRows } from '../daytimes.js';
 
 // Page parser, against markup shaped like iscj.org's prayer times block
 const page = `<nav>Fajr Institute</nav><style>.x{}</style><div><span>Fajr</span><b>5:12 AM</b><i>Iqama</i> 5:45</div>
@@ -1240,6 +1241,19 @@ assert.equal(addressOf('month', 'iqama'), 'month');
   assert.deepEqual([r.status, asked], [410, 0]);
   assert.ok(!(await import('node:fs')).existsSync(new URL('../iqama.json', import.meta.url)));
   console.log('masjid off ok');
+}
+
+// Far north (Tromso, June) some times do not occur: they show a dash, and the countdown and alerts pass over them
+{
+  const c = { lat: 69.65, lng: 18.96, zone: 'Europe/Oslo', method: 'ISNA', asr: 'Standard', tune: {}, iqama: {} };
+  const day = dayRows(c, 2026, 6, 21, null);
+  assert.equal(fmt(day.rows[3].adhan), '—');
+  assert.equal(fmt(day.sunrise), '—');
+  assert.ok(!/NaN/.test([day.sunrise, ...day.rows.map(r => r.adhan)].map(fmt).join()));
+  const next = nextEvent(day.rows, day.rows[1].adhan, 0, day.sunrise);
+  assert.deepEqual([next.key, next.at], ['dhuhr', day.rows[1].adhan]); // Fajr has no time, so Dhuhr is next
+  assert.equal(alertMoments(day.rows, { fajr: { on: true, adhan: 'beep' }, dhuhr: { on: true, adhan: 'beep' } }).filter(a => Number.isFinite(a.sec)).length, 1);
+  console.log('no time today ok');
 }
 
 // every file the offline copy holds must exist, and every script or style in it is watched for updates (CLAUDE.md: a new file goes in SHELL and WATCHED)
