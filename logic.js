@@ -81,6 +81,7 @@ export function iqamaClash(days) {
 }
 
 export function fmt(min) {
+  if (!Number.isFinite(min)) return '—'; // far north in summer: the sun never sets, so there is no such time that day
   min = ((Math.round(min) % 1440) + 1440) % 1440;
   const h = Math.floor(min / 60);
   return `${(h + 11) % 12 + 1}:${String(min % 60).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
