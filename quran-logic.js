@@ -113,6 +113,16 @@ export function pickReciter(cat, { n, riwaya = 'all', favR = [], avoid = [], pla
   }
   return null;
 }
+// "Other reciter": the next reciter after `from` who has the surah, round again, in A to Z order. Favorites only, while any of them has it; anyone only when none does.
+export function nextReciter(cat, { n, riwaya = 'all', favR = [], from, playable = () => true }) {
+  const found = cat.reciters.flatMap(r => {
+    const m = r.moshaf.map(id => cat.moshaf.get(id)).find(m => m.surahs.includes(n) && (riwaya === 'all' || m.rewaya === +riwaya) && playable(trackUrl(m.server, n)));
+    return m ? [{ id: trackId(m.id, n), reciterId: r.id }] : [];
+  });
+  const favs = found.filter(x => favR.includes(x.reciterId)), pool = favs.length ? favs : found;
+  if (!pool.length) return null;
+  return { ...pool[(pool.findIndex(x => x.reciterId === from) + 1) % pool.length], fellBack: !favs.length && favR.length > 0 };
+}
 // What the next loop must not repeat, from the track ids of the loop before: who recited each surah, and who was heard last
 export const loopMemory = (ids) => ({ prev: Object.fromEntries(ids.map(id => { const { m, s } = parseTrack(id); return [s, m]; })), last: ids.length ? parseTrack(ids[ids.length - 1]).m : null });
 // One loop of surahs (in the order they will play) with a reciter each. Surahs nobody can play are left out and named.

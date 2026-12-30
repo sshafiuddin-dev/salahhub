@@ -757,6 +757,17 @@ console.log('playlist ids ok');
   const one = Q.rollLoop(cat, [36], { riwaya: 1, rnd }, Q.loopMemory(['50:36']));
   assert.deepEqual(one.ids, ['50:36'], 'one eligible reciter: it repeats rather than stopping');
 
+  // Other reciter: a round through the favorites, in A to Z order
+  const next = (from, o) => Q.nextReciter(cat, { n: 18, riwaya: 1, from, ...o });
+  let at = 1; const round = [1, 2, 3, 4].map(() => (at = next(at, { favR: [3, 1] }).reciterId));
+  assert.deepEqual(round, [3, 1, 3, 1], 'cycles the favorites, never a stranger');
+  assert.equal(next(2, { favR: [3, 1] }).reciterId, 1, 'from a reciter who is not a favorite: the first favorite');
+  assert.equal(next(1, { favR: [3, 1], playable: (u) => !u.includes('/r3/') }).reciterId, 1, 'a favorite that cannot play is skipped (offline)');
+  const out = Q.nextReciter(cat, { n: 36, riwaya: 'all', favR: [1, 2], from: 5 });
+  assert.deepEqual([out.reciterId, out.fellBack], [6, true], 'no favorite has it: anyone, A to Z, and say so');
+  assert.equal(next(1, { favR: [] }).reciterId, 2, 'no favorites at all: everyone in turn');
+  assert.equal(Q.nextReciter(cat, { n: 18, riwaya: 2, from: 1 }), null, 'nobody has it');
+
   // surah playlists: surah numbers and a riwayah, no reciters
   let lists = Q.addSurahList([], ' Juz Amma ', 1, 'pz1');
   assert.deepEqual(lists, [{ id: 'pz1', name: 'Juz Amma', kind: 'surahs', riwaya: 1, surahs: [] }]);

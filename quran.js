@@ -2,7 +2,7 @@
 // from the reciter's server. Favorites, playlists and the place you stopped stay on this device (localStorage 'iqama-quran').
 // The recitation has its own audio element, so an adhan or alert can pause it and hand it back afterwards.
 import {
-  trackId, trackInfo, buildCatalog, moshafOf, recitersFor, search, fmtTime, makeQueue, current, reshuffle, stepPos, afterEnd, rollLoop, loopMemory, pickReciter,
+  trackId, trackInfo, buildCatalog, moshafOf, recitersFor, search, fmtTime, makeQueue, current, reshuffle, stepPos, afterEnd, rollLoop, loopMemory, nextReciter,
   cleanStore, hafsId, legacyTrack, retryWait, shouldRetry, nextRepeat, nextRate, toggle, cleanName, addList, addSurahList, setSurahs, setListRiwaya, renameList, removeList, addToList, removeFromList, moveInList, setListOrder, fileSafe, crc32, zipBlob,
 } from './quran-logic.js';
 import * as mo from './motion.js';
@@ -344,15 +344,13 @@ export function initQuran({ say, stopOthers }) {
     q = { ...q, ids: all.slice(cut), order: all.slice(cut).map((_, k) => k), pos: q.pos - cut };
     if (store.last) store.last.queue = q.ids;
   }
-  // "Different reciter": pick again for the surah playing, not the reciter before or after it; favorites first, then anyone
+  // "Other reciter": the next of your favorites that has this surah, round again (nextReciter); anyone only when none of them has it
   function reroll() {
     if (!q?.random || !cur || !cat) return;
-    const me = reciterOf(cur.id), near = [q.ids[q.order[q.pos - 1]], q.ids[q.order[q.pos + 1]]].filter(Boolean).map(reciterOf);
-    const opts = { n: +cur.id.split(':')[1], riwaya: q.random.riwaya, avoid: [me, ...near], playable: (url) => !offline() || off.has(url) };
-    const clear = (x) => x && !opts.avoid.includes(x.reciterId);
-    let p = pickReciter(cat, { ...opts, favR: store.favR });
-    if (!clear(p)) { const any = pickReciter(cat, opts); if (clear(any) || p?.reciterId === me) p = any; } // beyond favorites before a reciter twice in a row
-    if (!p || p.reciterId === me) return say(offline() ? 'No other reciter of this surah is saved on this device.' : 'No other reciter has this surah in this riwayah.');
+    const me = reciterOf(cur.id), n = +cur.id.split(':')[1];
+    const p = nextReciter(cat, { n, riwaya: q.random.riwaya, favR: store.favR, from: me, playable: (url) => !offline() || off.has(url) });
+    if (!p || p.reciterId === me) return say(offline() ? 'No other reciter of this surah is saved on this device.' : store.favR.includes(me) ? 'None of your other favorite reciters has this surah.' : 'No other reciter has this surah in this riwayah.');
+    if (p.fellBack) say('None of your favorite reciters has this surah, so another reciter recites it.');
     q = { ...q, ids: q.ids.slice() };
     q.ids[q.order[q.pos]] = p.id;
     load(p.id, 0, true);
