@@ -15,7 +15,6 @@ import { SETS, AUDIO, pickSet, fillSets, hadithDay, dailyDay } from './adhkar.js
 import { EID, HADITH } from './ramadan-texts.js';
 import { nawawiOfDay } from './nawawi.js';
 import { HISN, HISN_CATS, hisnUrl } from './hisn.js';
-import { initQuran } from './quran.js';
 import { initFeedback } from './feedback.js';
 import { icon } from './icons.js';
 
@@ -1008,7 +1007,23 @@ function syncSound() {
   });
 }
 // The Quran player has its own audio element. It steps aside for any sound played here and comes back when that sound is over.
-const quran = initQuran({ say, stopOthers: () => { pending = null; if (playing() && !audio.muted) audio.pause(); } }); // a muted sound is the silent unlock, which must finish
+// The Quran player (quran.js) is the largest file after this one and Home does not use it, so it loads as soon as Home is drawn (the end of this file,
+// or at once when the Quran tab is asked for). Until then `quran` answers "nothing is playing", and a call that matters waits for it.
+let quranReal = null, quranLoading = null;
+const quranWhen = [], quranStub = (f) => (...a) => (quranReal ? f(quranReal, ...a) : void quranWhen.push(() => f(quranReal, ...a)));
+const quran = {
+  isPlaying: () => !!quranReal?.isPlaying(), interrupt: () => quranReal?.interrupt(), resume: () => quranReal?.resume(), closeDialogs: () => quranReal?.closeDialogs(),
+  playSurah: quranStub((q, n) => q.playSurah(n)),
+};
+const loadQuran = () => (quranLoading ||= import('./quran.js').then(m => {
+  quranReal = m.initQuran({ say, stopOthers: () => { pending = null; if (playing() && !audio.muted) audio.pause(); } }); // a muted sound is the silent unlock, which must finish
+  for (const f of quranWhen.splice(0)) f();
+}).catch(() => { quranLoading = null; setTimeout(loadQuran, 15000); })); // offline with no saved copy: try again later
+// The Android app's buttons and car screen call this before the Quran has loaded: they wait, and quran.js takes the same name over
+window.iqamaMedia = (name, arg) => { if (!quranReal) quranWhen.push(() => window.iqamaMedia(name, arg)); };
+if (location.hash === '#quran') loadQuran();
+addEventListener('hashchange', () => { if (location.hash === '#quran') loadQuran(); });
+requestAnimationFrame(() => setTimeout(loadQuran)); // runs once this file has finished, so Home is on screen first
 const soundOver = () => { syncSound(); if (!playing()) quran.resume(); if (typeof wxFeed === 'function') wxFeed(); };
 audio.addEventListener('ended', soundOver);
 audio.addEventListener('pause', soundOver);
