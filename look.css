@@ -253,6 +253,7 @@ body { font-feature-settings: "kern", "liga"; }
 .au-body { border-top: 0; padding-inline: 2.4rem 0; }
 .au-dua + .au-dua { border-top: var(--rule-w) solid var(--line); }
 .au-meta { opacity: 1; color: var(--muted); font-size: .72rem; letter-spacing: .07em; text-transform: uppercase; }
+.au-src { opacity: 1; color: var(--muted); font-size: .72rem; }
 .au-ar { font-family: var(--ar); font-size: 1.75rem; }
 .au-tr { opacity: 1; color: var(--muted); font-family: var(--display); }
 .au-en { font-family: var(--display); font-size: 1.08rem; line-height: 1.55; }
