@@ -1220,6 +1220,7 @@ const hisnItems = (items, ch, title) => {
   setGroup(`ch${ch}`, title, items.map((it, i) => ({ key: `${ch}:${i}`, n: it.n || 0, ar: it.ar, tr: it.tr, en: it.en })));
   return items.map((it, i) => `<article class="au-dua"><div class="au-meta"><span>Dua ${i + 1} of ${items.length}</span>${it.n ? `<span>Read ${it.n} ${it.n === 1 ? 'time' : 'times'}</span>` : ''}</div>`
   + `${it.ar ? `<p class="au-ar" lang="ar" dir="rtl">${esc(it.ar)}</p>` : ''}${it.tr ? `<p class="au-tr">${esc(it.tr)}</p>` : ''}${it.en ? `<p class="au-en">${esc(it.en)}</p>` : ''}`
+  + `<p class="au-src">Hisn al-Muslim, ch. ${ch}</p>` // every entry is copied from that chapter of hisnmuslim.com
   + `<div class="au-acts">${it.audio ? `<button class="act-tile au-play" type="button" data-src="${esc(it.audio)}" data-name="dua ${i + 1}" aria-label="Listen to dua ${i + 1}">${icon('listen')}<span>Listen</span></button>` : ''}`
   + `${counterHtml(`${ch}:${i}`, it.n || 0, `ch${ch}`, i)}</div></article>`).join('');
 };
