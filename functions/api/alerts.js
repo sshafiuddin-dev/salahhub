@@ -4,6 +4,8 @@
 // point (rounded to about 1 km). NWS covers the US only: elsewhere the list is simply empty.
 // Any failure answers an empty list marked unavailable, so a missing line never breaks the clock.
 
+import { budget, busy } from '../_lib/budget.js';
+
 const UA = '(salahhub.pages.dev, https://github.com/sshafiuddin-dev/salahhub)';
 const KEEP_S = 300, OUTSIDE_S = 86400;
 const RANK = { Extreme: 0, Severe: 1, Moderate: 2, Minor: 3, Unknown: 4 };
@@ -24,8 +26,8 @@ export function pick(features, now = Date.now()) {
     .slice(0, 3);
 }
 
-// cache: a Cache-like (match/put); get: fetch. Both are passed in so the self-check can run this without a network.
-export async function handle(url, cache, get, now = Date.now()) {
+// cache: a Cache-like (match/put); get: fetch; allow: says whether a new outside lookup may start. All passed in so the self-check can run this without a network.
+export async function handle(url, cache, get, now = Date.now(), allow = async () => true) {
   const q = new URL(url).searchParams, lat = Number(q.get('lat')), lng = Number(q.get('lng'));
   if (!q.get('lat') || !q.get('lng') || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
     return json({ error: 'lat and lng are needed' }, 400, { 'cache-control': 'no-store' });
@@ -35,6 +37,7 @@ export async function handle(url, cache, get, now = Date.now()) {
   const hit = await cache.match(key);
   if (hit) return json(await hit.json(), 200, { 'cache-control': 'public, max-age=60' });
   const keep = async (body, s) => { await cache.put(key, json(body, 200, { 'cache-control': `max-age=${s}` })); return json(body, 200, { 'cache-control': 'public, max-age=60' }); };
+  if (!(await allow())) return busy();
   try {
     const r = await get(`https://api.weather.gov/alerts/active?point=${point}`, { headers: { 'user-agent': UA, accept: 'application/geo+json' } });
     if (r.status === 400 || r.status === 404) return keep({ alerts: [], outside: true }, OUTSIDE_S); // not a US point
@@ -46,4 +49,4 @@ export async function handle(url, cache, get, now = Date.now()) {
   }
 }
 
-export const onRequestGet = ({ request }) => handle(request.url, caches.default, fetch);
+export const onRequestGet = ({ request }) => handle(request.url, caches.default, fetch, Date.now(), budget(caches.default, 'alerts', 5));
