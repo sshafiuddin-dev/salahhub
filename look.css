@@ -896,3 +896,16 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   .topbar h1 { transform: none !important; }
   .dockbar details.more[open] .more-menu { animation: none !important; }
 }
+
+/* Loading screen: until app.js has drawn Home (boot.js sets html.loading, the end of app.js clears it) a grey outline of the countdown card and the
+   prayer rows stands in for the half-built page. It takes the theme's own colours; it pulses gently (opacity only), and stays still in E-ink and with Reduce motion. */
+.sk-today { display: none; }
+:root.loading #tab-today { position: relative; } /* the real page still lays out, out of the way, so app.js can measure it */
+:root.loading #tab-today > :is(.iq-ask, .today-grid) { visibility: hidden; position: absolute; inset-inline: 0; }
+:root.loading .sk-today { display: grid; gap: .6rem; max-width: 40rem; pointer-events: none; }
+.sk-today i { display: block; border-radius: 1rem; background: var(--muted); opacity: .12; }
+.sk-today .sk-card { height: 11rem; margin-bottom: .6rem; }
+.sk-today .sk-row { height: 2.6rem; border-radius: .7rem; }
+:root:not([data-palette="eink"]) .sk-today i { animation: sk-pulse 1.6s ease-in-out infinite alternate; }
+@keyframes sk-pulse { to { opacity: .22; } }
+@media (prefers-reduced-motion: reduce) { .sk-today i { animation: none !important; } }

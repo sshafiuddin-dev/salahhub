@@ -114,6 +114,7 @@ Every duration, easing and distance comes from `motion.js` (`T`) or its CSS copi
   folded bar cannot be tapped or focused (`visibility`). The page title shrinks as the page scrolls (`--fa`) and moves to the middle of the screen, while the top bar's buttons keep only their icons (`data-bar="compact"`; the bar keeps its height). More is one card that grows out of its
   button (`mm-grow`). A sideways swipe on Today, Qibla or Weather moves to the next of the three (not on the board or the dua card). E-ink: none of this
   moves and the dock stays; Reduce motion: the dock and the pill only fade.
+- Loading screen: while Home is not drawn yet (`html.loading`, set by `boot.js`, cleared at the end of `app.js`) a grey outline of the countdown card and the prayer rows (`.sk-today`) stands in for the half-built page. It pulses gently (opacity only) for as long as it shows, which is the one thing that moves on a screen that is still loading; E-ink and Reduce motion keep it still.
 - Lists come in with `rows` when a screen opens: Today's times, the Month table from today on, the Ramadan table from tonight on.
 
 ## Components
