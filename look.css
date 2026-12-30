@@ -700,7 +700,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   /* the open tab: a pill drawn behind it, inset so it never reaches the bar's ends (Liquid Glass: a clear glass lens) */
   :root[data-palette="rounded"] .dockbar > a { position: relative; isolation: isolate; }
   :root[data-palette="rounded"] .dockbar > a.d-dock-active { background: none; }
-  :root[data-palette="rounded"] .dockbar > a.d-dock-active::before { content: ''; position: absolute; inset: .45rem .25rem; border-radius: 99px; background: var(--tint-on); z-index: -1; }
+  :root[data-palette="rounded"] .dockbar > a.d-dock-active::before { content: ''; position: absolute; inset: .1rem .25rem; border-radius: 99px; background: var(--tint-on); z-index: -1; }
   :root[data-liquid="on"] .dockbar > a.d-dock-active::before { background: rgba(255, 255, 255, .18); box-shadow: inset 0 1px 0 var(--lg-hi), inset 0 0 0 1px var(--lg-cardrim); }
 }
 @supports not (color: color-mix(in srgb, red, blue)) { :root[data-palette="rounded"] .sh-next { --line: var(--muted); } }
