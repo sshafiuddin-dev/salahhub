@@ -2341,7 +2341,8 @@ function prsTimes(k) {
     ? cell(list.length > 1 ? 'Khutbahs' : 'Khutbah', list.length ? list.map(fmt).join('<br>') : 'not set')
     : cell('Adhan', fmt(r.adhan)) + cell('Iqama', iq);
   const w = wxFor(r.adhan + (prsAhead ? 1440 : 0));
-  return `<dl class="prs-times">${times}</dl>${w ? `<p class="prs-wx">Weather at ${k === 'jumuah' ? 'Dhuhr' : 'adhan'}: ${wxWords(w)}</p>` : ''}`;
+  const early = k !== 'jumuah' && r.own && r.iqama != null && r.iqama < r.adhan ? '<p class="prs-warn" role="status">This iqama is before the adhan. Check the time below.</p>' : '';
+  return `<dl class="prs-times">${times}</dl>${early}${w ? `<p class="prs-wx">Weather at ${k === 'jumuah' ? 'Dhuhr' : 'adhan'}: ${wxWords(w)}</p>` : ''}`;
 }
 function prsBody(k) {
   const a = settings.alerts[k], name = k === 'jumuah' ? 'Jumu’ah' : NAMES[k];
@@ -2353,9 +2354,17 @@ function prsBody(k) {
   const tune = k === 'jumuah' ? '' : `<div class="prs-sec" role="group" aria-labelledby="prs-tune-h"><h3 class="iq-label" id="prs-tune-h">Adhan time</h3>`
     + `<div class="al-row prs-row"><label for="prs-tune">Earlier or later</label><input class="d-input d-input-sm" type="number" id="prs-tune" data-f="tune" min="-30" max="30" step="1" inputmode="numeric" value="${settings.tune[k]}" aria-label="${name} adhan, minutes earlier or later"><small>min</small></div>`
     + '<p class="prs-note">Moves this prayer’s adhan on this screen, if your masjid calls it at a different time.</p></div>';
+  // an iqama you set yourself (Settings, Iqama) can be changed here; a masjid's time cannot. Same saved rule, so the two never disagree.
+  const rule = k === 'jumuah' ? null : settings.iqama[k];
+  const iqSec = rule == null ? '' : `<div class="prs-sec" role="group" aria-labelledby="prs-iq-h"><h3 class="iq-label" id="prs-iq-h">Iqama time</h3>`
+    + (rule[0] === '+'
+      ? `<div class="al-row prs-row"><label for="prs-iq">After adhan</label><input class="d-input d-input-sm" type="number" id="prs-iq" data-f="iq-off" min="0" max="180" step="1" inputmode="numeric" value="${rule.slice(1)}" aria-label="${name} iqama, minutes after adhan"><small>min</small></div>`
+      : `<div class="al-row prs-row"><label for="prs-iq">Set to</label><input class="d-input d-input-sm" type="time" id="prs-iq" data-f="iq-time" value="${rule.padStart(5, '0')}" aria-label="${name} iqama time"></div>`)
+    + '<p class="prs-note">Used every day. Same as Settings, Iqama.</p></div>';
   return `<header class="prs-head"><h2 id="prs-title">${name} <span class="prs-ar" lang="ar">${k === 'jumuah' ? AR_JUM : AR[k]}</span></h2>${prsAhead ? '<p class="prs-day">Tomorrow</p>' : ''}</header>`
     + `<div id="prs-when">${prsTimes(k)}</div>`
     + `<div class="prs-sec" role="group" aria-labelledby="prs-al-h"><div class="prs-al"><h3 class="iq-label" id="prs-al-h">Alerts</h3><input class="d-toggle d-toggle-success" type="checkbox" role="switch" id="prs-on" data-f="on" aria-label="${name} alerts"${a.on ? ' checked' : ''}></div>${steps}</div>`
+    + iqSec
     + tune
     + `<div class="prs-foot"><button class="act-tile" type="button" data-more aria-label="More alert settings">${icon('bell')}<span>More settings</span></button><button class="act-tile act-main" type="button" data-close>${icon('check')}<span>Done</span></button></div>`;
 }
@@ -2390,6 +2399,18 @@ $('prs-in').addEventListener('change', (e) => {
     const other = $('tune-form').querySelector(`[data-k="${k}"]`);
     if (other) other.value = settings.tune[k];
     recalc();
+    $('prs-when').innerHTML = prsTimes(k);
+    return;
+  }
+  if (f === 'iq-time' || f === 'iq-off') {
+    const old = settings.iqama[k], n = Math.round(+e.target.value);
+    if (f === 'iq-time' ? parseHM(e.target.value) == null : !(e.target.value !== '' && n >= 0 && n <= 180)) {
+      if (f === 'iq-off') say('Minutes after adhan must be between 0 and 180.');
+      e.target.value = f === 'iq-off' ? old.slice(1) : old.padStart(5, '0');
+      return;
+    }
+    settings.iqama[k] = f === 'iq-time' ? e.target.value : `+${n}`;
+    save(); fillForm(); loadDay(today);
     $('prs-when').innerHTML = prsTimes(k);
     return;
   }
