@@ -1372,6 +1372,9 @@ $('sil-group').addEventListener('change', (e) => {
   settings.silence = cleanSilence(s); // out-of-range minutes come back to the nearest allowed
   save(); syncSilence();
 });
+// Android app only: the shared look of the widgets that have no setup screen (the Razr's outer screen lists only those)
+$('widget-look').hidden = typeof window.IqamaApp?.openWidgetLook !== 'function';
+$('widget-look-btn').addEventListener('click', () => { try { window.IqamaApp.openWidgetLook(); } catch (e) {} });
 $('sil-ask').addEventListener('click', () => { try { window.IqamaApp.askSilenceAccess(); } catch (e) {} });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { syncSilence(); renderReady(); } }); // back from Android's access screen
 
