@@ -7,13 +7,13 @@ import { animate, swap, fade, rows, lift, turn, rise, glide, T as MT } from './m
 import { bubble, stepper, searchBox, crumbs, sheet, onSwipe, slideIn, patch } from './controls.js';
 import { startTour, tourOpen } from './tour.js';
 import { initRemote } from './remote.js';
-import { initCounter, counterHtml, setGroup, isDone as isDoneKey, paint as paintCount } from './counter.js';
+import { initCounter, counterHtml, setGroup, isDone as isDoneKey, paint as paintCount, countsNow, mergeCounts } from './counter.js';
 import { fetchWeather, fetchAlerts, weatherHtml } from './weather.js';
 import { showQibla, hideQibla, initQibla } from './qibla.js';
 import { showRamadan, tickRamadan, initRamadan } from './ramadan.js';
 import { SETS, AUDIO, pickSet, fillSets, hadithDay, dailyDay } from './adhkar.js';
 import { EID, HADITH } from './ramadan-texts.js';
-import { nawawiOfDay } from './nawawi.js';
+import { nawawiOfDay, NAWAWI } from './nawawi.js';
 import { HISN, HISN_CATS, hisnUrl } from './hisn.js';
 import { initFeedback } from './feedback.js';
 import { icon } from './icons.js';
@@ -944,7 +944,7 @@ addEventListener('keydown', (e) => {
 initRemote({ busy: tourOpen }); // TV remote: the arrows move between controls (remote.js); the tour keeps them while it is open
 // Dhikr counts belong to the day from one Fajr adhan to the next (counter.js); none until today's times are worked out
 initCounter({ dayKey: () => (today && day ? countDay(today.y, today.m, today.d, clock(new Date(), place().zone).sec / 60, day.rows[0].adhan) : ''),
-  onChange: (key) => { if (key) chapterDone(key.split(':')[0]); else HISN.forEach(([id]) => chapterDone(id)); } });
+  onChange: (key) => { pushCounts(); if (key) chapterDone(key.split(':')[0]); else HISN.forEach(([id]) => chapterDone(id)); } });
 // a tap anywhere else, a choice in it, or Escape closes the More menu. Outside taps are read on pointerdown: the clock is
 // drawn again every second and can swallow the click that would otherwise close it.
 const moreMenus = () => document.querySelectorAll('.more details, details.more, details.share');
@@ -1642,6 +1642,34 @@ function cardsFor(y, m, d) {
   const rd = settings.ramadan ? ramadan(y, m, d, settings.hijriShift)?.day : 0, h = (rd && HADITH[rd - 1]) || nawawiOfDay(y, m, d);
   return [...(dua?.ar ? [{ kind: 'Dua for today', ar: dua.ar, en: dua.en, src: dua.src }] : []), { kind: 'Hadith of the day', ar: h.ar, en: h.en, src: h.ref }];
 }
+// The Adhkar widget (Android): which set fits each moment of a date, worked out here with pickSet so the app never ports
+// the rule. segs: [from (ms), set key] with Home's own mapping (general -> daily); x: the sets that depend on the date.
+// The Eid takbir window is not covered (the widget shows what pickSet says).
+const akItem = (x) => ({ k: `${x.ch}:${x.i}`, ar: x.ar, ...(x.tr ? { tr: x.tr } : {}), en: x.en, n: x.n || 0, src: x.src, ...(x.title ? { t: x.title } : {}) });
+const akSet = (s) => ({ title: s.title, when: s.when, items: s.items.filter(x => x.ar || x.en).map(akItem) });
+function adhkarFor(y, m, d, rows, sunrise, weekday, ms) {
+  const sh = settings.hijriShift, r = settings.ramadan ? ramadan(y, m, d, sh) : null, rday = r?.day || 0, fast = !!rday;
+  const rlen = rday && hijriParts(y, m, d, sh + 30 - rday)?.[1] === 9 ? 30 : 29;
+  const h = rday ? HADITH[rday - 1] : null, duas = SETS.general.items, nw = nawawiOfDay(y, m, d);
+  const x = { daily: akSet({ title: 'Dua for today', when: 'A new one each day', items: [duas[Math.floor(Date.UTC(y, m - 1, d) / 864e5) % duas.length],
+    { ch: 'nawawi', i: NAWAWI.indexOf(nw) + 1, ar: nw.ar, tr: '', en: nw.en, n: 0, src: nw.ref, title: 'Hadith of the day' }] }),
+  ...(h ? { hadith: akSet({ title: 'Hadith of the day', when: `Ramadan, day ${rday}`, items: [{ ch: 'hadith', i: rday, ar: h.ar, tr: '', en: h.en, n: 0, src: h.ref }] }) } : {}) };
+  const edges = new Set([0]);
+  for (const q of rows) for (const t of [q.adhan, q.iqama, (q.iqama ?? q.adhan) + 20]) if (t != null) edges.add(t);
+  for (const t of [sunrise, rows[3].adhan - 60, rows[3].adhan + 15]) if (t != null) edges.add(t);
+  const segs = [];
+  let last = '';
+  for (const t of [...edges].filter(t => t >= 0 && t < 1440).sort((a, b) => a - b)) {
+    const k = pickSet(t, rows, sunrise, weekday, fast, rday, rlen).key, key = k === 'general' ? 'daily' : k;
+    if (key !== last) { segs.push([ms(t), key]); last = key; }
+  }
+  return { segs, x, cd: new Date(Date.UTC(y, m - 1, d)).toISOString().slice(0, 10) };
+}
+// The widget's counts follow the Adhkar tab's: sent when they change, and the widget's own taps are taken back first
+const pushCounts = () => { try { window.IqamaApp?.setCounts?.(JSON.stringify(countsNow())); } catch (e) {} };
+const pullCounts = () => { try { const j = JSON.parse(window.IqamaApp?.takeCounts?.() || 'null'); if (j) mergeCounts(j.day, j.c); } catch (e) {} };
+document.addEventListener('visibilitychange', () => { if (!document.hidden && today && day) { pullCounts(); pushCounts(); } });
+
 // The Ramadan widget's lines for a date, as the header shows them; eve: the ones from Maghrib, on the last day of Ramadan
 function rmFor(y, m, d) {
   const pack = ({ text, line }) => ({ text, ...(line ? { ar: line.ar, tr: line.tr, en: line.en, src: line.ref } : {}) });
@@ -1680,7 +1708,7 @@ function pushAlarms() {
     const ms = (min) => (min == null ? null : wallMs(y, m, d, min, zone));
     days.push({ label: t.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }),
       rows: fridayRows(rows, t.getUTCDay() === 5 ? 'Fri' : '', shownJumuah()).map(r => ({ name: r.jumuah ? 'Jumu’ah' : NAMES[r.key], ar: r.jumuah ? AR_JUM : r.key === 'sunrise' ? AR_RISE : AR[r.key],
-        adhan: ms(r.adhan), iqama: ms(r.iqama), a: fmt(r.adhan), i: r.iqama == null ? '' : fmt(r.iqama) })), cards: cardsFor(y, m, d), rm: rmFor(y, m, d) });
+        adhan: ms(r.adhan), iqama: ms(r.iqama), a: fmt(r.adhan), i: r.iqama == null ? '' : fmt(r.iqama) })), cards: cardsFor(y, m, d), rm: rmFor(y, m, d), ak: adhkarFor(y, m, d, rows, v.sunrise, t.getUTCDay() === 5 ? 'Fri' : '', ms) });
     for (const [a, b] of silenceWindows(fridayRows(rows, t.getUTCDay() === 5 ? 'Fri' : '', shownJumuah()), settings.silence)) if (ms(b) > now) quiet.push([ms(a), ms(b)]);
     if (!on) continue;
     const fast = settings.ramadan && !!ramadan(y, m, d, settings.hijriShift)?.day;
@@ -1702,9 +1730,11 @@ function pushAlarms() {
   }
   // each prayer's adhan and "before adhan" steps, as minutes from its adhan; iqama needs the masjid's times, so it waits for the page
   const steps = on ? alertMoments(PRAYERS.map(key => ({ key, adhan: 0, iqama: null })), settings.alerts).map(a => ({ key: a.key, kind: a.kind, offset: a.sec / 60, text: text(a, false), sound: sound(a) })) : [];
+  pullCounts(); pushCounts();
+  const aksets = Object.fromEntries(Object.entries(SETS).filter(([k]) => !['general', 'daily', 'hadith', 'takbir'].includes(k)).map(([k, v]) => [k, akSet(v)]));
   const end = new Date(Date.UTC(today.y, today.m - 1, today.d + APP_DAYS)).toISOString().slice(0, 10);
   try {
-    window.IqamaApp.setAlarms(JSON.stringify({ v: 1, countdown: settings.countdown !== false, events, days, ...(wake ? { wake: wakeLook() } : {}), ramadan: ramadanFor(), silence: { mode: settings.silence.mode, windows: quiet }, car: { adhan: settings.adhan, fajr: settings.fajrAdhan, ride: settings.carRide !== false, mode: ['say', 'off'].includes(settings.carAdhan) ? settings.carAdhan : 'full' }, weather: { units: settings.units, words: WEATHER_WORDS, now: wxNow() }, carry: { from: end, method: settings.method, hanafi: settings.asr === 'Hanafi', lat, lng, zone, tune: settings.tune, steps } }));
+    window.IqamaApp.setAlarms(JSON.stringify({ v: 1, countdown: settings.countdown !== false, events, days, adhkar: aksets, ...(wake ? { wake: wakeLook() } : {}), ramadan: ramadanFor(), silence: { mode: settings.silence.mode, windows: quiet }, car: { adhan: settings.adhan, fajr: settings.fajrAdhan, ride: settings.carRide !== false, mode: ['say', 'off'].includes(settings.carAdhan) ? settings.carAdhan : 'full' }, weather: { units: settings.units, words: WEATHER_WORDS, now: wxNow() }, carry: { from: end, method: settings.method, hanafi: settings.asr === 'Hanafi', lat, lng, zone, tune: settings.tune, steps } }));
     appTook = true;
   } catch (e) { appTook = false; } // the app did not take them: the page rings its alerts itself, as in a browser
 }

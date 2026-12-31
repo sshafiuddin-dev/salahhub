@@ -33,6 +33,19 @@ function counts() {
   return store.c;
 }
 export const countOf = (key) => counts()[key] || 0;
+// The Android widget's counts: a copy to send, and the widget's taps coming back (the larger count of the same day wins)
+export const countsNow = () => ({ day: dayOf(), c: { ...counts() } });
+export function mergeCounts(day, c) {
+  const mine = counts();
+  if (!day || day !== store.day || !c || typeof c !== 'object') return false;
+  let any = false;
+  for (const [k, v] of Object.entries(c)) {
+    const n = Math.min(Math.floor(+v) || 0, 1000);
+    if (n > (mine[k] || 0)) { mine[k] = n; any = true; }
+  }
+  if (any) { save(); paintAll(); changed(null); }
+  return any;
+}
 export const times = (n) => (n > 1 ? n : 1); // the book's count; a dua said once has none (0 or 1)
 export const isDone = (key, n) => countOf(key) >= times(n);
 
