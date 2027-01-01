@@ -1,0 +1,21 @@
+# IqamaHub
+
+> Your salah companion: adhan and iqama times on any screen, even your smart TV. An installable web app that turns a spare tablet, phone, computer or smart TV into a prayer clock for a home or masjid. Free, no account, no ads; settings stay on the device.
+
+What it shows: adhan and iqama times with a live countdown to the next prayer, alerts, weather, daily duas, adhkar, a Quran player, the Qibla direction, and Ramadan and Eid al-Fitr. Arabic and English side by side. It keeps working offline for adhan times, alerts, downloaded Quran audio, adhan recordings, Qibla and the Ramadan timetable.
+
+How times work: adhan times are calculated for the device's location (a new device starts at its approximate location and asks to confirm it). Iqama times come from a nearby masjid's timetable where the app has one; anywhere else people enter their own. Eid salah and masjid times are entered by the person, never guessed.
+
+Religious text: Arabic is copied from a named source and every hadith, dua and verse shows its reference. Sources are listed in CREDITS.md.
+
+Runs on old and cheap screens (a 2015 Fire 7, smart TV browsers) as well as new ones. An Android app, which shows this site and adds its own alarms, widgets and Android Auto, is a separate project.
+
+## Links
+
+- [App](https://iqamahub.app/): open the app
+- [User guide](https://iqamahub.app/guide/): setup, location, iqama times, alerts, display, Quran, adhkar, weather, Qibla, Ramadan, help
+- [Android app download](https://iqamahub.app/android): the newest release
+- [Privacy](https://iqamahub.app/privacy) and [Terms](https://iqamahub.app/terms)
+- [Source code](https://github.com/sshafiuddin-dev/salahhub): the web app (public)
+- [Sources and credits](https://github.com/sshafiuddin-dev/salahhub/blob/main/CREDITS.md)
+- [Product notes](https://github.com/sshafiuddin-dev/salahhub/blob/main/PRODUCT.md): who the app is for and what must never break
